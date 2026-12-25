@@ -296,6 +296,7 @@ svg.ic.sk{width:34px;height:34px}
 #upd[hidden],.selecting #upd{display:none}
 #upd div{flex:1;min-width:0;font-size:13px;color:var(--mute)}#upd b{display:block;color:var(--text);font-size:15px;font-weight:600}
 .themebtn{position:relative}.hasupd .themebtn::after{content:"";position:absolute;right:-4px;top:-4px;width:12px;height:12px;background:var(--accent);border:2px solid var(--bg)}
+.seth{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.seth small{font-family:var(--mono,monospace);font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--mute)}
 .sheet ul.news{margin:4px 0 14px;padding-left:18px;font-size:14px;line-height:1.5}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(120px + env(safe-area-inset-bottom));z-index:60;background:var(--text);color:var(--bg);padding:11px 14px;font-size:14px;text-align:center;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s;max-width:480px;margin:0 auto}
 #toast.show{opacity:1;transform:none}
@@ -708,7 +709,7 @@ seek.addEventListener('change',()=>{if(cur&&isFinite(+seek.value))au.currentTime
 seek.addEventListener('pointerup',()=>{setTimeout(()=>{dragging=false},50)});
 
 /* ---------- library ---------- */
-const VER='1.2.0';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.0.0';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -1347,8 +1348,8 @@ async function saveFile(name,text){
   const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
 function settingsSheet(){
   const seg=(act,opts,curV)=>'<div class="seg">'+opts.map(o=>'<button class="'+(curV===o[0]?'on':'')+'" data-act="'+act+'" data-id="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>';
-  const upd=newVer?'<button class="item" data-act="updnow"><span>Update to Crate '+esc(newVer.v)+'</span><small>ready</small></button>':'<button class="item" data-act="updcheck"><span>Check for updates</span><small id="updSt">version '+VER+'</small></button>';
-  openModal('<h3>Settings</h3><h4>Theme</h4>'+seg('settheme',[['system','Phone'],['light','Light'],['dark','Dark']],themePref)+
+  const upd=newVer?'<button class="item" data-act="updnow"><span>Update to Crate '+esc(newVer.v)+'</span><small>ready</small></button>':'<button class="item" data-act="updcheck"><span>Check for updates</span><small id="updSt"></small></button>';
+  openModal('<h3 class="seth">Settings<small>Version '+VER+'</small></h3><h4>Theme</h4>'+seg('settheme',[['system','Phone'],['light','Light'],['dark','Dark']],themePref)+
     '<h4>Now Playing colours</h4>'+seg('settint',[['art','From artwork'],['red','Crate red']],tint)+
     '<h4>Visualiser</h4>'+seg('setvis',VIS,vis)+'<div class="note">Shows behind the artwork on Now Playing. The first time you play a song it takes a moment to start moving.</div>'+
     '<h4>Crossfade</h4>'+seg('setxf',[[0,'Off'],[2,'2s'],[5,'5s'],[8,'8s']],xf)+
@@ -1392,7 +1393,7 @@ async function updCheck(manual){
   if(manual)st('checking\u2026');
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();
     if(verNewer(j.v,VER)){newVer=j;updBar();if(manual){settingsSheet();const x=$('#modal [data-act=updnow]');if(x)x.scrollIntoView({block:'center'})}}
-    else if(manual)st('up to date')}
+    else if(manual)st('up to date \u00b7 '+VER)}
   catch(e){updAt=0;if(manual)st(navigator.onLine===false?'no connection':'couldn\u2019t check, try again')}}
 const verNewer=(a,b)=>{const x=String(a).split('.').map(Number),y=b.split('.').map(Number);if(x.some(isNaN))return false;for(let i=0;i<3;i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false};
 function updBar(){const b=$('#upd');$('#app').classList.toggle('hasupd',!!newVer);b.hidden=!newVer||updLater===newVer.v;if(b.hidden)return;

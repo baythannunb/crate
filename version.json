@@ -1,25 +1,14 @@
 {
- "v": "1.2.0",
+ "v": "1.0.0",
  "log": [
-  {
-   "v": "1.2.0",
-   "new": [
-    "Crate tells you when an update is ready",
-    "Check for updates in Settings"
-   ]
-  },
-  {
-   "v": "1.1.0",
-   "new": [
-    "Add songs from inside a playlist",
-    "Clear Add to playlist button when you select several songs"
-   ]
-  },
   {
    "v": "1.0.0",
    "new": [
-    "First version with its own web address and Home Screen icon",
-    "Full-screen visualiser, drag to reorder, playlist covers and colours from the artwork"
+    "Crate's first release, with its own web address and Home Screen icon",
+    "Four visualisers, on Now Playing or full screen, in colours taken from the artwork",
+    "Playlists with their own covers, drag to reorder, and Add songs from inside the playlist",
+    "Select several songs to add, move or delete them together",
+    "Update messages, and Check for updates in Settings"
    ]
   }
  ]
