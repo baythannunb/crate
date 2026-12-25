@@ -1,6 +1,12 @@
 {
- "v": "1.0.3",
+ "v": "1.1.0",
  "log": [
+  {
+   "v": "1.1.0",
+   "new": [
+    "A new opening intro: level meters that snap into the logo. Tap to skip it, or turn it off in Settings"
+   ]
+  },
   {
    "v": "1.0.3",
    "new": [
