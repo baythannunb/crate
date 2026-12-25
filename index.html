@@ -296,9 +296,14 @@ svg.ic.sk{width:34px;height:34px}
 @media (min-width:700px){#app{max-width:560px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line)}.np{max-width:560px;margin:0 auto}}
 #selbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-top:1px solid var(--line);background:var(--panel);padding-bottom:env(safe-area-inset-bottom)}
 #selbar[hidden]{display:none}
+#selbar.pick{padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+#selbar.pick button{display:block;min-height:50px;padding:0 14px;font-size:16px}
+.row.inpl{opacity:.5}
 #selbar button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;min-height:58px;font-size:12px}
 #selbar button:disabled{opacity:.35}
 #selbar .warn{color:var(--danger)}
+#selbar:not(.pick){grid-auto-flow:row;grid-template-columns:repeat(var(--n,3),minmax(0,1fr))}
+#selbar .main{grid-column:1/-1;flex-direction:row;justify-content:center;gap:10px;min-height:48px;margin:10px 16px 2px;padding:0;background:var(--accent);color:var(--accent-ink);font-size:16px;font-weight:600}
 .selecting #tabs,.selecting #mini{display:none}
 .row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .ck2{width:26px;height:26px;flex:none;border:2px solid var(--mute);display:grid;place-items:center;color:transparent}
@@ -455,7 +460,7 @@ async function importFiles(fl){
   const files=[...fl].filter(f=>/^audio\//.test(f.type)||/\.(mp3|wav|wave|m4a|aac|flac|ogg|oga)$/i.test(f.name));
   if(!files.length){toast('No audio files picked. Crate takes MP3, WAV and M4A.');return}
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
-  let n=0,dup=0,back=0,bad=0;
+  let n=0,dup=0,back=0,bad=0;const tick=id=>{if(pickTo&&sel&&!(pickList()||{ids:[]}).ids.includes(id))sel.add(id)};
   for(let i=0;i<files.length;i++){
     const all=[...tracks.values()];let f=files[i];
     try{const c=await cleanBlob(f);f=new File([c],f.name,{type:c.type})}catch(e){bad++;continue}
@@ -464,9 +469,9 @@ async function importFiles(fl){
       toast('Adding '+(i+1)+' of '+files.length+'…',true);
       miss.missing=false;if(!miss.dur)miss.dur=await getDur(f);
       try{await dbPutTrack(miss,f)}catch(e){memBlobs.set(miss.id,f);storageWarn=true}
-      tracks.set(miss.id,miss);back++;analyseIfNeeded(miss,f);continue}
+      tracks.set(miss.id,miss);tick(miss.id);back++;analyseIfNeeded(miss,f);continue}
     const same=all.find(t=>!t.missing&&t.file===f.name&&t.size===f.size);
-    if(same){try{await dbPutTrack(same,f)}catch(e){memBlobs.set(same.id,f)}dup++;continue}
+    if(same){try{await dbPutTrack(same,f)}catch(e){memBlobs.set(same.id,f)}tick(same.id);dup++;continue}
     toast('Adding '+(i+1)+' of '+files.length+'…',true);
     const tags=await readTags(f),dur=await getDur(f);
     const base=f.name.replace(/\.[^.]+$/,'').replace(/_+/g,' ').trim()||'Untitled';
@@ -475,7 +480,7 @@ async function importFiles(fl){
     const t={id:uid(),title:String(tags.title||base).trim(),artist:String(tags.artist||'').trim(),album:String(tags.album||'').trim(),
       dur,added:Date.now()+i,file:f.name,size:f.size,kind:ext==='WAVE'?'WAV':ext,art,no:parseInt(tags.track,10)||0};
     try{await dbPutTrack(t,f)}catch(e){memBlobs.set(t.id,f);storageWarn=true}
-    tracks.set(t.id,t);n++;analyseIfNeeded(t,f);
+    tracks.set(t.id,t);tick(t.id);n++;analyseIfNeeded(t,f);
   }
   render();
   toast((n||back)?('Added '+n+(n===1?' track':' tracks')+(back?', reconnected '+back:'')+(dup?', refreshed '+dup+' already in Crate':'')+(bad?'. '+bad+' could not be read: download '+(bad===1?'it':'them')+' to your phone first, then add again':'')+(storageWarn?'. Not saved: storage is full or blocked, so these stay only until you close Crate.':'')):bad?'Could not read '+(bad===1?'that file':bad+' files')+'. If stored in iCloud or another cloud, download to your phone first, then add again.':'Already in Crate, so the saved audio was refreshed. Try playing again.',false,bad||dup?7000:0);
@@ -697,7 +702,7 @@ seek.addEventListener('change',()=>{if(cur&&isFinite(+seek.value))au.currentTime
 seek.addEventListener('pointerup',()=>{setTimeout(()=>{dragging=false},50)});
 
 /* ---------- library ---------- */
-let sel=null,ord=false;
+let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
 const sorters={
@@ -714,9 +719,10 @@ function sortedSongs(){
   return [...tracks.values()].filter(t=>(!q||(t.title+' '+artistOf(t)+' '+albumOf(t)+' '+(t.notes||'')).toLowerCase().includes(q))&&(fl==='all'||(fl==='fav'?t.fav:t.status===fl))).sort(sorters[ui.sort])}
 function group(keyFn){const m=new Map();tracks.forEach(t=>{const k=keyFn(t);if(!m.has(k))m.set(k,[]);m.get(k).push(t)});return [...m.entries()].sort((a,b)=>coll.compare(a[0],b[0]))}
 function rowHTML(t){
-  return '<div class="row'+(cur&&cur.id===t.id?' on':'')+(t.missing?' miss':'')+(sel&&sel.has(t.id)?' sel':'')+'" data-act="'+(ord?'none':sel?'seltog':'play')+'" data-id="'+t.id+'" tabindex="0" '+(sel?'role="checkbox" aria-checked="'+sel.has(t.id)+'"':'role="button"')+'>'+(sel?'<span class="ck2"><svg class="ic"><use href="#i-check"/></svg></span>':'')+
+  const inn=pickTo&&(pickList()||{ids:[]}).ids.includes(t.id);
+  return '<div class="row'+(cur&&cur.id===t.id?' on':'')+(t.missing?' miss':'')+(sel&&sel.has(t.id)?' sel':'')+(inn?' inpl':'')+'" data-act="'+(ord||inn?'none':sel?'seltog':'play')+'" data-id="'+t.id+'" tabindex="0" '+(sel?'role="checkbox" aria-checked="'+(inn||sel.has(t.id))+'"'+(inn?' aria-disabled="true"':''):'role="button"')+'>'+(sel?'<span class="ck2"><svg class="ic"><use href="#i-check"/></svg></span>':'')+
     '<img src="'+esc(artOf(t))+'" alt="" loading="lazy">'+
-    '<div class="t"><b>'+esc(t.title)+(t.fav?'<svg class="fvi" viewBox="0 0 24 24" aria-label="Favourite"><use href="#i-heart"/></svg>':'')+'</b><span>'+(t.missing?'<i class="tag">MISSING</i>':'')+(t.status?'<i class="tag st">'+esc(t.status)+'</i>':'')+(t.kind==='WAV'?'<i class="tag">WAV</i>':'')+esc(artistOf(t))+(t.bpm?' · '+Math.round(t.bpm)+' bpm':'')+(t.album?' · '+esc(t.album):'')+'</span></div>'+
+    '<div class="t"><b>'+esc(t.title)+(t.fav?'<svg class="fvi" viewBox="0 0 24 24" aria-label="Favourite"><use href="#i-heart"/></svg>':'')+'</b><span>'+(inn?'<i class="tag">IN PLAYLIST</i>':'')+(t.missing?'<i class="tag">MISSING</i>':'')+(t.status?'<i class="tag st">'+esc(t.status)+'</i>':'')+(t.kind==='WAV'?'<i class="tag">WAV</i>':'')+esc(artistOf(t))+(t.bpm?' · '+Math.round(t.bpm)+' bpm':'')+(t.album?' · '+esc(t.album):'')+'</span></div>'+
     '<span class="d">'+fmt(t.dur)+'</span>'+
     (ord?'<button class="ibtn grip" aria-label="Move '+esc(t.title)+'. Use the up and down arrow keys, or drag"><svg class="ic"><use href="#i-grip"/></svg></button>':sel?'':'<button class="ibtn" data-act="more" data-id="'+t.id+'" aria-label="Options for '+esc(t.title)+'"><svg class="ic"><use href="#i-more"/></svg></button>')+'</div>'}
 function emptyHTML(){
@@ -730,13 +736,15 @@ const MARK=(function(){const hs=[10,18,30,44,26,54,72,48,62,38,24,34,16,22,10],w
 const themeBtn='<button class="themebtn" data-act="settings" id="setBtn" aria-label="Settings"><svg class="ic"><use href="#i-gear"/></svg></button>';
 function setHeader(){
   const t=$('#top');
+  if(pickTo){const l=pickList();
+    t.innerHTML='<button class="btn" data-act="pickcancel">Cancel</button><h1 style="text-align:center">'+esc(l?l.name:'')+'</h1><label class="btn" for="pick" tabindex="0" style="display:inline-flex;align-items:center">Add files</label>';return}
   if(sel){
     const all=viewIds.length&&viewIds.every(id=>sel.has(id));
     t.innerHTML='<button class="btn" data-act="selall">'+(all?'Clear all':'Select all')+'</button><h1 style="text-align:center" aria-live="polite">'+sel.size+' selected</h1><button class="btn pri" data-act="seldone">Done</button>';return}
   if(ord&&ui.detail){const d=detailInfo();t.innerHTML='<h1>'+esc(d?d.title:'')+'</h1><button class="btn pri" data-act="orddone">Done</button>';return}
   if(ui.detail){
     const d=detailInfo();
-    t.innerHTML='<button class="ibtn" data-act="back" aria-label="Back" style="margin-left:-10px"><svg class="ic"><use href="#i-back"/></svg></button><h1>'+esc(d?d.title:'')+'</h1>'+themeBtn+'<label class="addbtn" for="pick" tabindex="0"><svg class="ic"><use href="#i-plus"/></svg>Add</label>'}
+    t.innerHTML='<button class="ibtn" data-act="back" aria-label="Back" style="margin-left:-10px"><svg class="ic"><use href="#i-back"/></svg></button><h1>'+esc(d?d.title:'')+'</h1>'+themeBtn+(d&&d.playlist?'<button class="addbtn" data-act="pickopen" data-id="'+d.playlist.id+'" aria-label="Add songs to this playlist"><svg class="ic"><use href="#i-plus"/></svg>Add</button>':'<label class="addbtn" for="pick" tabindex="0"><svg class="ic"><use href="#i-plus"/></svg>Add</label>')}
   else t.innerHTML='<div class="logo">'+MARK+'Crate</div><div class="sp"></div>'+themeBtn+'<label class="addbtn" for="pick" tabindex="0"><svg class="ic"><use href="#i-plus"/></svg>Add files</label>'}
 function detailInfo(){
   const d=ui.detail;if(!d)return null;
@@ -758,7 +766,7 @@ function render(){
       '<div class="dhead">'+(pl?'<button class="covb" data-act="cover" data-id="'+pl.id+'" aria-label="Change cover">'+coverHTML(pl)+'<span class="pen"><svg class="ic"><use href="#i-pen"/></svg></span></button>':'<img src="'+esc(d.art)+'" alt="">')+'<div style="min-width:0"><h2>'+esc(d.title)+'</h2><p>'+esc(d.sub)+'</p></div></div>'+
       '<div class="bar"><button class="btn pri" data-act="playall"><svg class="ic"><use href="#i-play"/></svg>Play</button><button class="btn" data-act="shuffleall" aria-label="Shuffle"><svg class="ic"><use href="#i-shuffle"/></svg>'+(pl?'':'Shuffle')+'</button><span class="sp"></span>'+
       (d.list.length&&!sel?'<button class="btn" data-act="selstart">Select</button>':'')+(pl&&!sel?(d.list.length>1?'<button class="btn" data-act="ordstart" aria-label="Change order"><svg class="ic"><use href="#i-grip"/></svg></button>':'')+'<button class="btn" data-act="listmenu" data-id="'+pl.id+'" aria-label="Playlist options"><svg class="ic"><use href="#i-more"/></svg></button>':'')+'</div>'+
-      (d.list.length?d.list.map(rowHTML).join(''):'<div class="empty"><h2>No songs yet</h2><p>Nothing here yet. Use the ⋯ menu on any song to add it.</p></div>');
+      (d.list.length?d.list.map(rowHTML).join(''):pl?'<div class="empty"><h2>No songs yet</h2><p>Pick from all the songs in your Crate.</p><button class="addbtn" data-act="pickopen" data-id="'+pl.id+'"><svg class="ic"><use href="#i-plus"/></svg>Add songs</button></div>':'<div class="empty"><h2>No favourites yet</h2><p>Tap the heart on Now Playing to add a song here.</p></div>');
   }else if(!tracks.size&&ui.tab!=='lists'){
     h=emptyHTML();
   }else if(ui.tab==='songs'){
@@ -766,7 +774,7 @@ function render(){
     h+='<div class="tools"><input type="search" id="q" placeholder="Search songs" value="'+esc(ui.q)+'" aria-label="Search songs"><select id="sort" aria-label="Sort songs">'+
       [['added','Recently added'],['title','Title'],['artist','Artist'],['album','Album'],['dur','Longest'],['loud','Loudest'],['bpm','Tempo']].map(o=>'<option value="'+o[0]+'"'+(ui.sort===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div>'+
       '<div class="chips" role="group" aria-label="Filter">'+[['all','All'],['fav','Favourites'],['Idea','Idea'],['Demo','Demo'],['Mix','Mix'],['Master','Master']].map(o=>'<button data-act="filter" data-id="'+o[0]+'" class="'+(ui.filter===o[0]?'on':'')+'">'+o[1]+'</button>').join('')+'</div>'+
-      '<div class="bar"><button class="btn pri" data-act="playall"><svg class="ic"><use href="#i-play"/></svg>Play</button><button class="btn" data-act="shuffleall"><svg class="ic"><use href="#i-shuffle"/></svg>Shuffle</button><span class="meta" style="text-align:right">'+a.length+(a.length===1?' song':' songs')+'</span>'+(a.length&&!sel?'<button class="btn" data-act="selstart">Select</button>':'')+'</div>'+
+      (pickTo?'':'<div class="bar"><button class="btn pri" data-act="playall"><svg class="ic"><use href="#i-play"/></svg>Play</button><button class="btn" data-act="shuffleall"><svg class="ic"><use href="#i-shuffle"/></svg>Shuffle</button><span class="meta" style="text-align:right">'+a.length+(a.length===1?' song':' songs')+'</span>'+(a.length&&!sel?'<button class="btn" data-act="selstart">Select</button>':'')+'</div>')+
       (a.length?a.map(rowHTML).join(''):'<div class="foot">Nothing matches that search or filter.</div>')+
       '<div class="foot" id="store"></div>';
   }else if(ui.tab==='artists'){
@@ -813,7 +821,7 @@ function editTrack(id){
     try{await dbPutTrack(t,null)}catch(e){toast("Couldn't save that change.")}
     closeModal();if(cur&&cur.id===id){updateNP();setMedia()}render()}}
 function createList(name,thenAdd){
-  const l={id:uid(),name,ids:thenAdd?[thenAdd]:[],created:Date.now()};lists.push(l);dbSaveLists();render();toast(thenAdd?'Added to '+name:'Playlist created')}
+  const l={id:uid(),name,ids:thenAdd?[thenAdd]:[],created:Date.now()};lists.push(l);dbSaveLists();if(!thenAdd&&!sel){ui.tab='lists';ui.detail={kind:'list',key:l.id};$('#view').scrollTop=0}render();toast(thenAdd?'Added to '+name:'Playlist created')}
 async function deleteTracks(ids){
   const gone=new Set(ids),wasCur=cur&&gone.has(cur.id);
   ids.forEach(id=>tracks.delete(id));lists.forEach(l=>{l.ids=l.ids.filter(x=>!gone.has(x))});
@@ -830,16 +838,21 @@ let holdUntil=0;
 const plural=n=>n+(n===1?' song':' songs');
 const selIds=()=>{const v=viewIds.filter(id=>sel.has(id));return v.concat([...sel].filter(id=>!v.includes(id)&&tracks.has(id)))};
 const curList=()=>ui.detail&&ui.detail.kind==='list'?lists.find(l=>l.id===ui.detail.key):null;
+const pickList=()=>pickTo&&lists.find(l=>l.id===pickTo);
+function pickOpen(id){if(!lists.some(l=>l.id===id))return;pickWas={q:ui.q,filter:ui.filter,tab:ui.tab};pickTo=id;sel=new Set();ord=false;ui.detail=null;ui.tab='songs';ui.q='';ui.filter='all';closeModal();$('#view').scrollTop=0;render()}
+function pickEnd(add){const l=pickList(),ids=add&&l?selIds().filter(id=>!l.ids.includes(id)):[];if(l&&ids.length){l.ids.push(...ids);dbSaveLists()}
+  Object.assign(ui,pickWas);pickTo=pickWas=sel=null;ui.tab='lists';ui.detail=l?{kind:'list',key:l.id}:null;$('#view').scrollTop=0;render();if(ids.length)toast('Added '+plural(ids.length)+' to '+l.name)}
 function startSel(id){sel=new Set(id?[id]:[]);render()}
 function endSel(){sel=null;render()}
 function togSel(id){
   if(!sel)return;sel.has(id)?sel.delete(id):sel.add(id);
   $$('.row[data-id="'+id+'"]').forEach(r=>{r.classList.toggle('sel',sel.has(id));r.setAttribute('aria-checked',sel.has(id))});setHeader();selBar()}
 function selBar(){
-  const b=$('#selbar');$('#app').classList.toggle('selecting',!!sel);b.hidden=!sel;if(!sel)return;
-  const it=[['list','i-lists','Playlist'],['next','i-pnext','Play next']];if(curList())it.push(['move','i-move','Move']);
+  const b=$('#selbar');$('#app').classList.toggle('selecting',!!sel);b.hidden=!sel;b.classList.toggle('pick',!!pickTo);if(!sel)return;
+  if(pickTo){b.innerHTML='<button class="btn pri" data-act="pickdone"'+(sel.size?'':' disabled')+'>'+(sel.size?'Add '+plural(sel.size):'Tap songs to add')+'</button>';return}
+  const it=[['list','i-lists','Add to playlist'],['next','i-pnext','Play next']];if(curList())it.push(['move','i-move','Move']);
   it.push(['more','i-more','More'],['del','i-trash','Delete']);
-  b.innerHTML=it.map(x=>'<button data-act="selact" data-v="'+x[0]+'"'+(x[0]==='del'?' class="warn"':'')+(sel.size?'':' disabled')+'><svg class="ic"><use href="#'+x[1]+'"/></svg>'+x[2]+'</button>').join('')}
+  b.style.setProperty('--n',it.length-1);b.innerHTML=it.map(x=>'<button data-act="selact" data-v="'+x[0]+'"'+(x[0]==='del'?' class="warn"':x[0]==='list'?' class="main"':'')+(sel.size?'':' disabled')+'><svg class="ic"><use href="#'+x[1]+'"/></svg>'+x[2]+'</button>').join('')}
 async function selEach(fn,msg){
   const ids=selIds();closeModal();sel=null;
   ids.forEach(id=>{const t=tracks.get(id);if(t)fn(t)});render();updateTools();if(cur&&ids.includes(cur.id)){$('#miniTitle').textContent=cur.title;$('#miniArtist').textContent=$('#npArtist').textContent=artistOf(cur);$('#npAlbum').textContent=cur.album||'';setMedia()}
@@ -991,6 +1004,9 @@ document.addEventListener('click',e=>{
     case 'covphoto':coverFor=id;$('#pickCover').click();break;
     case 'covsong':{const l=lists.find(x=>x.id===id);openModal('<h3>Pick a song</h3>'+l.ids.map(x=>tracks.get(x)).filter(Boolean).map(t=>'<button class="copt" data-act="covset" data-v="song" data-id="'+id+'" data-t="'+t.id+'"><span class="cov"><img src="'+esc(artOf(t))+'" alt=""></span><span><b>'+esc(t.title)+'</b><small>'+esc(artistOf(t))+'</small></span></button>').join(''));break}
     case 'covname':{const l=lists.find(x=>x.id===id);openModal('<h3>Pick a colour</h3><div class="sws">'+COVC.map(c=>'<button data-act="covset" data-v="name" data-id="'+id+'" data-c="'+c[0]+'" aria-label="'+c[1]+'" class="'+(l.cover&&l.cover.c===c[0]?'on':'')+'">'+nameCov(l.name,c[0])+'</button>').join('')+'</div>');break}
+    case 'pickopen':pickOpen(id);break;
+    case 'pickdone':if(sel&&sel.size)pickEnd(true);break;
+    case 'pickcancel':pickEnd(false);break;
     case 'selstart':startSel();break;
     case 'seldone':endSel();break;
     case 'seltog':togSel(id);break;
