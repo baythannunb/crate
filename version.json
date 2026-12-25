@@ -1,6 +1,12 @@
 {
- "v": "1.0.1",
+ "v": "1.0.2",
  "log": [
+  {
+   "v": "1.0.2",
+   "new": [
+    "Crate tells you when an update is ready and asks you to restart, instead of updating silently"
+   ]
+  },
   {
    "v": "1.0.1",
    "new": [

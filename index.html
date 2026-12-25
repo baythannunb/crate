@@ -723,7 +723,7 @@ seek.addEventListener('change',()=>{if(cur&&isFinite(+seek.value))au.currentTime
 seek.addEventListener('pointerup',()=>{setTimeout(()=>{dragging=false},50)});
 
 /* ---------- library ---------- */
-const VER='1.0.1';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.0.2';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -1030,7 +1030,7 @@ document.addEventListener('click',e=>{
     case 'updcheck':updCheck(true);break;
     case 'updnow':updNow();break;
     case 'bklater':bkSet('later');updBar();break;
-    case 'updlater':updLater=newVer.v;updBar();break;
+    case 'updlater':updLater=newVer.v;closeModal();updBar();break;
     case 'updnews':newsSheet();break;
     case 'pickopen':pickOpen(id);break;
     case 'pickdone':if(sel&&sel.size)pickEnd(true);break;
@@ -1364,7 +1364,7 @@ async function saveFile(name,text){
   const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
 function settingsSheet(){
   const seg=(act,opts,curV)=>'<div class="seg">'+opts.map(o=>'<button class="'+(curV===o[0]?'on':'')+'" data-act="'+act+'" data-id="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>';
-  const upd=newVer?'<button class="item" data-act="updnow"><span>Update to Crate '+esc(newVer.v)+'</span><small>ready</small></button>':'<button class="item" data-act="updcheck"><span>Check for updates</span><small id="updSt"></small></button>';
+  const upd=newVer?'<button class="item" data-act="updnow"><span>Restart to update to '+esc(newVer.v)+'</span><small>ready</small></button>':'<button class="item" data-act="updcheck"><span>Check for updates</span><small id="updSt"></small></button>';
   openModal('<h3 class="seth">Settings<small>Version '+VER+'</small></h3><h4>Theme</h4>'+seg('settheme',[['system','Phone'],['light','Light'],['dark','Dark']],themePref)+
     '<h4>Now Playing colours</h4>'+seg('settint',[['art','From artwork'],['red','Crate red']],tint)+
     '<h4>Visualiser</h4>'+seg('setvis',VIS,vis)+'<div class="note">Shows behind the artwork on Now Playing. The first time you play a song it takes a moment to start moving.</div>'+
@@ -1375,7 +1375,7 @@ function settingsSheet(){
     '<button class="item" data-act="restore"><span>Restore from backup</span><small>.json</small></button>'+
     '<div class="note">After restoring, tracks show as MISSING until you add the same files again. They reconnect by file name and size, and keep their playlists and notes.</div>'+
     '<button class="item" data-act="reanaall"><span>Re-analyse all tracks</span><small>tempo, key, loudness</small></button>'+
-    '<h4>Updates</h4>'+upd+'<button class="item" data-act="updnews"><span>What\u2019s new</span><small>'+VER+'</small></button><div class="note">Crate looks for updates when you open it. Updating keeps your songs, playlists and notes.</div>'+
+    '<h4>Updates</h4>'+upd+'<button class="item" data-act="updnews"><span>What\u2019s new</span><small>'+VER+'</small></button><div class="note">Crate looks for updates when you open it and tells you when to restart. Updating keeps your songs, playlists and notes.</div>'+
     '<div class="acts"><button class="btn pri" data-act="closemodal">Done</button></div>')}
 async function doBackup(){
   const data=JSON.stringify({app:'crate',v:2,saved:new Date().toISOString(),tracks:[...tracks.values()].map(t=>Object.assign({},t)),lists,settings:{skip:skipAmt,xf,theme:themePref}});
@@ -1408,16 +1408,20 @@ async function updCheck(manual){
   if(!manual&&(document.hidden||Date.now()-updAt<6e5))return;updAt=Date.now();
   if(manual)st('checking\u2026');
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();
-    if(verNewer(j.v,VER)){newVer=j;updBar();if(manual){settingsSheet();const x=$('#modal [data-act=updnow]');if(x)x.scrollIntoView({block:'center'})}}
+    if(verNewer(j.v,VER)){const first=!newVer||newVer.v!==j.v;newVer=j;updBar();if(first&&!manual)updAsk();if(manual){settingsSheet();const x=$('#modal [data-act=updnow]');if(x)x.scrollIntoView({block:'center'})}}
     else if(manual)st('up to date \u00b7 '+VER)}
   catch(e){updAt=0;if(manual)st(navigator.onLine===false?'no connection':'couldn\u2019t check, try again')}}
 const verNewer=(a,b)=>{const x=String(a).split('.').map(Number),y=b.split('.').map(Number);if(x.some(isNaN))return false;for(let i=0;i<3;i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false};
 function updBar(){const b=$('#upd');$('#app').classList.toggle('hasupd',!!newVer);const up=newVer&&updLater!==newVer.v,bk=!up&&bkDue();b.hidden=!up&&!bk;if(b.hidden)return;
   if(bk){b.innerHTML='<div><b>Time for a backup</b>Saves playlists and notes</div><button class="btn" data-act="bklater">Later</button><button class="btn pri" data-act="backup">Back up</button>';return}
-  b.innerHTML='<div><b>Crate '+esc(newVer.v)+' is ready</b>'+(cur&&!au.paused?'Updating stops the music':'Takes a few seconds')+'</div><button class="btn" data-act="updlater">Later</button><button class="btn pri" data-act="updnow">Update</button>'}
+  b.innerHTML='<div><b>Crate '+esc(newVer.v)+' is ready</b>'+(cur&&!au.paused?'Restarting stops the music':'Restart Crate to get it')+'</div><button class="btn" data-act="updlater">Later</button><button class="btn pri" data-act="updnow">Restart</button>'}
+/* a pop-up when nothing else is going on; otherwise the bar at the top does the telling */
+function updAsk(){if(!newVer||updLater===newVer.v||!$('#modal').hidden||sel||ord||fsOn||$('#np').classList.contains('open')||(cur&&!au.paused))return;
+  const g=(newVer.log||[]).find(x=>x.v===newVer.v);
+  openModal('<h3>Update ready</h3><div class="note">Crate '+esc(newVer.v)+' is ready. Restart Crate to get it. Your songs, playlists and notes stay as they are.</div>'+(g&&Array.isArray(g.new)?'<ul class="news">'+g.new.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'')+'<div class="acts"><button class="btn" data-act="updlater">Later</button><button class="btn pri" data-act="updnow">Restart Crate</button></div>')}
 async function updNow(){
   if(updBusy)return;if(/^Adding/.test($('#toast').textContent)&&$('#toast').classList.contains('show')){toast('Wait for your songs to finish adding first.');return}
-  updBusy=true;closeModal();toast('Updating\u2026',true);
+  updBusy=true;closeModal();toast('Restarting\u2026',true);
   try{await safeSave().catch(()=>{});const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const x=await r.text();
     if(!x.includes("VER='"+newVer.v+"'")){toast('The update is still on its way. Try again in a few minutes.',false,5000);updBusy=false;return}
     if(window.caches)for(const k of await caches.keys())if(k.startsWith('crate-v'))await (await caches.open(k)).put('./',new Response(x,{headers:{'content-type':'text/html; charset=utf-8'}}));
@@ -1429,6 +1433,7 @@ document.addEventListener('visibilitychange',()=>{updCheck();if(!document.hidden
 async function updBoot(){let was=null;try{was=localStorage.getItem('crate-ver');localStorage.setItem('crate-ver',VER)}catch(e){}
   if(was&&was!==VER){let n=0;try{n=await safeCheck()}catch(e){}if(n)render();
     toast('Updated to Crate '+VER+'. '+(n?'Some library details had gone missing, so Crate put them back.':'See what\u2019s new in Settings.'),false,n?9000:5000)}
+  if(navigator.serviceWorker&&location.protocol!=='http:'||location.hostname==='localhost')navigator.serviceWorker.ready.then(g=>g.active&&g.active.postMessage('started')).catch(()=>{});
   safeOn=true;safeSoon();if(tracks.size&&!bkGet('from'))bkSet('from');updBar();updCheck()}
 /* backup reminder: two weeks after the last backup, or after the first songs were added */
 const DAY=864e5;
