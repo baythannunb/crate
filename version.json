@@ -1,6 +1,14 @@
 {
- "v": "1.0.0",
+ "v": "1.0.1",
  "log": [
+  {
+   "v": "1.0.1",
+   "new": [
+    "Restore from backup when Crate is empty",
+    "A safety copy of your playlists and notes, checked after every update",
+    "A reminder if you haven't backed up for two weeks"
+   ]
+  },
   {
    "v": "1.0.0",
    "new": [

@@ -394,9 +394,23 @@ const txDone=t=>new Promise((res,rej)=>{t.oncomplete=()=>res();t.onerror=()=>rej
 async function dbPutTrack(t,blob){
   if(!db){if(blob)memBlobs.set(t.id,blob);return}
   let rec=null;if(blob){rec={buf:blob._buf||await blob.arrayBuffer(),type:blob.type};t.raw=1}
-  const x=db.transaction(['meta','blobs'],'readwrite');x.objectStore('meta').put(t);if(rec)x.objectStore('blobs').put(rec,t.id);await txDone(x);if(rec)memBlobs.delete(t.id)}
-async function dbDelTrack(id){memBlobs.delete(id);if(!db)return;const x=db.transaction(['meta','blobs'],'readwrite');x.objectStore('meta').delete(id);x.objectStore('blobs').delete(id);x.objectStore('blobs').delete('env:'+id);await txDone(x)}
+  const x=db.transaction(['meta','blobs'],'readwrite');x.objectStore('meta').put(t);if(rec)x.objectStore('blobs').put(rec,t.id);await txDone(x);safeSoon();if(rec)memBlobs.delete(t.id)}
+async function dbDelTrack(id){memBlobs.delete(id);if(!db)return;const x=db.transaction(['meta','blobs'],'readwrite');x.objectStore('meta').delete(id);x.objectStore('blobs').delete(id);x.objectStore('blobs').delete('env:'+id);await txDone(x);safeSoon()}
 async function dbGetBlob(id){if(memBlobs.has(id))return memBlobs.get(id);if(!db)return null;const r=await reqP(db.transaction('blobs').objectStore('blobs').get(id));return r&&r.buf?new Blob([r.buf],{type:r.type||''}):r||null}
+/* Safety copy: playlists and song details without artwork, kept beside the library and refreshed after each change.
+   The first open of a new version compares the library with it and puts back anything that has gone. */
+let safeT=0,safeOn=false;
+function safeSoon(){if(!safeOn)return;clearTimeout(safeT);safeT=setTimeout(()=>safeSave().catch(()=>{}),1500)}
+async function safeSave(){clearTimeout(safeT);safeT=0;if(!db||!safeOn)return;const x=db.transaction('blobs','readwrite');
+  x.objectStore('blobs').put({v:VER,at:Date.now(),tracks:[...tracks.values()].map(t=>Object.assign({},t,{art:null})),lists},'safety');await txDone(x)}
+async function safeCheck(){
+  if(!db)return 0;const c=await reqP(db.transaction('blobs').objectStore('blobs').get('safety'));if(!c||!Array.isArray(c.tracks)||!Array.isArray(c.lists))return 0;let n=0,ch=false;
+  const keys=new Set(await reqP(db.transaction('blobs').objectStore('blobs').getAllKeys()));
+  for(const r of c.tracks){const t=tracks.get(r.id);
+    if(!t){const y=Object.assign({},r,{missing:!keys.has(r.id)});tracks.set(y.id,y);await dbPutTrack(y,null);n++}
+    else{let d=false;['fav','notes','status','markers'].forEach(k=>{if(r[k]!=null&&t[k]===undefined){t[k]=r[k];d=true}});if(d){await dbPutTrack(t,null);n++}}}
+  c.lists.forEach(l=>{if(!lists.some(x=>x.id===l.id)){lists.push(l);n++;ch=true}});if(ch)await dbSaveLists();return n}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&safeT)safeSave().catch(()=>{})});
 /* Phones can hand back a saved file with no type, or one that a player can't open by link. Copy the bytes and label them from their header. */
 function sniff(u){
   const s=(i,n)=>String.fromCharCode(...u.subarray(i,i+n));
@@ -424,7 +438,7 @@ async function upgradeSaved(){
   if(lost){render();toast(lost+(lost===1?' song needs':' songs need')+' adding again. Look for the MISSING tag.',false,9000)}}
 async function getPlayable(id){const b=await dbGetBlob(id);return b?cleanBlob(b):null}
 const dataUrl=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
-async function dbSaveLists(){if(!db)return;try{const x=db.transaction('lists','readwrite');const s=x.objectStore('lists');s.clear();lists.forEach(l=>s.put(l));await txDone(x)}catch(e){toast("Couldn't save playlists.")}}
+async function dbSaveLists(){if(!db)return;try{const x=db.transaction('lists','readwrite');const s=x.objectStore('lists');s.clear();lists.forEach(l=>s.put(l));await txDone(x);safeSoon()}catch(e){toast("Couldn't save playlists.")}}
 async function loadAll(){
   try{db=await openDB();
     (await reqP(db.transaction('meta').objectStore('meta').getAll())).forEach(t=>tracks.set(t.id,t));
@@ -474,7 +488,7 @@ async function importFiles(fl){
     const miss=all.find(t=>t.missing&&t.file===f.name&&t.size===f.size);
     if(miss){
       toast('Adding '+(i+1)+' of '+files.length+'…',true);
-      miss.missing=false;if(!miss.dur)miss.dur=await getDur(f);
+      miss.missing=false;if(!miss.dur)miss.dur=await getDur(f);if(!miss.art){const g=await readTags(f);if(g.picture)miss.art=await makeArt(g.picture)}
       try{await dbPutTrack(miss,f)}catch(e){memBlobs.set(miss.id,f);storageWarn=true}
       tracks.set(miss.id,miss);tick(miss.id);back++;analyseIfNeeded(miss,f);continue}
     const same=all.find(t=>!t.missing&&t.file===f.name&&t.size===f.size);
@@ -489,7 +503,7 @@ async function importFiles(fl){
     try{await dbPutTrack(t,f)}catch(e){memBlobs.set(t.id,f);storageWarn=true}
     tracks.set(t.id,t);tick(t.id);n++;analyseIfNeeded(t,f);
   }
-  render();
+  if(!bkGet('from'))bkSet('from');render();
   toast((n||back)?('Added '+n+(n===1?' track':' tracks')+(back?', reconnected '+back:'')+(dup?', refreshed '+dup+' already in Crate':'')+(bad?'. '+bad+' could not be read: download '+(bad===1?'it':'them')+' to your phone first, then add again':'')+(storageWarn?'. Not saved: storage is full or blocked, so these stay only until you close Crate.':'')):bad?'Could not read '+(bad===1?'that file':bad+' files')+'. If stored in iCloud or another cloud, download to your phone first, then add again.':'Already in Crate, so the saved audio was refreshed. Try playing again.',false,bad||dup?7000:0);
 }
 
@@ -709,7 +723,7 @@ seek.addEventListener('change',()=>{if(cur&&isFinite(+seek.value))au.currentTime
 seek.addEventListener('pointerup',()=>{setTimeout(()=>{dragging=false},50)});
 
 /* ---------- library ---------- */
-const VER='1.0.0';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.0.1';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -736,6 +750,7 @@ function rowHTML(t){
 function emptyHTML(){
   return '<div class="empty">'+MARK+'<h2>Your crate is empty</h2><p>Add MP3, WAV or M4A files from your phone. Artwork and tags come with them when the file has any.</p>'+
     '<label class="addbtn" for="pick" tabindex="0"><svg class="ic"><use href="#i-plus"/></svg>Add files</label></div>'+
+    (pickTo?'':'<div class="empty"><h2 style="font-size:24px">Got a backup?</h2><p>Bring back your playlists, covers and notes, then add the same song files again.</p><button class="btn" data-act="restore">Restore from backup</button></div>')+
     (/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone?'<div class="empty"><h2 style="font-size:24px">Put it on your Home Screen first</h2><p>In Safari, tap Share, then Add to Home Screen, and open Crate from its icon before adding songs. Songs added here in the browser don\u2019t carry over.</p></div>':'')}
 const MARK=(function(){const hs=[10,18,30,44,26,54,72,48,62,38,24,34,16,22,10],w=3.6,st=(84-w)/(hs.length-1);
   return '<svg class="mark" viewBox="0 0 100 100" role="img" aria-label="Crate"><rect class="bgr" width="100" height="100"/>'+
@@ -1014,6 +1029,7 @@ document.addEventListener('click',e=>{
     case 'covname':{const l=lists.find(x=>x.id===id);openModal('<h3>Pick a colour</h3><div class="sws">'+COVC.map(c=>'<button data-act="covset" data-v="name" data-id="'+id+'" data-c="'+c[0]+'" aria-label="'+c[1]+'" class="'+(l.cover&&l.cover.c===c[0]?'on':'')+'">'+nameCov(l.name,c[0])+'</button>').join('')+'</div>');break}
     case 'updcheck':updCheck(true);break;
     case 'updnow':updNow();break;
+    case 'bklater':bkSet('later');updBar();break;
     case 'updlater':updLater=newVer.v;updBar();break;
     case 'updnews':newsSheet();break;
     case 'pickopen':pickOpen(id);break;
@@ -1355,7 +1371,7 @@ function settingsSheet(){
     '<h4>Crossfade</h4>'+seg('setxf',[[0,'Off'],[2,'2s'],[5,'5s'],[8,'8s']],xf)+
     '<div class="note">Off gives gapless playback. Crossfade blends the end of one track into the next, but iOS can stop it when the screen locks. If it cuts out locked, switch it back to Off.</div>'+
     '<h4>Backup</h4><div class="note">Saves your playlists, covers, favourites, notes, status, markers and analysis as a small file. Audio files stay on this phone and aren\u2019t in it, so keep your original files.</div>'+
-    '<button class="item" data-act="backup"><span>Back up library</span><small>.json</small></button>'+
+    '<button class="item" data-act="backup"><span>Back up library</span><small id="bkSt">'+bkText()+'</small></button>'+
     '<button class="item" data-act="restore"><span>Restore from backup</span><small>.json</small></button>'+
     '<div class="note">After restoring, tracks show as MISSING until you add the same files again. They reconnect by file name and size, and keep their playlists and notes.</div>'+
     '<button class="item" data-act="reanaall"><span>Re-analyse all tracks</span><small>tempo, key, loudness</small></button>'+
@@ -1364,7 +1380,7 @@ function settingsSheet(){
 async function doBackup(){
   const data=JSON.stringify({app:'crate',v:2,saved:new Date().toISOString(),tracks:[...tracks.values()].map(t=>Object.assign({},t)),lists,settings:{skip:skipAmt,xf,theme:themePref}});
   const d=new Date(),fn='crate-backup-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.json';
-  try{await saveFile(fn,data);toast('Backup ready. Keep it somewhere safe.')}catch(e){toast(e&&e.name==='AbortError'?'Backup cancelled':"Couldn't save the backup.")}}
+  try{await saveFile(fn,data);bkSet('last');updBar();const q=$('#bkSt');if(q)q.textContent=bkText();toast('Backup ready. Keep it somewhere safe.')}catch(e){toast(e&&e.name==='AbortError'?'Backup cancelled':"Couldn't save the backup.")}}
 async function doRestore(file){
   let j;try{j=JSON.parse(await file.text())}catch(e){toast("That isn't a Crate backup.");return}
   if(!j||j.app!=='crate'||!Array.isArray(j.tracks)){toast("That isn't a Crate backup.");return}
@@ -1396,21 +1412,30 @@ async function updCheck(manual){
     else if(manual)st('up to date \u00b7 '+VER)}
   catch(e){updAt=0;if(manual)st(navigator.onLine===false?'no connection':'couldn\u2019t check, try again')}}
 const verNewer=(a,b)=>{const x=String(a).split('.').map(Number),y=b.split('.').map(Number);if(x.some(isNaN))return false;for(let i=0;i<3;i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false};
-function updBar(){const b=$('#upd');$('#app').classList.toggle('hasupd',!!newVer);b.hidden=!newVer||updLater===newVer.v;if(b.hidden)return;
+function updBar(){const b=$('#upd');$('#app').classList.toggle('hasupd',!!newVer);const up=newVer&&updLater!==newVer.v,bk=!up&&bkDue();b.hidden=!up&&!bk;if(b.hidden)return;
+  if(bk){b.innerHTML='<div><b>Time for a backup</b>Saves playlists and notes</div><button class="btn" data-act="bklater">Later</button><button class="btn pri" data-act="backup">Back up</button>';return}
   b.innerHTML='<div><b>Crate '+esc(newVer.v)+' is ready</b>'+(cur&&!au.paused?'Updating stops the music':'Takes a few seconds')+'</div><button class="btn" data-act="updlater">Later</button><button class="btn pri" data-act="updnow">Update</button>'}
 async function updNow(){
   if(updBusy)return;if(/^Adding/.test($('#toast').textContent)&&$('#toast').classList.contains('show')){toast('Wait for your songs to finish adding first.');return}
   updBusy=true;closeModal();toast('Updating\u2026',true);
-  try{const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const x=await r.text();
+  try{await safeSave().catch(()=>{});const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const x=await r.text();
     if(!x.includes("VER='"+newVer.v+"'")){toast('The update is still on its way. Try again in a few minutes.',false,5000);updBusy=false;return}
     if(window.caches)for(const k of await caches.keys())if(k.startsWith('crate-v'))await (await caches.open(k)).put('./',new Response(x,{headers:{'content-type':'text/html; charset=utf-8'}}));
     location.reload()}
   catch(e){updBusy=false;toast('Couldn\u2019t update. Check your connection and try again.')}}
 async function newsSheet(){let j=null;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});j=await r.json()}catch(e){}
   openModal('<h3>What\u2019s new</h3>'+(j&&Array.isArray(j.log)?j.log.map(g=>'<h4>'+esc(g.v)+(g.v===VER?' \u00b7 this version':'')+'</h4><ul class="news">'+g.new.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>').join(''):'<div class="note">Connect to the internet to see what changed.</div>')+'<div class="acts"><button class="btn pri" data-act="closemodal">Done</button></div>')}
-document.addEventListener('visibilitychange',()=>updCheck());setInterval(()=>updCheck(),6e5);
-function updBoot(){let was=null;try{was=localStorage.getItem('crate-ver');localStorage.setItem('crate-ver',VER)}catch(e){}
-  if(was&&was!==VER)toast('Updated to Crate '+VER+'. See what\u2019s new in Settings.',false,5000);updCheck()}
+document.addEventListener('visibilitychange',()=>{updCheck();if(!document.hidden)updBar()});setInterval(()=>updCheck(),6e5);
+async function updBoot(){let was=null;try{was=localStorage.getItem('crate-ver');localStorage.setItem('crate-ver',VER)}catch(e){}
+  if(was&&was!==VER){let n=0;try{n=await safeCheck()}catch(e){}if(n)render();
+    toast('Updated to Crate '+VER+'. '+(n?'Some library details had gone missing, so Crate put them back.':'See what\u2019s new in Settings.'),false,n?9000:5000)}
+  safeOn=true;safeSoon();if(tracks.size&&!bkGet('from'))bkSet('from');updBar();updCheck()}
+/* backup reminder: two weeks after the last backup, or after the first songs were added */
+const DAY=864e5;
+function bkGet(k){try{return +localStorage.getItem('crate-bk-'+k)||0}catch(e){return 0}}
+function bkSet(k){try{localStorage.setItem('crate-bk-'+k,Date.now())}catch(e){}}
+const bkDue=()=>tracks.size>0&&(bkGet('last')||bkGet('from'))>0&&Date.now()-Math.max(bkGet('last'),bkGet('from'))>14*DAY&&Date.now()-bkGet('later')>7*DAY;
+const bkText=()=>{const l=bkGet('last');if(!l)return 'not backed up yet';const d=Math.round((new Date().setHours(0,0,0,0)-new Date(l).setHours(0,0,0,0))/DAY);return d<1?'last: today':d===1?'last: yesterday':'last: '+d+' days ago'};
 /* ---------- offline ---------- */
 if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- boot ---------- */
