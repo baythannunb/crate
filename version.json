@@ -4,11 +4,68 @@
   {
    "v": "1.0.0",
    "new": [
-    "Crate's first release, with its own web address and Home Screen icon",
-    "Four visualisers, on Now Playing or full screen, in colours taken from the artwork",
-    "Playlists with their own covers, drag to reorder, and Add songs from inside the playlist",
-    "Select several songs to add, move or delete them together",
-    "Update messages, and Check for updates in Settings"
+    "Crate's first release",
+    "Version number at the top of Settings"
+   ]
+  },
+  {
+   "v": "CON 8",
+   "new": [
+    "Crate tells you when an update is ready",
+    "Check for updates and What's new in Settings"
+   ]
+  },
+  {
+   "v": "CON 7",
+   "new": [
+    "Add songs from inside a playlist",
+    "Clear Add to playlist button when you select several songs"
+   ]
+  },
+  {
+   "v": "CON 6",
+   "new": [
+    "Own web address and Home Screen icon",
+    "Opens without a connection",
+    "Backup saves through the share sheet"
+   ]
+  },
+  {
+   "v": "CON 5",
+   "new": [
+    "Full-screen visualiser",
+    "Drag to reorder playlists and the queue",
+    "Playlist covers",
+    "Colours from the artwork"
+   ]
+  },
+  {
+   "v": "CON 4",
+   "new": [
+    "Crate logo",
+    "Four visualisers that move in time with the music",
+    "Select several songs at once"
+   ]
+  },
+  {
+   "v": "CON 3",
+   "new": [
+    "Songs saved in a way iPhones handle better",
+    "Playback picks up again after a dropout"
+   ]
+  },
+  {
+   "v": "CON 2",
+   "new": [
+    "More reliable MP3 loading",
+    "Clearer messages when a file won't play"
+   ]
+  },
+  {
+   "v": "CON 1",
+   "new": [
+    "The first Crate: play your own MP3, WAV and M4A files",
+    "Songs, artists, albums and playlists"
    ]
   }
  ]
