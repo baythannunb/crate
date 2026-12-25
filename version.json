@@ -1,0 +1,26 @@
+{
+ "v": "1.2.0",
+ "log": [
+  {
+   "v": "1.2.0",
+   "new": [
+    "Crate tells you when an update is ready",
+    "Check for updates in Settings"
+   ]
+  },
+  {
+   "v": "1.1.0",
+   "new": [
+    "Add songs from inside a playlist",
+    "Clear Add to playlist button when you select several songs"
+   ]
+  },
+  {
+   "v": "1.0.0",
+   "new": [
+    "First version with its own web address and Home Screen icon",
+    "Full-screen visualiser, drag to reorder, playlist covers and colours from the artwork"
+   ]
+  }
+ ]
+}

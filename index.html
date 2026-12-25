@@ -91,6 +91,7 @@ svg.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;strok
 
 <div id="app">
   <header id="top"></header>
+  <div id="upd" role="status" hidden></div>
   <main id="view" aria-live="polite"></main>
   <div id="mini" hidden>
     <div class="mini-bar"><i id="miniProg"></i></div>
@@ -291,6 +292,11 @@ svg.ic.sk{width:34px;height:34px}
 .sheet input[type=text]{background:var(--bg);border:1px solid var(--line);padding:12px;font-size:16px;color:var(--text);border-radius:0;text-transform:none;letter-spacing:0;font-family:var(--body)}
 .sheet .acts{display:flex;gap:8px;margin-top:8px}
 .sheet .acts .btn{flex:1}
+#upd{display:flex;align-items:center;gap:8px;padding:10px 8px 10px 16px;background:var(--panel2);border-bottom:2px solid var(--accent)}
+#upd[hidden],.selecting #upd{display:none}
+#upd div{flex:1;min-width:0;font-size:13px;color:var(--mute)}#upd b{display:block;color:var(--text);font-size:15px;font-weight:600}
+.themebtn{position:relative}.hasupd .themebtn::after{content:"";position:absolute;right:-4px;top:-4px;width:12px;height:12px;background:var(--accent);border:2px solid var(--bg)}
+.sheet ul.news{margin:4px 0 14px;padding-left:18px;font-size:14px;line-height:1.5}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(120px + env(safe-area-inset-bottom));z-index:60;background:var(--text);color:var(--bg);padding:11px 14px;font-size:14px;text-align:center;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s;max-width:480px;margin:0 auto}
 #toast.show{opacity:1;transform:none}
 @media (min-width:700px){#app{max-width:560px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line)}.np{max-width:560px;margin:0 auto}}
@@ -702,6 +708,7 @@ seek.addEventListener('change',()=>{if(cur&&isFinite(+seek.value))au.currentTime
 seek.addEventListener('pointerup',()=>{setTimeout(()=>{dragging=false},50)});
 
 /* ---------- library ---------- */
+const VER='1.2.0';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -1004,6 +1011,10 @@ document.addEventListener('click',e=>{
     case 'covphoto':coverFor=id;$('#pickCover').click();break;
     case 'covsong':{const l=lists.find(x=>x.id===id);openModal('<h3>Pick a song</h3>'+l.ids.map(x=>tracks.get(x)).filter(Boolean).map(t=>'<button class="copt" data-act="covset" data-v="song" data-id="'+id+'" data-t="'+t.id+'"><span class="cov"><img src="'+esc(artOf(t))+'" alt=""></span><span><b>'+esc(t.title)+'</b><small>'+esc(artistOf(t))+'</small></span></button>').join(''));break}
     case 'covname':{const l=lists.find(x=>x.id===id);openModal('<h3>Pick a colour</h3><div class="sws">'+COVC.map(c=>'<button data-act="covset" data-v="name" data-id="'+id+'" data-c="'+c[0]+'" aria-label="'+c[1]+'" class="'+(l.cover&&l.cover.c===c[0]?'on':'')+'">'+nameCov(l.name,c[0])+'</button>').join('')+'</div>');break}
+    case 'updcheck':updCheck(true);break;
+    case 'updnow':updNow();break;
+    case 'updlater':updLater=newVer.v;updBar();break;
+    case 'updnews':newsSheet();break;
     case 'pickopen':pickOpen(id);break;
     case 'pickdone':if(sel&&sel.size)pickEnd(true);break;
     case 'pickcancel':pickEnd(false);break;
@@ -1336,6 +1347,7 @@ async function saveFile(name,text){
   const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
 function settingsSheet(){
   const seg=(act,opts,curV)=>'<div class="seg">'+opts.map(o=>'<button class="'+(curV===o[0]?'on':'')+'" data-act="'+act+'" data-id="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>';
+  const upd=newVer?'<button class="item" data-act="updnow"><span>Update to Crate '+esc(newVer.v)+'</span><small>ready</small></button>':'<button class="item" data-act="updcheck"><span>Check for updates</span><small id="updSt">version '+VER+'</small></button>';
   openModal('<h3>Settings</h3><h4>Theme</h4>'+seg('settheme',[['system','Phone'],['light','Light'],['dark','Dark']],themePref)+
     '<h4>Now Playing colours</h4>'+seg('settint',[['art','From artwork'],['red','Crate red']],tint)+
     '<h4>Visualiser</h4>'+seg('setvis',VIS,vis)+'<div class="note">Shows behind the artwork on Now Playing. The first time you play a song it takes a moment to start moving.</div>'+
@@ -1346,6 +1358,7 @@ function settingsSheet(){
     '<button class="item" data-act="restore"><span>Restore from backup</span><small>.json</small></button>'+
     '<div class="note">After restoring, tracks show as MISSING until you add the same files again. They reconnect by file name and size, and keep their playlists and notes.</div>'+
     '<button class="item" data-act="reanaall"><span>Re-analyse all tracks</span><small>tempo, key, loudness</small></button>'+
+    '<h4>Updates</h4>'+upd+'<button class="item" data-act="updnews"><span>What\u2019s new</span><small>'+VER+'</small></button><div class="note">Crate looks for updates when you open it. Updating keeps your songs, playlists and notes.</div>'+
     '<div class="acts"><button class="btn pri" data-act="closemodal">Done</button></div>')}
 async function doBackup(){
   const data=JSON.stringify({app:'crate',v:2,saved:new Date().toISOString(),tracks:[...tracks.values()].map(t=>Object.assign({},t)),lists,settings:{skip:skipAmt,xf,theme:themePref}});
@@ -1371,6 +1384,32 @@ let themePref='system';try{themePref=localStorage.getItem('crate-theme')||'syste
 function applyTheme(){const r=document.documentElement;if(themePref==='system')r.removeAttribute('data-theme');else r.setAttribute('data-theme',themePref)}
 function cycleTheme(){themePref=themePref==='system'?'light':themePref==='light'?'dark':'system';try{localStorage.setItem('crate-theme',themePref)}catch(e){}applyTheme();toast('Theme: '+(themePref==='system'?'follows your phone':themePref))}
 applyTheme();
+/* ---------- updates ----------
+   To release: raise VER here and "v" in version.json together, and list what changed in version.json. */
+async function updCheck(manual){
+  const st=m=>{const x=$('#updSt');if(x)x.textContent=m};
+  if(!manual&&(document.hidden||Date.now()-updAt<6e5))return;updAt=Date.now();
+  if(manual)st('checking\u2026');
+  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();
+    if(verNewer(j.v,VER)){newVer=j;updBar();if(manual){settingsSheet();const x=$('#modal [data-act=updnow]');if(x)x.scrollIntoView({block:'center'})}}
+    else if(manual)st('up to date')}
+  catch(e){updAt=0;if(manual)st(navigator.onLine===false?'no connection':'couldn\u2019t check, try again')}}
+const verNewer=(a,b)=>{const x=String(a).split('.').map(Number),y=b.split('.').map(Number);if(x.some(isNaN))return false;for(let i=0;i<3;i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false};
+function updBar(){const b=$('#upd');$('#app').classList.toggle('hasupd',!!newVer);b.hidden=!newVer||updLater===newVer.v;if(b.hidden)return;
+  b.innerHTML='<div><b>Crate '+esc(newVer.v)+' is ready</b>'+(cur&&!au.paused?'Updating stops the music':'Takes a few seconds')+'</div><button class="btn" data-act="updlater">Later</button><button class="btn pri" data-act="updnow">Update</button>'}
+async function updNow(){
+  if(updBusy)return;if(/^Adding/.test($('#toast').textContent)&&$('#toast').classList.contains('show')){toast('Wait for your songs to finish adding first.');return}
+  updBusy=true;closeModal();toast('Updating\u2026',true);
+  try{const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const x=await r.text();
+    if(!x.includes("VER='"+newVer.v+"'")){toast('The update is still on its way. Try again in a few minutes.',false,5000);updBusy=false;return}
+    if(window.caches)for(const k of await caches.keys())if(k.startsWith('crate-v'))await (await caches.open(k)).put('./',new Response(x,{headers:{'content-type':'text/html; charset=utf-8'}}));
+    location.reload()}
+  catch(e){updBusy=false;toast('Couldn\u2019t update. Check your connection and try again.')}}
+async function newsSheet(){let j=null;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});j=await r.json()}catch(e){}
+  openModal('<h3>What\u2019s new</h3>'+(j&&Array.isArray(j.log)?j.log.map(g=>'<h4>'+esc(g.v)+(g.v===VER?' \u00b7 this version':'')+'</h4><ul class="news">'+g.new.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>').join(''):'<div class="note">Connect to the internet to see what changed.</div>')+'<div class="acts"><button class="btn pri" data-act="closemodal">Done</button></div>')}
+document.addEventListener('visibilitychange',()=>updCheck());setInterval(()=>updCheck(),6e5);
+function updBoot(){let was=null;try{was=localStorage.getItem('crate-ver');localStorage.setItem('crate-ver',VER)}catch(e){}
+  if(was&&was!==VER)toast('Updated to Crate '+VER+'. See what\u2019s new in Settings.',false,5000);updCheck()}
 /* ---------- offline ---------- */
 if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- boot ---------- */
@@ -1379,6 +1418,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname
   visLabel();render();updateModes();updatePlayState();
   upgradeSaved();
   setTimeout(()=>{[...tracks.values()].filter(t=>!t.missing&&t.av!==AV).slice(0,40).forEach(t=>analyseQueue(t))},1500);
+  updBoot();
   if(storageWarn)toast("Crate can't save files in this browser, so tracks last until you close it.");
 })();
 })();
