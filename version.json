@@ -1,6 +1,15 @@
 {
- "v": "1.0.2",
+ "v": "1.0.3",
  "log": [
+  {
+   "v": "1.0.3",
+   "new": [
+    "The song that's playing now sits in the top banner, with its controls and artwork on the right",
+    "Crate logo in the top middle, name at the bottom",
+    "Settings and Add files are at the bottom, under the tabs",
+    "The top sits a little lower, clear of the edge of the screen"
+   ]
+  },
   {
    "v": "1.0.2",
    "new": [

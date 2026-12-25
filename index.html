@@ -90,20 +90,21 @@ svg.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;strok
 </svg>
 
 <div id="app">
-  <header id="top"></header>
+  <header id="ban">
+    <span id="banLogo"></span>
+    <div id="mini" hidden>
+      <button class="mini-main" data-act="open-np" aria-label="Open Now Playing"><b id="miniTitle"></b><span id="miniArtist"></span></button>
+      <div class="mini-ctl">
+        <button class="ibtn" data-act="toggle" id="miniPlay" aria-label="Play"><svg class="ic"><use href="#i-play"/></svg></button>
+        <button class="ibtn" data-act="next" aria-label="Next track"><svg class="ic"><use href="#i-next"/></svg></button>
+        <button class="mini-art" data-act="open-np" aria-label="Open Now Playing" tabindex="-1"><img id="miniArt" alt=""></button>
+      </div>
+      <div class="mini-bar"><i id="miniProg"></i></div>
+    </div>
+  </header>
+  <div id="top"></div>
   <div id="upd" role="status" hidden></div>
   <main id="view" aria-live="polite"></main>
-  <div id="mini" hidden>
-    <div class="mini-bar"><i id="miniProg"></i></div>
-    <div class="mini-row">
-      <button class="mini-main" data-act="open-np" aria-label="Open Now Playing">
-        <img id="miniArt" alt="">
-        <span class="mini-txt"><b id="miniTitle"></b><span id="miniArtist"></span></span>
-      </button>
-      <button class="ibtn" data-act="toggle" id="miniPlay" aria-label="Play"><svg class="ic"><use href="#i-play"/></svg></button>
-      <button class="ibtn" data-act="next" aria-label="Next track"><svg class="ic"><use href="#i-next"/></svg></button>
-    </div>
-  </div>
   <div id="selbar" hidden role="toolbar" aria-label="Selected songs"></div>
   <nav id="tabs">
     <button data-act="tab" data-id="songs"><svg class="ic"><use href="#i-songs"/></svg><span>Songs</span></button>
@@ -111,6 +112,7 @@ svg.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;strok
     <button data-act="tab" data-id="albums"><svg class="ic"><use href="#i-albums"/></svg><span>Albums</span></button>
     <button data-act="tab" data-id="lists"><svg class="ic"><use href="#i-lists"/></svg><span>Playlists</span></button>
   </nav>
+  <footer id="dock"></footer>
 </div>
 
 <section id="np" class="np" aria-label="Now Playing">
@@ -167,12 +169,13 @@ svg.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;strok
 
 <style>
 /* header */
-#top{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line);min-height:58px}
+#top{display:flex;align-items:center;gap:12px;padding:6px 16px;border-bottom:1px solid var(--line);min-height:54px}
+#top:empty{display:none}.selecting #top,.ordering #top{padding-top:calc(14px + var(--st));padding-bottom:10px}
 .logo{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:.14em;text-transform:uppercase}
 svg.mark{width:44px;height:44px;display:block;flex:none;border:1px solid var(--line);border-radius:22%}.empty svg.mark{width:96px;height:96px}
 svg.mark{--mb:#f2f1ef;--mi:#121212;--mr:#d3281e}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) svg.mark{--mb:#0a0a0b;--mi:#f2f1ef;--mr:#ff4538}}:root[data-theme="dark"] svg.mark{--mb:#0a0a0b;--mi:#f2f1ef;--mr:#ff4538}
 svg.mark .bgr{fill:var(--mb)}svg.mark .wv{fill:var(--mi);opacity:.34}svg.mark .cc{stroke:var(--mi);fill:none}svg.mark .ck{stroke:var(--mb);fill:none}svg.mark .pl{fill:var(--mr);stroke:var(--mb);stroke-width:4;paint-order:stroke}
-.themebtn{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);color:var(--text);flex:none}
+.themebtn{height:42px;padding:0 13px 0 10px;display:flex;align-items:center;gap:7px;border:1px solid var(--line);color:var(--text);font-size:14px;font-weight:500;flex:none}
 #top h1{margin:0;font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
 .sp{flex:1}
 .addbtn{display:inline-flex;align-items:center;gap:6px;background:var(--accent);color:var(--accent-ink);font-weight:600;padding:9px 13px;cursor:pointer;font-size:14px}
@@ -212,22 +215,29 @@ svg.mark .bgr{fill:var(--mb)}svg.mark .wv{fill:var(--mi);opacity:.34}svg.mark .c
 .empty h2{margin:0;font-family:var(--display);font-size:32px;text-transform:uppercase;letter-spacing:.04em;line-height:1}
 .empty p{margin:0;color:var(--mute);max-width:36ch}
 .foot{padding:16px;color:var(--mute);font-family:var(--mono);font-size:11px}
-/* mini + tabs */
-#mini{background:var(--panel);border-top:1px solid var(--line)}
-#mini[hidden]{display:none}
-.mini-bar{height:2px;background:var(--line)}
+/* top banner: song on the left, logo in the middle, controls and artwork on the right */
+:root{--st:env(safe-area-inset-top,0px)}
+#ban{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);align-items:center;column-gap:8px;padding:calc(14px + var(--st)) 12px 10px;min-height:calc(72px + var(--st));border-bottom:1px solid var(--line)}
+#banLogo{grid-column:2;grid-row:1}#banLogo svg.mark{width:48px;height:48px}
+#mini{display:contents}#mini[hidden]{display:none}
+.mini-main{grid-column:1;grid-row:1;min-height:44px;display:flex;flex-direction:column;justify-content:center;text-align:left;min-width:0;padding-left:4px}
+.mini-main b{font-weight:600;font-size:14px;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.mini-main span{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-ctl{grid-column:3;grid-row:1;display:flex;align-items:center;justify-content:flex-end}
+.mini-ctl .ibtn{width:42px}.mini-art{flex:none;margin-left:4px}.mini-art img{display:block;width:44px;height:44px;object-fit:cover}
+.mini-bar{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--line)}
 .mini-bar i{display:block;height:100%;width:0;background:var(--accent)}
-.mini-row{display:flex;align-items:center;padding:0 4px 0 0}
-.mini-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;padding:8px 0 8px 12px}
-.mini-main img{width:44px;height:44px;object-fit:cover;flex:none}
-.mini-txt{display:flex;flex-direction:column;min-width:0}
-.mini-txt b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mini-txt span{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
+.selecting #ban,.ordering #ban{display:none}
+/* bottom: tabs, then settings, name and add */
+#dock{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+#dock .addbtn{justify-self:end;height:42px;white-space:nowrap}#dock .themebtn{justify-self:start}
+#dock b{font-family:var(--display);font-weight:700;font-size:25px;letter-spacing:.14em;margin-right:-.14em;text-transform:uppercase}
+.selecting #dock,.ordering #dock,.ordering #tabs{display:none}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--bg)}
 #tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 0 8px;color:var(--mute);font-size:11px;letter-spacing:.04em}
 #tabs button.on{color:var(--accent)}
 /* now playing */
-.np{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-x:hidden;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 20px calc(14px + env(safe-area-inset-bottom));transform:translateY(100%);visibility:hidden;transition:transform .3s ease,visibility 0s .3s;overflow-y:auto}
+.np{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-x:hidden;display:flex;flex-direction:column;padding:calc(8px + var(--st)) 20px calc(14px + env(safe-area-inset-bottom));transform:translateY(100%);visibility:hidden;transition:transform .3s ease,visibility 0s .3s;overflow-y:auto}
 .np.open{transform:none;visibility:visible;transition:transform .3s ease}
 .np-top{display:flex;align-items:center;justify-content:space-between;min-height:52px;margin:0 -10px}
 .np-label{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
@@ -298,7 +308,7 @@ svg.ic.sk{width:34px;height:34px}
 .themebtn{position:relative}.hasupd .themebtn::after{content:"";position:absolute;right:-4px;top:-4px;width:12px;height:12px;background:var(--accent);border:2px solid var(--bg)}
 .seth{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.seth small{font-family:var(--mono,monospace);font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--mute)}
 .sheet ul.news{margin:4px 0 14px;padding-left:18px;font-size:14px;line-height:1.5}
-#toast{position:fixed;left:16px;right:16px;bottom:calc(120px + env(safe-area-inset-bottom));z-index:60;background:var(--text);color:var(--bg);padding:11px 14px;font-size:14px;text-align:center;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s;max-width:480px;margin:0 auto}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(134px + env(safe-area-inset-bottom));z-index:60;background:var(--text);color:var(--bg);padding:11px 14px;font-size:14px;text-align:center;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s;max-width:480px;margin:0 auto}
 #toast.show{opacity:1;transform:none}
 @media (min-width:700px){#app{max-width:560px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line)}.np{max-width:560px;margin:0 auto}}
 #selbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-top:1px solid var(--line);background:var(--panel);padding-bottom:env(safe-area-inset-bottom)}
@@ -311,7 +321,7 @@ svg.ic.sk{width:34px;height:34px}
 #selbar .warn{color:var(--danger)}
 #selbar:not(.pick){grid-auto-flow:row;grid-template-columns:repeat(var(--n,3),minmax(0,1fr))}
 #selbar .main{grid-column:1/-1;flex-direction:row;justify-content:center;gap:10px;min-height:48px;margin:10px 16px 2px;padding:0;background:var(--accent);color:var(--accent-ink);font-size:16px;font-weight:600}
-.selecting #tabs,.selecting #mini{display:none}
+.selecting #tabs{display:none}
 .row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .ck2{width:26px;height:26px;flex:none;border:2px solid var(--mute);display:grid;place-items:center;color:transparent}
 .ck2 svg{width:18px;height:18px;stroke-width:3}
@@ -326,7 +336,7 @@ svg.ic.sk{width:34px;height:34px}
 #fs[data-vis=glow] #fsGlow{display:block}
 #fs[data-vis=pulse] #fsArt{box-shadow:0 0 0 5px var(--bg)}
 #fsTop,#fsCtl{position:absolute;left:0;right:0;margin:0 auto;max-width:560px;transition:opacity .25s,visibility 0s}
-#fsTop{top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:calc(16px + env(safe-area-inset-top)) 14px 0 20px;pointer-events:none}
+#fsTop{top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:calc(22px + var(--st)) 14px 0 20px;pointer-events:none}
 #fsTop{background:var(--bg)}#fsTop>div{padding:8px 12px 8px 0;min-width:0}#fsTop .ibtn{pointer-events:auto;flex:none}
 #fsTop b{display:block;font-family:var(--display);font-size:32px;line-height:1.05;text-transform:uppercase;overflow-wrap:anywhere}
 #fsTop span{color:var(--accent)}
@@ -723,7 +733,7 @@ seek.addEventListener('change',()=>{if(cur&&isFinite(+seek.value))au.currentTime
 seek.addEventListener('pointerup',()=>{setTimeout(()=>{dragging=false},50)});
 
 /* ---------- library ---------- */
-const VER='1.0.2';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.0.3';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -756,9 +766,11 @@ const MARK=(function(){const hs=[10,18,30,44,26,54,72,48,62,38,24,34,16,22,10],w
   return '<svg class="mark" viewBox="0 0 100 100" role="img" aria-label="Crate"><rect class="bgr" width="100" height="100"/>'+
   hs.map((h,i)=>'<rect class="wv" x="'+(8+i*st).toFixed(2)+'" y="'+(50-h/2).toFixed(2)+'" width="'+w+'" height="'+h+'"/>').join('')+
   '<path class="ck" d="M72 28H32V72H72" stroke-width="19"/><path class="cc" d="M72 28H32V72H72" stroke-width="11"/><path class="pl" d="M48 39V61L66 50Z"/></svg>'})();
-const themeBtn='<button class="themebtn" data-act="settings" id="setBtn" aria-label="Settings"><svg class="ic"><use href="#i-gear"/></svg></button>';
+const themeBtn='<button class="themebtn" data-act="settings" id="setBtn" ><svg class="ic"><use href="#i-gear"/></svg>Settings</button>';
 function setHeader(){
-  const t=$('#top');
+  const t=$('#top'),pl=ui.detail&&(detailInfo()||{}).playlist;$('#app').classList.toggle('ordering',!!(ord&&ui.detail));
+  if(!$('#banLogo').firstChild)$('#banLogo').innerHTML=MARK;
+  $('#dock').innerHTML=themeBtn+'<b>Crate</b>'+(pl?'<button class="addbtn" data-act="pickopen" data-id="'+pl.id+'" aria-label="Add songs to this playlist"><svg class="ic"><use href="#i-plus"/></svg>Add songs</button>':'<label class="addbtn" for="pick" tabindex="0"><svg class="ic"><use href="#i-plus"/></svg>Add files</label>');
   if(pickTo){const l=pickList();
     t.innerHTML='<button class="btn" data-act="pickcancel">Cancel</button><h1 style="text-align:center">'+esc(l?l.name:'')+'</h1><label class="btn" for="pick" tabindex="0" style="display:inline-flex;align-items:center">Add files</label>';return}
   if(sel){
@@ -767,8 +779,8 @@ function setHeader(){
   if(ord&&ui.detail){const d=detailInfo();t.innerHTML='<h1>'+esc(d?d.title:'')+'</h1><button class="btn pri" data-act="orddone">Done</button>';return}
   if(ui.detail){
     const d=detailInfo();
-    t.innerHTML='<button class="ibtn" data-act="back" aria-label="Back" style="margin-left:-10px"><svg class="ic"><use href="#i-back"/></svg></button><h1>'+esc(d?d.title:'')+'</h1>'+themeBtn+(d&&d.playlist?'<button class="addbtn" data-act="pickopen" data-id="'+d.playlist.id+'" aria-label="Add songs to this playlist"><svg class="ic"><use href="#i-plus"/></svg>Add</button>':'<label class="addbtn" for="pick" tabindex="0"><svg class="ic"><use href="#i-plus"/></svg>Add</label>')}
-  else t.innerHTML='<div class="logo">'+MARK+'Crate</div><div class="sp"></div>'+themeBtn+'<label class="addbtn" for="pick" tabindex="0"><svg class="ic"><use href="#i-plus"/></svg>Add files</label>'}
+    t.innerHTML='<button class="ibtn" data-act="back" aria-label="Back" style="margin-left:-10px"><svg class="ic"><use href="#i-back"/></svg></button><h1>'+esc(d?d.title:'')+'</h1>'}
+  else t.innerHTML=''}
 function detailInfo(){
   const d=ui.detail;if(!d)return null;
   if(d.kind==='artist'){const a=[...tracks.values()].filter(t=>artistOf(t)===d.key).sort(sorters.artist);return a.length?{title:d.key,sub:a.length+(a.length===1?' song':' songs'),list:a,art:groupArt(a)}:null}
@@ -1008,7 +1020,7 @@ document.addEventListener('visibilitychange',visWake);
 
 /* ---------- events ---------- */
 let delArm=null;
-function openNP(){if(!cur)return;$('#np').classList.add('open');requestAnimationFrame(()=>{drawWave();updateTools();visWake()})}
+function openNP(){$('#toast').classList.remove('show');if(!cur)return;$('#np').classList.add('open');requestAnimationFrame(()=>{drawWave();updateTools();visWake()})}
 function closeNP(){$('#np').classList.remove('open')}
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;
