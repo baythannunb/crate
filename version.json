@@ -1,6 +1,13 @@
 {
- "v": "1.14.0",
+ "v": "1.14.1",
  "log": [
+  {
+   "v": "1.14.1",
+   "new": [
+    "On the iPhone lock screen, the buttons beside play are now previous and next song, instead of jumping a few seconds",
+    "The lock screen's progress bar follows each new song straight away, and can be dragged back and forward"
+   ]
+  },
   {
    "v": "1.14.0",
    "new": [
