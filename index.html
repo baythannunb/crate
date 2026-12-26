@@ -595,7 +595,7 @@ async function importFiles(fl){
 let toastT=0;
 function toast(m,sticky,ms){const e=$('#toast');e.textContent=m;e.classList.add('show');clearTimeout(toastT);if(!sticky)toastT=setTimeout(()=>e.classList.remove('show'),ms||(storageWarn&&/Not saved/.test(m)?6000:2600))}
 function openModal(html){if(!/^Adding/.test($('#toast').textContent))$('#toast').classList.remove('show');const m=$('#modal');m.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+html+'</div>';m.hidden=false}
-function closeModal(){const m=$('#modal');m.hidden=true;m.innerHTML=''}
+function closeModal(){const m=$('#modal');m.hidden=true;m.innerHTML='';shr=null}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 
 /* ---------- player ---------- */
@@ -853,7 +853,7 @@ seek.addEventListener('change',()=>{if(cur&&isFinite(+seek.value))seekTo(+seek.v
 seek.addEventListener('pointerup',()=>{setTimeout(()=>{dragging=false},50)});
 
 /* ---------- library ---------- */
-const VER='1.3.0';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.4.0';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -957,9 +957,35 @@ function trackMenu(id){
     '<button class="item" data-act="info" data-id="'+id+'">Info, notes and status</button>'+
     '<button class="item" data-act="favtoggle" data-id="'+id+'">'+(t.fav?'Remove from favourites':'Add to favourites')+'</button>'+
     '<button class="item" data-act="addlist" data-id="'+id+'">Add to playlist</button>'+
+    (t.missing?'':'<button class="item" data-act="share" data-id="'+id+'"><span>Share song</span><small id="shSt"></small></button>')+
     '<button class="item" data-act="edit" data-id="'+id+'">Change song, artist or album name</button>'+
     (inList?'<button class="item" data-act="rmlist" data-id="'+id+'">Remove from this playlist</button>':'')+
-    '<button class="item warn" data-act="del" data-id="'+id+'">Delete from Crate</button>')}
+    '<button class="item warn" data-act="del" data-id="'+id+'">Delete from Crate</button>');
+  if(!t.missing)shareReady(t)}
+/* Sharing sends the song's own file. Phones only open the share sheet straight after a tap, so the file is fetched when the menu
+   opens. If a big one still isn't ready by the tap, and the phone then refuses, the button asks for a second tap. */
+let shr=null;
+const EXT={'audio/mpeg':'mp3','audio/wav':'wav','audio/mp4':'m4a','audio/flac':'flac','audio/ogg':'ogg','audio/aac':'aac'};
+function shareName(t,type){
+  const ext=(/\.([a-z0-9]{2,4})$/i.exec(t.file||'')||[])[1]||EXT[type]||'mp3';
+  const n=((t.artist?t.artist+' - ':'')+t.title).replace(/[\/\\:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').replace(/^[ .]+/,'');
+  return ([...n].slice(0,80).join('').trim()||'Song')+'.'+ext.toLowerCase()}
+function shareReady(t){
+  const s=shr={id:t.id,file:null};
+  s.p=(async()=>{const b=await dbGetBlob(t.id);if(!b||!b.size)throw new Error('lost');
+    const type=sniff(new Uint8Array(await b.slice(0,16).arrayBuffer()))||b.type||'audio/mpeg';return s.file=new File([b],shareName(t,type),{type})})();
+  s.p.catch(()=>{});return s}
+async function shareSong(id){
+  const t=tracks.get(id);if(!t)return;const s=shr&&shr.id===id?shr:shareReady(t);if(s.busy)return;s.busy=true;
+  const say=m=>{const e=$('#shSt');if(e&&shr===s)e.textContent=m};
+  try{
+    if(!s.file){say('getting it ready…');try{await s.p}catch(e){closeModal();toast("Couldn't read the saved copy of \""+t.title+'". Try adding that file again.',false,7000);return}if(shr!==s)return}
+    const f=s.file;
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});say('')}
+    else{saveBlob(f);toast('Saved to your downloads')}
+    if(shr===s)closeModal()}
+  catch(e){const n=e&&e.name;if(n==='AbortError')say('');else if(n==='NotAllowedError')say('ready, tap again');else{say('');toast("Couldn't share that song.")}}
+  finally{s.busy=false}}
 function listPicker(id){
   openModal('<h3>Add to playlist</h3>'+
     lists.map(l=>'<button class="item" data-act="addto" data-id="'+id+'" data-list="'+l.id+'">'+esc(l.name)+'<small>'+(l.ids.includes(id)?'in it':l.ids.length)+'</small></button>').join('')+
@@ -1205,6 +1231,7 @@ document.addEventListener('click',e=>{
     case 'shuffle':toggleShuffle();break;
     case 'repeat':toggleRepeat();break;
     case 'closemodal':closeModal();break;
+    case 'share':shareSong(id);break;
     case 'pnext':{closeModal();if(!cur){startQueue([id],id);break}queue.splice(qi+1,0,id);origQueue.push(id);preloadNext();updateTools();toast('Playing next');break}
     case 'addlist':if(!lists.length){askName('New playlist','',n=>createList(n,id),'Create and add')}else listPicker(id);break;
     case 'addto':{const l=lists.find(x=>x.id===el.dataset.list);if(l){if(!l.ids.includes(id))l.ids.push(id);dbSaveLists();closeModal();render();toast('Added to '+l.name)}break}
@@ -1496,7 +1523,8 @@ document.addEventListener('input',e=>{if(e.target.id==='noteIn'){const t=tracks.
 async function saveFile(name,text){
   const f=new File([text],name,{type:'application/json'});
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}
-  const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
+  saveBlob(f)}
+function saveBlob(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
 function settingsSheet(){
   const seg=(act,opts,curV)=>'<div class="seg">'+opts.map(o=>'<button class="'+(curV===o[0]?'on':'')+'" data-act="'+act+'" data-id="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>';
   const upd=newVer?'<button class="item" data-act="updnow"><span>Restart to update to '+esc(newVer.v)+'</span><small>ready</small></button>':'<button class="item" data-act="updcheck"><span>Check for updates</span><small id="updSt"></small></button>';
@@ -1634,6 +1662,7 @@ const STEP={
   addlist:{t:'#modal [data-act=addlist]',say:'Tap Add to playlist.'},
   whichlist:{t:'#modal [data-act=addto]',say:'Tap a playlist. Or tap New playlist to start one.',end:1},
   nameadd:{pre:1,t:'#nameOk',when:()=>$('#nameIn').value.trim(),say:'Tap Create and add.',end:()=>lists.length},
+  share:{t:'#modal [data-act=share]',say:'Tap Share song. Then pick AirDrop, Messages, Mail or anywhere else.',end:1},
   edit:{t:'#modal [data-act=edit]',say:'Tap Change names. It’s the one that says Change song, artist or album name.'},
   editform:{t:'#eOk',hole:'#modal .sheet',say:'Tap Save when done. Change the names first.',end:'#eOk'},
   del:{t:'#modal [data-act=del]',say:'Tap Delete twice. This really deletes the song, so press Stop if you’re only looking.',end:()=>tracks.size},
@@ -1729,6 +1758,7 @@ const GUIDE=[
     ['Write a note on a song','notes comment lyrics reminder',MENU+' info note',''],
     ['Mark a song as Idea, Demo, Mix or Master','status stage label tag progress',MENU+' info status','You can then filter your songs by it.'],
     ['Change a song, artist or album name','edit rename title tags metadata wrong names',MENU+' edit editform','Quicker still: on Now Playing, tap the song or artist name. Playlists and notes stay with the song.'],
+    ['Share a song','send airdrop messages email mail whatsapp export file friend',MENU+' share','It sends the song file itself, at full quality. Your notes and markers stay in Crate. On Now Playing, the three dots at the top right have it too.'],
     ['Loop part of a song','a-b ab section repeat practise bar',SONG+' playing loopclear loopa loopb','Tap the button once more to turn the loop off.'],
     ['Mark a spot in a song','marker cue bookmark point time',SONG+' marks markadd','Tap a marker in the list to jump back to it. The pencil renames it.'],
     ['Compare two versions','a/b ab swap mixes master reference','addsecond songs clearq clearf song np playing cmp cmppick cmpswap','Tap End compare to finish.'],
