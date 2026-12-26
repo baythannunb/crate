@@ -422,7 +422,7 @@ svg.ic.sk{width:34px;height:34px}
 #ltbar{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:9px 16px;background:var(--panel2);border-bottom:1px solid var(--accent);text-align:left;font-size:13px}#ltbar[hidden],.selecting #ltbar{display:none}
 #ltbar b{color:var(--accent);font-weight:600;white-space:nowrap}#ltbar span{color:var(--mute);min-width:0;text-align:right}
 .qr{align-self:center;width:min(100%,300px,46vh);aspect-ratio:1;background:#fff;margin:8px 0;overflow:hidden}.qr svg{display:block;width:100%;height:100%}.qr.cam{background:#000}.qr.cam video{width:100%;height:100%;object-fit:cover;display:block}
-.sheet div.code,.sheet input.code{font-family:var(--mono);font-size:44px;font-weight:500;letter-spacing:.06em;text-align:center;padding:18px 0}.sheet input.code{font-size:32px;padding:14px;text-transform:uppercase}
+.sheet div.code,.sheet input.code{font-family:var(--mono);font-size:44px;font-weight:500;letter-spacing:.06em;text-align:center;padding:18px 0}.sheet .ltpaste{width:100%;margin-top:10px}.sheet input.code{font-size:32px;padding:14px;text-transform:uppercase}
 .sheet:has(.lt) .note{font-size:14px}.sheet .ltmsg{border:1px solid var(--accent);padding:12px;font-size:14px;line-height:1.4}
 .ltn{display:grid;grid-template-columns:1fr minmax(110px,auto) 1fr;gap:8px;align-items:center;text-align:center;font-family:var(--mono);font-size:13px}.ltn .btn{min-height:48px}
 .ltp{height:6px;background:var(--line);margin:2px 0 6px}.ltp i{display:block;height:100%;background:var(--accent)}
@@ -1588,9 +1588,21 @@ function ltScan(){const l=ltNew(false);ltShow('Scan their screen','<div class="n
     if(lt===l)ltShow('Now show them this','<div class="note">On the other phone, tap <b>Next: scan theirs</b> and point it at this. You\u2019ll both connect by yourselves.</div><div class="qr">'+svg+'</div>')}catch(e){if(lt===l)ltEnd('That didn\u2019t work. Start again on both phones.')}})}
 const ltSlow=l=>setTimeout(()=>{if(lt===l&&!l.open)ltEnd('The phones can\u2019t reach each other. Put both on the same Wi-Fi or hotspot, or use a short code.')},15000);
 function ltCode(){const l=ltNew(true),r=crypto.getRandomValues(new Uint32Array(6)),code=[...r].map(x=>ABC[x%ABC.length]).join('');
-  ltShow('Your code','<div class="note">On the other phone, open Play together, tap <b>Type their code</b> and put this in:</div><div class="code" aria-label="'+code.split('').join(' ')+'">'+code.slice(0,3)+' '+code.slice(3)+'</div><div class="note" id="ltSay" role="status">Getting it ready\u2026</div>');
+  ltShow('Your code','<div class="note">On the other phone, open Play together, tap <b>Type their code</b> and put this in:</div><div class="code" aria-label="'+code.split('').join(' ')+'">'+code.slice(0,3)+' '+code.slice(3)+'</div><div class="acts"><button class="btn'+(navigator.share?'':' pri')+'" data-act="ltcopy">Copy code</button>'+(navigator.share?'<button class="btn pri" data-act="lttext">Share code</button>':'')+'</div><div class="note" id="ltSay" role="status">Getting it ready\u2026</div>');
   wsStart(l,code).catch(()=>ltEnd('This phone couldn\u2019t set that up.'))}
-function ltType(){camStop();ltShow('Type their code','<div class="note">On the other phone, open Play together and tap <b>Get a short code</b>.</div><input type="text" id="ltIn" class="code" maxlength="9" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="The code on the other phone" placeholder="ABC 234"><div class="note" id="ltSay" role="status"></div>','<button class="btn" data-act="ltback">Back</button><button class="btn pri" data-act="ltjoin">Join</button>');setTimeout(()=>{const i=$('#ltIn');if(i)i.focus()},50)}
+/* sending the code to someone, and getting it back out of whatever they paste */
+const ltCodeOf=t=>{const m=/(?:^|[^A-Za-z0-9])([A-HJKMNP-Z2-9]{3})[ -]?([A-HJKMNP-Z2-9]{3})(?![A-Za-z0-9])/.exec(String(t))||/^\s*([a-hjkmnp-z2-9]{3})[ -]?([a-hjkmnp-z2-9]{3})\s*$/i.exec(String(t));return m?(m[1]+m[2]).toUpperCase():''};
+const ltSpaced=c=>c.slice(0,3)+' '+c.slice(3);
+async function ltCopy(){const l=lt;if(!l||!l.code)return;try{await navigator.clipboard.writeText(ltSpaced(l.code));toast('Code copied')}
+  catch(e){const d=$('#modal div.code');if(d)getSelection().selectAllChildren(d);toast('Couldn\u2019t copy it. Press and hold the code instead.',false,5000)}}
+function ltText(){const l=lt;if(l&&l.code)navigator.share({text:'Play together with me on Crate. Tap Settings, Play together, then Type their code: '+ltSpaced(l.code)}).catch(e=>{if(e&&e.name!=='AbortError')ltCopy()})}
+function ltFill(t){const c=ltCodeOf(t),i=$('#ltIn');if(!i)return false;if(c){i.value=ltSpaced(c);$('#ltSay').textContent='Now tap Join.'}else $('#ltSay').textContent='There\u2019s no code in what you copied.';return !!c}
+async function ltPaste(){let t;try{t=await navigator.clipboard.readText()}catch(e){const i=$('#ltIn');if(i){$('#ltSay').textContent='Press and hold the box, then tap Paste.';i.focus()}return}ltFill(t)}
+document.addEventListener('paste',e=>{if(e.target.id==='ltIn'&&e.clipboardData&&ltCodeOf(e.clipboardData.getData('text'))){e.preventDefault();ltFill(e.clipboardData.getData('text'))}});
+/* going to Messages to send the code can cut the line to the code service, so make a new one on the way back */
+let ltAway=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){ltAway=Date.now();return}
+  const l=lt,w=l&&l.ws;if(!w||l.open||Date.now()-ltAway<1500)return;clearInterval(l.beat);clearTimeout(l.again);l.ws=null;l.tries=0;try{w.close()}catch(e){}wsOpen(l)});
+function ltType(){camStop();ltShow('Type their code','<div class="note">On the other phone, open Play together and tap <b>Get a short code</b>.</div><input type="text" id="ltIn" class="code" maxlength="9" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="The code on the other phone" placeholder="ABC 234">'+(navigator.clipboard&&navigator.clipboard.readText?'<button class="btn ltpaste" data-act="ltpaste">Paste code</button>':'')+'<div class="note" id="ltSay" role="status"></div>','<button class="btn" data-act="ltback">Back</button><button class="btn pri" data-act="ltjoin">Join</button>');setTimeout(()=>{const i=$('#ltIn');if(i)i.focus()},50)}
 function ltJoin(){const i=$('#ltIn');if(!i)return;const c=i.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==6||[...c].some(x=>!ABC.includes(x))){$('#ltSay').textContent='Codes have 6 letters or numbers. Check it and try again.';return}
   const l=ltNew(false);$('#ltSay').textContent='Connecting\u2026';wsStart(l,c).catch(()=>ltEnd('This phone couldn\u2019t set that up.'))}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ltIn'){e.preventDefault();ltJoin()}});
@@ -1794,6 +1806,9 @@ document.addEventListener('click',e=>{
     case 'ltcode':ltCode();break;
     case 'lttype':ltType();break;
     case 'ltjoin':ltJoin();break;
+    case 'ltcopy':ltCopy();break;
+    case 'lttext':ltText();break;
+    case 'ltpaste':ltPaste();break;
     case 'ltback':ltEnd('',true);ltHome();break;
     case 'ltnudge':ltNudge(+el.dataset.v);break;
     case 'ltget':ltGet();break;
@@ -2309,8 +2324,8 @@ const GUIDE=[
     ['Change the speed','faster slower tempo slow down rate',SONG+' speed','The pitch stays the same.'],
     ['Blend songs together','crossfade gapless fade gap between transition','settings xfade','If songs stop changing when your phone is locked, switch this back to Off.']]],
   ['Playing together on two phones',[
-    ['Play the same music on two phones','together sync listen friend partner connect party at once both same time','settings together ltstart','To scan, put both phones on the same Wi-Fi or hotspot first. If you can’t, use a short code, which works on mobile data. The other phone joins from Settings, then Play together. If one of you is missing songs, Crate says so and offers to send them. Once you’re connected, play, pause and pick songs on either phone.'],
-    ['Join someone who’s playing','together sync connect code scan camera friend','settings together ltjoin','To scan, put both phones on the same Wi-Fi or hotspot first. If you can’t, use a short code, which works on mobile data. They start it on their phone: Settings, then Play together.'],
+    ['Play the same music on two phones','together sync listen friend partner connect party at once both same time','settings together ltstart','To scan, put both phones on the same Wi-Fi or hotspot first. If you can’t, use a short code, which works on mobile data: tap Copy code or Share code to send it to them. The other phone joins from Settings, then Play together. If one of you is missing songs, Crate says so and offers to send them. Once you’re connected, play, pause and pick songs on either phone.'],
+    ['Join someone who’s playing','together sync connect code scan camera friend','settings together ltjoin','To scan, put both phones on the same Wi-Fi or hotspot first. If you can’t, use a short code, which works on mobile data. They start it on their phone: Settings, then Play together. If they send you a code, copy it, then tap Paste code.'],
     ['Line up the sound','echo delay late early bluetooth headphones speaker out of sync nudge together',['While you’re connected, tap Playing together near the top of the screen.','If this phone sounds late, tap Earlier. If it sounds early, tap Later.','Keep tapping until the echo goes.'],'Bluetooth headphones and speakers add a delay of their own, and Crate can’t measure it. You only need to do this on one phone.'],
     ['Get songs the other phone is missing','send transfer copy friend share together music missing same download',['Connect the two phones by scanning, on the same Wi-Fi or hotspot.','Pick a playlist or a song. Crate checks both phones and shows you both what’s missing.','On the phone that’s missing them, tap Get them. If you’re each missing some, tap it on both.','Songs you both have start straight away. One that’s still on its way plays as soon as it lands.'],'The songs go straight from one phone to the other and stay in Crate. If you connected with a short code over the internet, Crate tells you what’s missing but can’t send it.']]],
   ['Finding songs',[
