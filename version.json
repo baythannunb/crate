@@ -1,6 +1,12 @@
 {
- "v": "1.7.0",
+ "v": "1.8.0",
  "log": [
+  {
+   "v": "1.8.0",
+   "new": [
+    "Play together opens with a few quick cards showing how it works, the first time you use it. Tap How it works to see them again"
+   ]
+  },
   {
    "v": "1.7.0",
    "new": [
