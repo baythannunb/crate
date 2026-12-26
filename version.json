@@ -1,6 +1,16 @@
 {
- "v": "1.20.0",
+ "v": "1.21.0",
  "log": [
+  {
+   "v": "1.21.0",
+   "new": [
+    "DJ with a friend: connect with Play together on the same Wi-Fi, then tap DJ mode. The other phone can join with its own decks",
+    "Their mix is at the top when you pick a song. It sits on one of your decks, with your fader, knobs and Sync",
+    "Or make the other device the speaker. It plays your mix out loud while you listen in your headphones",
+    "Taking a friend's mix off ends their turn. Crate asks first if it can still be heard",
+    "This is new and still being tested, so update both phones first"
+   ]
+  },
   {
    "v": "1.20.0",
    "new": [
