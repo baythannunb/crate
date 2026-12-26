@@ -1355,7 +1355,7 @@ function ltKeep(){const l=lt,s=l.st,now=Date.now();
   if(l.E.length<6)return;l.err=m;
   if(l.jumped){l.jumped=false;l.lag=Math.max(0,Math.min(.8,l.lag-m))} /* how long this phone takes to get going after a jump */
   if(far>.06&&l.hops<2){l.hops++;seekTo(ltWhere()+l.lag);l.jumped=true;l.E=[];l.cool=now+500;return} /* just started: two quick jumps at most, then only gently */
-  if(far>.02){const k=far>.1?.05:.025,ms=far/k*1000/speed,el=au;el.playbackRate=speed*(1-Math.sign(m)*k);clearTimeout(l.slew);l.slew=setTimeout(()=>{if(el===au)applySpeed()},ms);l.E=[];l.cool=now+ms+300}}
+  if(far>.02){const k=far>.04?.05:.025,ms=far/k*1000/speed,el=au;el.playbackRate=speed*(1-Math.sign(m)*k);clearTimeout(l.slew);l.slew=setTimeout(()=>{if(el===au)applySpeed()},ms);l.E=[];l.cool=now+ms+300}}
 /* headphones pulled out, or paused from outside Crate: stay quiet here until play is tapped, and let the other phone carry on */
 on('pause',()=>{const l=lt;if(!guest()||!want||intr||au.ended||Date.now()-l.load<1000)return;l.hush=Date.now();setTimeout(()=>{if(guest()&&want&&au.paused&&!intr&&Date.now()-l.load>1000){l.solo=true;want=false;ltBar()}},250)});
 
@@ -1456,7 +1456,7 @@ const ltStep=()=>{const l=lt;if(l.lost)return 'Lost touch, trying again\u2026';i
   if(l.solo)return 'Paused here. Tap play to rejoin';if(l.miss){const s=l.names.get(l.miss);return 'You don\u2019t have \u201c'+(s?s.title:'this song')+'\u201d. Waiting for the next one'}
   if(!l.st||!l.st.h)return 'Pick something to play';if(!l.st.on)return 'Paused';return l.err!==null&&Math.abs(l.err)<.04?'In time':'Getting in time\u2026'};
 function ltBar(){const b=$('#ltbar');b.hidden=!together();if(b.hidden)return;const t=ltStep();if(b.dataset.t!==t){b.dataset.t=t;b.innerHTML='<b>Playing together</b><span>'+esc(t)+'</span>'}const e=$('#ltNow');if(e&&e.textContent!==t)e.textContent=t}
-const ltMs=()=>{const n=Math.round(lt.nudge*1000);return n?Math.abs(n)+' ms '+(n>0?'earlier':'later'):'none'};
+const ltMs=()=>{const n=Math.round(lt.nudge*1000);return n?Math.abs(n)+' ms '+(n>0?'earlier':'later'):'0 ms'};
 function ltSheet(){const l=lt;
   const have=l.host?(l.all?(l.gap?(l.all-l.gap)+' of '+l.all+' songs in the queue are on both phones':'Every song in the queue is on both phones'):''):l.all?(l.gone.length?(l.all-l.gone.length)+' of '+l.all+' songs in the queue are on both phones':'Every song in the queue is on both phones'):'';
   ltShow('Playing together','<div class="sub" id="ltNow">'+esc(ltStep())+'</div><div class="note">Play, pause and pick songs on either phone. '+(l.direct?'You\u2019re connected directly to each other.':'You\u2019re connected through the internet.')+'</div>'+
