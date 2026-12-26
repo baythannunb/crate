@@ -63,6 +63,7 @@ const dress=songs=>new Promise(done=>{const q=indexedDB.open('crate');q.onsucces
         case 'queued':case 'facts':case 'shjoin':await p.click('#tip [data-h=done]');break;
         case 'editform':await p.fill('#eT','New title');await tap();break;
         case 'renamed':await p.fill('#nameIn','Other name');await tap();break;
+        case 'usersave':await p.fill('#nameIn','New one');await tap();break;
         case 'loopb':await p.waitForTimeout(900);await tap();break;
         case 'del':case 'dellist':await tap();await p.waitForTimeout(60);await tap();break;
         case 'tick':case 'picksong':{await tap();const r=await p.$$('.row[data-act=seltog]');if(r[1])await r[1].dispatchEvent('click');break}

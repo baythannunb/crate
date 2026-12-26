@@ -1,6 +1,13 @@
 {
- "v": "1.10.0",
+ "v": "1.11.0",
  "log": [
+  {
+   "v": "1.11.0",
+   "new": [
+    "Pick a username: tap Settings, then Your username. There's nothing to sign up for",
+    "See who you're playing with in Play together, and who added each song in shared playlists, with a little Crate logo beside each name"
+   ]
+  },
   {
    "v": "1.10.0",
    "new": [
