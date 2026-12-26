@@ -205,7 +205,7 @@ window.introDone=new Promise(done=>{
 <style>
 /* header */
 #top{display:flex;align-items:center;gap:12px;padding:6px 16px;border-bottom:1px solid var(--line);min-height:54px}
-#top:empty{display:none}.selecting #top,.ordering #top{padding-top:calc(14px + var(--st));padding-bottom:10px}
+#top:empty{display:none}.selecting #top,.ordering #top{padding-top:max(14px,var(--clr));padding-bottom:10px}
 .logo{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:.14em;text-transform:uppercase}
 svg.mark{width:44px;height:44px;display:block;flex:none;border:1px solid var(--line);border-radius:22%}.empty svg.mark{width:96px;height:96px}
 svg.mark{--mb:#f2f1ef;--mi:#121212;--mr:#d3281e}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) svg.mark{--mb:#0a0a0b;--mi:#f2f1ef;--mr:#ff4538}}:root[data-theme="dark"] svg.mark{--mb:#0a0a0b;--mi:#f2f1ef;--mr:#ff4538}
@@ -257,8 +257,10 @@ svg.mark .bgr{fill:var(--mb)}svg.mark .wv{fill:var(--mi);opacity:.34}svg.mark .c
 .empty p{margin:0;color:var(--mute);max-width:36ch}
 .foot{padding:16px;color:var(--mute);font-family:var(--mono);font-size:11px}
 /* top banner: artwork and song on the left, logo in the middle, controls on the right */
-:root{--st:env(safe-area-inset-top,0px)}
-#ban{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);align-items:center;column-gap:8px;padding:calc(14px + var(--st)) 12px 10px;min-height:calc(72px + var(--st));border-bottom:1px solid var(--line)}
+:root{--st:env(safe-area-inset-top,0px);
+  /* iOS 26 and later blurs the top of a Home Screen app, to about 1.7 times the status bar's height (80px of 47, 105px of 62). Nothing readable goes above --clr */
+  --clr:calc(var(--st)*1.75)}
+#ban{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);align-items:center;column-gap:8px;padding:max(14px,var(--clr)) 12px 10px;min-height:72px;border-bottom:1px solid var(--line)}
 /* a person: a small logo, then their username */
 .user{font-style:normal;white-space:nowrap}.user svg.mark{display:inline-block;width:1.45em;height:1.45em;margin-right:.35em;vertical-align:-.4em}
 .tag.by{display:inline-block;max-width:11em;overflow:hidden;text-overflow:ellipsis;vertical-align:-5px;font-style:normal;line-height:16px;padding-left:2px}.tag.by svg.mark{display:inline-block;margin-right:3px;border:0;height:14px;width:14px;vertical-align:-3px}
@@ -289,7 +291,7 @@ svg.mark .bgr{fill:var(--mb)}svg.mark .wv{fill:var(--mi);opacity:.34}svg.mark .c
 #tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 0 8px;color:var(--mute);font-size:11px;letter-spacing:.04em}
 #tabs button.on{color:var(--accent)}
 /* now playing */
-.np{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-x:hidden;display:flex;flex-direction:column;padding:calc(8px + var(--st)) 20px calc(14px + env(safe-area-inset-bottom));transform:translateY(100%);visibility:hidden;transition:transform .3s ease,visibility 0s .3s;overflow-y:auto}
+.np{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-x:hidden;display:flex;flex-direction:column;padding:max(8px,var(--clr) - 12px) 20px calc(14px + env(safe-area-inset-bottom));transform:translateY(100%);visibility:hidden;transition:transform .3s ease,visibility 0s .3s;overflow-y:auto}
 .np.open{transform:none;visibility:visible;transition:transform .3s ease}
 .np-top{display:flex;align-items:center;justify-content:space-between;min-height:52px;margin:0 -10px}
 .np-label{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
@@ -392,7 +394,7 @@ svg.ic.sk{width:34px;height:34px}
 #fs[data-vis=glow] #fsGlow{display:block}
 #fs[data-vis=pulse] #fsArt{box-shadow:0 0 0 5px var(--bg)}
 #fsTop,#fsCtl{position:absolute;left:0;right:0;margin:0 auto;max-width:560px;transition:opacity .25s,visibility 0s}
-#fsTop{top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:calc(22px + var(--st)) 14px 0 20px;pointer-events:none}
+#fsTop{top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:max(22px,var(--clr) - 4px) 14px 0 20px;pointer-events:none}
 #fsTop{background:var(--bg)}#fsTop>div{padding:8px 12px 8px 0;min-width:0}#fsTop .ibtn{pointer-events:auto;flex:none}
 #fsTop b{display:block;font-family:var(--display);font-size:32px;line-height:1.05;text-transform:uppercase;overflow-wrap:anywhere}
 #fsTop span{color:var(--accent)}
@@ -453,7 +455,7 @@ svg.ic.sk{width:34px;height:34px}
 .vt{flex:none;width:48px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid var(--line);background:var(--panel);color:var(--text)}.vt i{font-style:normal;font-family:var(--mono);font-size:12px}.vt.dn .ic{transform:rotate(180deg)}
 .vt.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.vt.dn.on{background:var(--text);border-color:var(--text);color:var(--bg)}
 /* help guide */
-#help{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;padding-top:calc(8px + var(--st))}#help[hidden]{display:none}
+#help{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;padding-top:max(8px,var(--clr))}#help[hidden]{display:none}
 .hp-top{display:flex;align-items:center;gap:4px;min-height:52px;padding:0 10px 0 16px;border-bottom:1px solid var(--line);flex:none}
 .hp-top .backbtn{margin-right:12px}.hp-top h1{flex:1;min-width:0;margin:0;font-family:var(--display);font-size:26px;letter-spacing:.06em;text-transform:uppercase;outline:0}
 #hpBody{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
@@ -958,7 +960,7 @@ miniBar.addEventListener('click',e=>{e.stopPropagation();if(!miniTap||!e.detail)
 miniBar.addEventListener('keydown',e=>{const k={ArrowLeft:-5,ArrowDown:-5,ArrowRight:5,ArrowUp:5}[e.key];if(k){e.preventDefault();e.stopPropagation();seekBy(k)}});
 
 /* ---------- library ---------- */
-const VER='1.14.0';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.14.1';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];

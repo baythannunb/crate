@@ -1,6 +1,12 @@
 {
- "v": "1.14.0",
+ "v": "1.14.1",
  "log": [
+  {
+   "v": "1.14.1",
+   "new": [
+    "The song, artwork and logo at the top sit a little lower, clear of the blur newer iPhones put behind the clock"
+   ]
+  },
   {
    "v": "1.14.0",
    "new": [
