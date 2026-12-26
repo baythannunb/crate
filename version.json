@@ -1,6 +1,15 @@
 {
- "v": "1.17.0",
+ "v": "1.18.0",
  "log": [
+  {
+   "v": "1.18.0",
+   "new": [
+    "Play together: both phones now show the song, artwork and controls, even if only one of you has the song",
+    "When you connect, pick a playlist to play. If you scanned, songs the other person is missing go across by themselves, and the playlist appears in their Playlists",
+    "If you connected by scanning and leave the Wi-Fi, it carries on over mobile data. Any songs still to send wait until you’re back on the same Wi-Fi",
+    "After you share a playlist file, Crate can send the other person the steps to open it. They don’t need to unzip it"
+   ]
+  },
   {
    "v": "1.17.0",
    "new": [
