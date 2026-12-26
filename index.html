@@ -119,11 +119,10 @@ window.introDone=new Promise(done=>{
   <header id="ban">
     <span id="banLogo"></span>
     <div id="mini" hidden>
-      <button class="mini-main" data-act="open-np" aria-label="Open Now Playing"><b id="miniTitle"></b><span id="miniArtist"></span></button>
+      <button class="mini-main" data-act="open-np" aria-label="Open Now Playing"><img id="miniArt" alt=""><b id="miniTitle"></b><span id="miniArtist"></span></button>
       <div class="mini-ctl">
         <button class="ibtn" data-act="toggle" id="miniPlay" aria-label="Play"><svg class="ic"><use href="#i-play"/></svg></button>
         <button class="ibtn" data-act="next" aria-label="Next track"><svg class="ic"><use href="#i-next"/></svg></button>
-        <button class="mini-art" data-act="open-np" aria-label="Open Now Playing" tabindex="-1"><img id="miniArt" alt=""></button>
       </div>
       <div class="mini-bar"><i id="miniProg"></i></div>
     </div>
@@ -257,7 +256,7 @@ svg.mark .bgr{fill:var(--mb)}svg.mark .wv{fill:var(--mi);opacity:.34}svg.mark .c
 .empty h2{margin:0;font-family:var(--display);font-size:32px;text-transform:uppercase;letter-spacing:.04em;line-height:1}
 .empty p{margin:0;color:var(--mute);max-width:36ch}
 .foot{padding:16px;color:var(--mute);font-family:var(--mono);font-size:11px}
-/* top banner: song on the left, logo in the middle, controls and artwork on the right */
+/* top banner: artwork and song on the left, logo in the middle, controls on the right */
 :root{--st:env(safe-area-inset-top,0px)}
 #ban{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);align-items:center;column-gap:8px;padding:calc(14px + var(--st)) 12px 10px;min-height:calc(72px + var(--st));border-bottom:1px solid var(--line)}
 /* a person: a small logo, then their username */
@@ -268,11 +267,12 @@ svg.mark .bgr{fill:var(--mb)}svg.mark .wv{fill:var(--mi);opacity:.34}svg.mark .c
 .namein{display:flex;align-items:center;gap:10px}.namein input{flex:1;min-width:0}
 #banLogo{grid-column:2;grid-row:1}#banLogo svg.mark{width:48px;height:48px}
 #mini{display:contents}#mini[hidden]{display:none}
-.mini-main{grid-column:1;grid-row:1;min-height:44px;display:flex;flex-direction:column;justify-content:center;text-align:left;min-width:0;padding-left:4px}
+.mini-main{grid-column:1;grid-row:1;min-height:44px;display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:8px;align-content:center;text-align:left;min-width:0}
+.mini-main img{grid-row:1/3;align-self:center;width:44px;height:44px;object-fit:cover}.mini-main b{align-self:end}.mini-main span{align-self:start}
 .mini-main b{font-weight:600;font-size:14px;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .mini-main span{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini-ctl{grid-column:3;grid-row:1;display:flex;align-items:center;justify-content:flex-end}
-.mini-ctl .ibtn{width:42px}.mini-art{flex:none;margin-left:4px}.mini-art img{display:block;width:44px;height:44px;object-fit:cover}
+.mini-ctl .ibtn{width:44px}
 .mini-bar{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--line)}
 .mini-bar i{display:block;height:100%;width:0;background:var(--accent)}
 .selecting #ban,.ordering #ban{display:none}
@@ -935,7 +935,7 @@ seek.addEventListener('change',()=>{if(cur&&isFinite(+seek.value))userSeek(+seek
 seek.addEventListener('pointerup',()=>{setTimeout(()=>{dragging=false},50)});
 
 /* ---------- library ---------- */
-const VER='1.12.0';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.12.1';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
