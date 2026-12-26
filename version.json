@@ -1,6 +1,12 @@
 {
- "v": "1.6.0",
+ "v": "1.6.1",
  "log": [
+  {
+   "v": "1.6.1",
+   "new": [
+    "Play together says up front that both phones must be on the same Wi-Fi or hotspot to scan"
+   ]
+  },
   {
    "v": "1.6.0",
    "new": [
