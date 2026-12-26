@@ -1,6 +1,13 @@
 {
- "v": "1.15.0",
+ "v": "1.16.0",
  "log": [
+  {
+   "v": "1.16.0",
+   "new": [
+    "Turn your phone sideways and Crate rearranges itself to fit. The menu moves to the left, and Now Playing puts the artwork beside the controls",
+    "On an iPad or a computer, Crate now uses the whole screen"
+   ]
+  },
   {
    "v": "1.15.0",
    "new": [
