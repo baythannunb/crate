@@ -147,7 +147,7 @@ window.introDone=new Promise(done=>{
     <button class="ibtn" data-act="np-more" aria-label="Track options"><svg class="ic"><use href="#i-more"/></svg></button>
   </div>
   <div class="np-art" id="npStage"><img id="npGlow" alt="" aria-hidden="true"><canvas id="vis" aria-hidden="true"></canvas><img id="npArt" alt="" data-act="fsopen" role="button" tabindex="0" aria-label="Open full-screen visualiser"></div>
-  <div class="np-metarow"><div class="np-meta"><b id="npTitle">Nothing playing</b><span id="npArtist"></span><em id="npAlbum"></em></div><button class="ibtn" data-act="fav" id="npFav" aria-label="Favourite" aria-pressed="false"><svg class="ic"><use href="#i-heart"/></svg></button></div>
+  <div class="np-metarow"><div class="np-meta" data-act="npedit" role="button" tabindex="0" aria-label="Change song and artist name"><b id="npTitle">Nothing playing</b><span id="npArtist"></span><em id="npAlbum"></em></div><button class="ibtn" data-act="fav" id="npFav" aria-label="Favourite" aria-pressed="false"><svg class="ic"><use href="#i-heart"/></svg></button></div>
   <div class="np-seek">
     <div class="wavebox"><canvas id="wave" aria-hidden="true"></canvas><input type="range" id="seek" min="0" max="100" step="0.1" value="0" aria-label="Playhead"></div>
     <div class="np-times"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
@@ -913,7 +913,7 @@ function trackMenu(id){
     '<button class="item" data-act="info" data-id="'+id+'">Info, notes and status</button>'+
     '<button class="item" data-act="favtoggle" data-id="'+id+'">'+(t.fav?'Remove from favourites':'Add to favourites')+'</button>'+
     '<button class="item" data-act="addlist" data-id="'+id+'">Add to playlist</button>'+
-    '<button class="item" data-act="edit" data-id="'+id+'">Edit title, artist, album</button>'+
+    '<button class="item" data-act="edit" data-id="'+id+'">Change song, artist or album name</button>'+
     (inList?'<button class="item" data-act="rmlist" data-id="'+id+'">Remove from this playlist</button>':'')+
     '<button class="item warn" data-act="del" data-id="'+id+'">Delete from Crate</button>')}
 function listPicker(id){
@@ -927,10 +927,10 @@ function askName(title,initial,onSave,btn){
   $('#nameOk').onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go()}}
 function editTrack(id){
   const t=tracks.get(id);if(!t)return;
-  openModal('<h3>Edit track</h3><label>Title<input type="text" id="eT" value="'+esc(t.title)+'" maxlength="120"></label><label>Artist<input type="text" id="eA" value="'+esc(t.artist)+'" maxlength="120"></label><label>Album<input type="text" id="eB" value="'+esc(t.album)+'" maxlength="120"></label><div class="acts"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" id="eOk">Save</button></div>');
+  openModal('<h3>Change names</h3><label>Song<input type="text" id="eT" value="'+esc(t.title)+'" maxlength="120"></label><label>Artist<input type="text" id="eA" value="'+esc(t.artist)+'" maxlength="120"></label><label>Album<input type="text" id="eB" value="'+esc(t.album)+'" maxlength="120"></label><div class="note">Only the names in Crate change. The song keeps its playlists, notes and place, and Crate still knows it by its file, '+esc(t.file)+'.</div><div class="acts"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" id="eOk">Save</button></div>');
   $('#eOk').onclick=async()=>{t.title=$('#eT').value.trim()||t.title;t.artist=$('#eA').value.trim();t.album=$('#eB').value.trim();tracks.set(id,t);
     try{await dbPutTrack(t,null)}catch(e){toast("Couldn't save that change.")}
-    closeModal();if(cur&&cur.id===id){updateNP();setMedia()}render()}}
+    closeModal();if(cur&&cur.id===id){updateNP();updateProgress();setMedia()}render()}}
 function createList(name,thenAdd){
   const l={id:uid(),name,ids:thenAdd?[thenAdd]:[],created:Date.now()};lists.push(l);dbSaveLists();if(!thenAdd&&!sel){ui.tab='lists';ui.detail={kind:'list',key:l.id};$('#view').scrollTop=0}render();toast(thenAdd?'Added to '+name:'Playlist created')}
 async function deleteTracks(ids){
@@ -1195,10 +1195,11 @@ document.addEventListener('click',e=>{
     case 'status':{const t=tracks.get(id);if(t){t.status=t.status===el.dataset.v?'':el.dataset.v;tracks.set(id,t);dbPutTrack(t,null).catch(()=>{});infoSheet(id);render()}break}
     case 'reana':{const t=tracks.get(id);if(t){t.av=0;analyseQueue(t);toast('Analysing…');closeModal()}break}
     case 'edit':editTrack(id);break;
+    case 'npedit':if(cur)editTrack(cur.id);break;
     case 'del':{if(delArm!==id){delArm=id;el.textContent='Tap again to delete for good';setTimeout(()=>{delArm=null;if(el.isConnected)el.textContent='Delete from Crate'},3000)}else{delArm=null;closeModal();deleteTrack(id)}break}
   }});
 document.addEventListener('keydown',e=>{
-  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.row,label.addbtn,#npArt')){e.preventDefault();e.target.click()}});
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.row,label.addbtn,#npArt,.np-meta')){e.preventDefault();e.target.click()}});
 document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;const pos=e.target.selectionStart;render();const q=$('#q');if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(x){}}}});
 document.addEventListener('change',e=>{if(e.target.id==='sort'){ui.sort=e.target.value;render()}});
 $('#restore').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)doRestore(f).finally(()=>{e.target.value=''})});
