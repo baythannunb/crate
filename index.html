@@ -860,11 +860,23 @@ async function setMedia(){
   if(!('mediaSession' in navigator)||!cur)return;
   const t=cur,src=await pngArt(t);if(cur!==t)return;
   try{navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:artistOf(t),album:t.album||'',artwork:[{src,sizes:'512x512',type:t.art?'image/jpeg':'image/png'}]})}catch(e){}}
-if('mediaSession' in navigator){
+/* The lock screen's buttons. An iPhone has room for one pair beside play, and shows skip-10-seconds instead of previous and next
+   when seekbackward and seekforward are set, so those stay off there. iOS can also forget the handlers when its Now Playing
+   panel starts again and fall back to its own skip buttons, so they are set again each time a song starts. */
+function mediaKeys(){
+  if(!('mediaSession' in navigator))return;
   const set=(n,f)=>{try{navigator.mediaSession.setActionHandler(n,f)}catch(e){}};
   set('play',()=>{if(au.paused)toggle()});set('pause',pauseBoth);set('stop',pauseBoth);set('previoustrack',prev);set('nexttrack',()=>next());
-  set('seekbackward',()=>seekBy(-skipAmt));set('seekforward',()=>seekBy(skipAmt));
-  set('seekto',d=>{if(d&&typeof d.seekTime==='number')userSeek(d.seekTime)})}
+  set('seekbackward',IOS?null:()=>seekBy(-skipAmt));set('seekforward',IOS?null:()=>seekBy(skipAmt));
+  set('seekto',d=>{if(!cur||!d||!isFinite(d.seekTime))return;const m=(!held&&au.duration)||cur.dur||0; /* stop just short of the end, so a song dragged there finishes by itself */
+    userSeek(Math.max(0,Math.min(m?m-0.1:1e9,d.seekTime)));updateProgress();mediaPos()})}
+mediaKeys();on('playing',mediaKeys);
+/* where the lock screen's progress bar is. It moves by itself between calls, so it only needs telling now and then, and after a jump. */
+function mediaPos(){
+  if(!('mediaSession' in navigator)||!cur)return;
+  const d=!held&&isFinite(au.duration)&&au.duration>0?au.duration:cur.dur||0,p=posNow();if(!d)return;
+  lastPos=p;try{navigator.mediaSession.setPositionState({duration:d,position:Math.max(0,Math.min(p,d)),playbackRate:speed})}catch(e){}}
+['loadedmetadata','playing','seeked','ratechange'].forEach(ev=>on(ev,mediaPos));
 
 /* ---------- player UI ---------- */
 const playSvg=on=>'<svg class="ic"><use href="#'+(on?'i-pause':'i-play')+'"/></svg>';
@@ -923,7 +935,7 @@ function updateProgress(){
   if(!dragging){
     const s=$('#seek');s.max=d||100;s.value=p;s.style.setProperty('--p',d?Math.min(100,p/d*100)+'%':'0%');
     $('#tCur').textContent=fmt(p);$('#tDur').textContent=fmt(d)}
-  if('mediaSession' in navigator&&d&&Math.abs(p-lastPos)>=1){lastPos=p;try{navigator.mediaSession.setPositionState({duration:d,position:Math.min(p,d),playbackRate:speed})}catch(e){}}}
+  if(Math.abs(p-lastPos)>=1)mediaPos()}
 function updateModes(){
   $('#bShuf').classList.toggle('on',shuffle);$('#bShuf').setAttribute('aria-pressed',shuffle);
   $$('[data-act=repeat]').forEach(b=>{b.classList.toggle('on',repeat>0);b.setAttribute('aria-label',REP[repeat]);
@@ -960,7 +972,7 @@ miniBar.addEventListener('click',e=>{e.stopPropagation();if(!miniTap||!e.detail)
 miniBar.addEventListener('keydown',e=>{const k={ArrowLeft:-5,ArrowDown:-5,ArrowRight:5,ArrowUp:5}[e.key];if(k){e.preventDefault();e.stopPropagation();seekBy(k)}});
 
 /* ---------- library ---------- */
-const VER='1.14.1';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.14.2';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];

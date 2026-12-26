@@ -1,10 +1,17 @@
 {
- "v": "1.14.1",
+ "v": "1.14.2",
  "log": [
+  {
+   "v": "1.14.2",
+   "new": [
+    "The song, artwork and logo at the top sit a little lower, clear of the blur newer iPhones put behind the clock"
+   ]
+  },
   {
    "v": "1.14.1",
    "new": [
-    "The song, artwork and logo at the top sit a little lower, clear of the blur newer iPhones put behind the clock"
+    "On the iPhone lock screen, the buttons beside play are now previous and next song, instead of jumping a few seconds",
+    "The lock screen's progress bar follows each new song straight away, and can be dragged back and forward"
    ]
   },
   {
