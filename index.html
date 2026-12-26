@@ -486,7 +486,7 @@ svg.ic.sk{width:34px;height:34px}
 #tip.solid,#tip.end{background:#151516;border:2px solid #ffe600;padding:14px 16px}#tip.end{width:350px}#tip.end .acts button{flex:1}
 #tip svg{width:36px;height:31px;margin-right:10px;vertical-align:-3px;fill:none;stroke:#ffe600;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
 /* first-time cards */
-.sheet:has(.cards){padding:0;gap:0;background:#151516;color:#fff;border-top:2px solid #ffe600;overflow:hidden}
+.sheet:has(.cards){padding:0;max-height:92%;gap:0;background:#151516;color:#fff;border-top:2px solid #ffe600;overflow:hidden}
 .cards{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;outline:0;height:min(600px,74vh)}.cards::-webkit-scrollbar{display:none}
 .cards section{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;gap:16px;padding:22px 24px 8px;text-align:center;overflow-y:auto}
 .cards section>:first-child{margin-top:auto}.cards section>:last-child{margin-bottom:auto}
@@ -514,7 +514,7 @@ svg.ic.sk{width:34px;height:34px}
 .cards .on path[pathLength]{animation:ink .45s calc(var(--d,0)*.13s + .1s) ease-out backwards}.cards .on b span{animation:write .45s calc(var(--d,0)*.13s + .15s) linear backwards}
 .cardnav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
 .cardnav button{min-height:48px;border:1px solid #77777d;font-weight:600;font-size:15px}.cardnav .p{background:#ffe600;border-color:#ffe600;color:#121212}
-.cardnav div{display:flex;gap:8px}.cardnav i{width:9px;height:9px;border:1.5px solid #ffe600}.cardnav i.on{background:#ffe600}
+.cardnav:has(+.cardoff){padding-bottom:4px}.cardoff{display:block;width:100%;min-height:44px;padding-bottom:env(safe-area-inset-bottom);box-sizing:content-box;color:#d0d0d4;font-size:14px;text-decoration:underline;text-underline-offset:3px}.cardnav div{display:flex;gap:8px}.cardnav i{width:9px;height:9px;border:1.5px solid #ffe600}.cardnav i.on{background:#ffe600}
 @keyframes ink{from{stroke-dashoffset:1.02;opacity:0}1%{opacity:1}}
 @keyframes write{from{clip-path:inset(-20% 100% -20% 0)}to{clip-path:inset(-20% -5% -20% 0)}}
 @keyframes nudge{to{transform:translateY(var(--nudge,5px))}}
@@ -1025,7 +1025,7 @@ miniBar.addEventListener('click',e=>{e.stopPropagation();if(!miniTap||!e.detail)
 miniBar.addEventListener('keydown',e=>{const k={ArrowLeft:-5,ArrowDown:-5,ArrowRight:5,ArrowUp:5}[e.key];if(k){e.preventDefault();e.stopPropagation();seekBy(k)}});
 
 /* ---------- library ---------- */
-const VER='1.14.1';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.15.0';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -2863,11 +2863,13 @@ function cards(k,again,at){
     (x.hero?'<div class="hero"><div>'+MARK+word(x.hero,1)+'</div>'+(x.pic||DUO)+'</div>':'')+(x.art?'<svg class="art'+(x.tree?' tree':'')+'" viewBox="0 0 240 118" aria-hidden="true">'+pen(x.art)+'</svg>':'')+(x.h?word(x.h,2):'')+(x.p?'<p>'+esc(x.p)+'</p>':'')+
  (x.files&&IOS?'<a class="cbtn" href="shareddocuments://">Create folders</a><em class="sm">Nothing opens? Find Files on your phone.</em>':'')+
     (x.list?(x.num?'<ol>':'<ul>')+x.list.map((y,j)=>'<li>'+word(y[0],j*3+4)+(y[2]||'<i></i>')+(y[1]?'<em>'+esc(y[1])+'</em>':'')+'</li>').join('')+(x.num?'</ol>':'</ul>'):'')+(x.name?'<label class="namein">'+MARK+'<input type="text" id="cardName" maxlength="20" placeholder="Username" aria-label="Your username" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="next" value="'+esc(shNm)+'"></label>':'')+(x.pick?'<label class="cbtn" for="pick" tabindex="0" role="button">Import your music</label>':'')+(x.end?'<div class="end">'+word(x.end,17)+'</div>':'')+'</section>').join('')+'</div>'+
-    '<div class="cardnav"><button data-h="cardend">Skip</button><div aria-hidden="true">'+'<i></i>'.repeat(n)+'</div><button class="p" data-h="cardnext">Next</button></div>');
+    '<div class="cardnav"><button data-h="cardend">Skip</button><div aria-hidden="true">'+'<i></i>'.repeat(n)+'</div><button class="p" data-h="cardnext">Next</button></div>'+(c.skip?'<button class="cardoff" data-h="cardoff">Finish setting up later</button>':''));
   const b=$('.cards');b.addEventListener('scroll',cardAt,{passive:true});if(at)b.scrollLeft=at*b.clientWidth;cardAt()}
 function cardName(){const i=$('#cardName');if(i&&nameOf(i.value)&&nameOf(i.value)!==shNm)shSetName(i.value)}
 function cardAt(){const b=$('.cards');if(!b)return;const i=Math.round(b.scrollLeft/(b.clientWidth||1)),all=[...b.children];if(+b.dataset.at===i)return;cardName();b.dataset.at=i;all[i].classList.add('on');if(cardKey==='start')tourSet({v:2,s:0,c:i});
   $$('.cardnav i').forEach((d,j)=>d.classList.toggle('on',j===i));const last=i===all.length-1;$('.cardnav .p').textContent=last?CARDS[cardKey].last||'Got it':'Next';$('.cardnav [data-h=cardend]').style.visibility=last&&!CARDS[cardKey].skip?'hidden':''}
+/* Skip in the setup guide leaves out this one step */
+function cardSkip(){const i=$('#cardName'),n=+$('.cards').dataset.at+1;if(i)i.value=shNm;if(n<$('.cards').children.length)cardGo(n);else tourGo(tourAt().s+1)}
 function cardGo(i){const b=$('.cards');if(!b)return;cardName();if(document.activeElement&&document.activeElement.id==='cardName')document.activeElement.blur();if(i>=b.children.length){CARDS[cardKey].open();return}b.scrollTo({left:i*b.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 
 /* ---------- setting up, the first time ----------
@@ -2912,15 +2914,16 @@ const TOUR={
   update:{tour:'That\u2019s how!',note:'If there\u2019s a new version, tap Restart when you\u2019re done here. Last one, Play together.',steps:[STEP.settings,{k:'updcheck',t:'#modal [data-act=updcheck],#modal [data-act=updnow]',say:'Tap Check for updates. Crate looks by itself too, each time you open it.',end:'[data-act=updcheck]'}]},
   together:{tour:'That\u2019s where it starts!',note:'Open it when you\u2019re with a friend.',steps:[STEP.settings,{k:'together',t:'#modal [data-act=together]',say:'Play together is here. Tap Got it for now. When you open it, it shows you what to do.',look:1}]}};
 /* v: which list of parts s counts in. The first one had fewer, so a place kept from it is moved to the same part here. */
-const tourAt=()=>{try{const t=JSON.parse(localStorage.getItem('crate-tour'))||null;return t&&!t.done&&t.v!==2?Object.assign(t,{v:2,s:[0,1,2,4,5,6,6,8][t.s]||0,c:0}):t}catch(e){return null}},tourSet=o=>{try{localStorage.setItem('crate-tour',JSON.stringify(o))}catch(e){}};
+const tourAt=()=>{try{const t=JSON.parse(localStorage.getItem('crate-tour'))||null;return t&&!t.done&&t.v!==2?Object.assign(t,{v:2,s:[0,1,2,4,5,6,6,8][t.s]||0,c:0}):t}catch(e){return null}},tourSet=o=>{try{localStorage.setItem('crate-tour',JSON.stringify(Object.assign({},o,{g:2})))}catch(e){}};
 function tourCoach(k){closeModal();if(k==='playlist'&&(ui.detail||pickTo||sel)){pickTo=sel=null;ui.detail=null;render()}coachStart(TOUR[k])}
 const PARTS=['start','addsongs','play','playlist','backup','prefs','updates','live','allset'];
 function tourGo(s,c){if($('#np').classList.contains('open'))closeNP();tourSet({v:2,s,c:c||0});cards(PARTS[s],true,c)}
 function tourOff(){const t=tourAt()||{v:2,s:0};coachStop();closeModal();tourSet(Object.assign(t,{off:1}));toast('Carry on any time: Settings, then How to use Crate.',false,6000)}
 function tourStart(){if(IOS&&!navigator.standalone){cards('home',true);return}const t=tourAt();if(!t||t.done)tourGo(0);else tourGo(t.s,t.c)}
-/* at opening: carry on if it was under way, or start if this phone hasn't had it */
+/* at opening: carry on if it was under way, or start if this phone hasn't had this edition of it. g is the edition: raise it, here and in tourSet, to show everyone the guide once more. */
 function tourBoot(){if(!$('#modal').hidden||coach||!$('#help').hidden)return;const t=tourAt();
-  if(t){if(!t.off&&!t.done)tourGo(t.s,t.c);return}
+  if(t&&!t.off&&!t.done){tourGo(t.s,t.c);return}
+  if(t&&t.g===2)return;
   if(IOS&&!navigator.standalone&&!tracks.size&&!lists.length){let seen={};try{seen=JSON.parse(localStorage.getItem('crate-cards'))||{}}catch(e){}if(!seen.home)cards('home',true)}else tourGo(0)}
 
 let hpQ='',hpAt=0,hpIn=false,hpSet=false;
@@ -2965,7 +2968,7 @@ function coachLook(){
   if(typeof (s||{}).end==='function'&&!c.ends.has(s)){const v=s.end();c.ends.set(s,{v,now:v,at:0})}
   c.els=s?(s.all?els:els.slice(0,1)):[];
   if(s!==c.step||!c.shown){c.step=s;c.shown=true;c.fresh=true;c.sig='';$('#ink').dataset.step=s?s.k:'';const say=s?s.say:'One moment…',i=say.indexOf('. ')+1||say.length;
-    $('#tip').className='';$('#tip').innerHTML='<b><span>'+esc(say.slice(0,i).replace(/\.$/,''))+'</span></b>'+(say.slice(i)?'<p>'+esc(say.slice(i).trim())+'</p>':'')+'<div class="acts"><button data-h="stop">Stop</button>'+(s&&s.look?'<button class="p" data-h="done">Got it</button>':'')+'</div>';
+    $('#tip').className='';$('#tip').innerHTML='<b><span>'+esc(say.slice(0,i).replace(/\.$/,''))+'</span></b>'+(say.slice(i)?'<p>'+esc(say.slice(i).trim())+'</p>':'')+'<div class="acts"><button data-h="stop">Stop</button>'+(c.t.tour&&!(s&&s.look)?'<button data-h="skip">Skip</button>':'')+(s&&s.look?'<button class="p" data-h="done">Got it</button>':'')+'</div>';
     $('#ink').innerHTML=s?'<path class="r" pathLength="1"/><g><path class="a" pathLength="1"/><path class="h" pathLength="1"/></g>':''}}
 /* marker drawing: a loop scribbled round the button, and an arrow to it from the words. The wobble depends only on size, so it holds still. */
 const INKTICK='<svg viewBox="0 0 40 34" aria-hidden="true"><path pathLength="1" d="M4 18c4 3 7 7 10 12C19 19 26 10 37 3"/></svg>';
@@ -3015,7 +3018,7 @@ document.addEventListener('click',e=>{ /* before the app acts on it, while the p
 document.addEventListener('change',e=>{const c=coach;if(c&&!c.done&&c.step&&c.step.end==='change'&&c.els.some(x=>x.contains(e.target)))setTimeout(coachDone,0)},true);
 ['touchmove','wheel'].forEach(n=>document.addEventListener(n,()=>{if(coach)coach.touch=Date.now()},{passive:true}));
 document.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const t=TOPICS[b.dataset.i];
-  switch(b.dataset.h){case 'open':helpOpen();break;case 'close':helpClose();break;case 'back':helpBack();break;case 'topic':helpTopic(t);break;case 'show':coachStart(t);break;case 'stop':if(coach&&coach.t.tour)tourOff();else coachStop();break;case 'done':coachDone();;break;case 'cardnext':cardGo(+$('.cards').dataset.at+1);break;case 'cardend':(CARDS[cardKey].skip||CARDS[cardKey].open)();break;case 'tour':helpClose();coachStop();tourStart();break;case 'tournext':coachStop();if($('#modal .sheet'))closeModal();tourGo(tourAt().s+1);break;case 'cards':cards(b.dataset.k,true)}});
+  switch(b.dataset.h){case 'open':helpOpen();break;case 'close':helpClose();break;case 'back':helpBack();break;case 'topic':helpTopic(t);break;case 'show':coachStart(t);break;case 'stop':if(coach&&coach.t.tour)tourOff();else coachStop();break;case 'done':coachDone();;break;case 'cardnext':cardGo(+$('.cards').dataset.at+1);break;case 'cardend':if(CARDS[cardKey].skip)cardSkip();else CARDS[cardKey].open();break;case 'cardoff':tourOff();break;case 'skip':coachStop();if($('#modal .sheet'))closeModal();tourGo(tourAt().s+1);break;case 'tour':helpClose();coachStop();tourStart();break;case 'tournext':coachStop();if($('#modal .sheet'))closeModal();tourGo(tourAt().s+1);break;case 'cards':cards(b.dataset.k,true)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cardName'){e.preventDefault();cardGo(1)}});
 $('#pick').addEventListener('change',()=>{const c=$('.cards .cbtn[for=pick]');if(c&&$('#pick').files.length){c.classList.add('busy');c.textContent='Importing\u2026'}},true);
 document.addEventListener('input',e=>{if(e.target.id==='hpQ'){hpQ=e.target.value;$('#hpList').innerHTML=hpList();$('#hpBody').scrollTop=0}});
