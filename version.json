@@ -1,6 +1,14 @@
 {
- "v": "1.4.0",
+ "v": "1.5.0",
  "log": [
+  {
+   "v": "1.5.0",
+   "new": [
+    "Share a playlist with its songs in it: open the playlist, tap the three dots, then Share playlist",
+    "Open a playlist someone sent you: tap Playlists, then Open shared",
+    "Send just the list to someone who already has the songs"
+   ]
+  },
   {
    "v": "1.4.0",
    "new": [

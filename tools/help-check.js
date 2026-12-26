@@ -33,7 +33,7 @@ const dress=songs=>new Promise(done=>{const q=indexedDB.open('crate');q.onsucces
     await p.goto(url);await p.waitForTimeout(300);
     if(!EMPTY){await p.setInputFiles('#pick',files);await p.waitForFunction(()=>/Added 6/.test(document.querySelector('#toast').textContent),null,{timeout:30000});await p.evaluate(dress,SONGS);await p.reload();await p.waitForSelector('.row');
       await p.evaluate(()=>{document.querySelector('#toast').style.display='none'})}
-    p.on('filechooser',async c=>{const id=await c.element().getAttribute('id');await c.setFiles(id==='pickCover'?photo:id==='restore'?[]:EMPTY?files.slice(0,2):files[0]).catch(()=>{})});
+    p.on('filechooser',async c=>{const id=await c.element().getAttribute('id');await c.setFiles(id==='pickCover'?photo:id==='restore'||id==='pickShared'?[]:EMPTY?files.slice(0,2):files[0]).catch(()=>{})});
     if(away)await p.click('#tabs [data-id=lists]');
     await p.click('#setBtn');await p.click('#modal [data-h=open]');return p};
   const pic=async(p,step,box)=>{if(!step||got.has(step))return;got.add(step);
