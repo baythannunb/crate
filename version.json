@@ -1,6 +1,12 @@
 {
- "v": "1.18.0",
+ "v": "1.18.1",
  "log": [
+  {
+   "v": "1.18.1",
+   "new": [
+    "The visualiser now works with long and high-quality WAV files"
+   ]
+  },
   {
    "v": "1.18.0",
    "new": [
