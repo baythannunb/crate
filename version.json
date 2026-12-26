@@ -1,6 +1,16 @@
 {
- "v": "1.1.0",
+ "v": "1.2.0",
  "log": [
+  {
+   "v": "1.2.0",
+   "new": [
+    "Crate reopens on the same song, queue and position, paused",
+    "Tap the song that's playing to open Now Playing, instead of starting it again",
+    "Music picks up again after a call or another app, where the iPhone allows it",
+    "Moving on to the next song is more dependable when the phone is locked",
+    "A repeat button on playlists, albums, artists and all songs: repeat all, or one song"
+   ]
+  },
   {
    "v": "1.1.0",
    "new": [

@@ -402,6 +402,10 @@ svg.ic.sk{width:34px;height:34px}
 .qrow .qm{flex:1;min-width:0;text-align:left;padding:10px 8px 10px 12px;display:flex;flex-direction:column}
 .qrow .qm b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qrow .qm span{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qrow .ibtn{width:38px;height:44px;font-family:var(--mono)}
+[data-act=repeat]{position:relative}.r1{position:absolute;font:600 9px var(--mono);margin-top:1px}
+.bar .btn:not(.pri){padding-left:11px;padding-right:11px}.dhead+.bar{gap:6px}.dhead+.bar .btn:not(.pri){padding-left:9px;padding-right:9px}.bar .meta{white-space:nowrap}.dhead+.bar .sp{min-width:0}
+@media(max-width:360px){.bar{flex-wrap:wrap}}
+.btn.rep.on{color:var(--accent);border-color:var(--accent)}
 .qrow.now{border-color:var(--accent)}
 .sheet .note{color:var(--mute);font-size:12px;line-height:1.4;margin:2px 0}
 </style>
@@ -555,6 +559,13 @@ const els=[new Audio(),new Audio()];els.forEach(e=>{e.preload='auto';e.setAttrib
 let au=els[0];
 const on=(ev,fn)=>els.forEach(el=>el.addEventListener(ev,e=>{if(el===au)fn(e)}));
 let queue=[],origQueue=[],qi=-1,cur=null,urlNow=null,loadTok=0,shuffle=false,repeat=0,dragging=false,lastPos=0,pre=null,preTok=0,advancing=false,compare=null;
+/* iPhones and iPads need extra care when the screen is locked: see syncLoop */
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let held=null; /* {at}: the song shown is paused where it was left and its audio isn't loaded yet */
+let want=false,intr=0,pausedAt=0; /* want: the person has music on. intr: when something else stopped it */
+const posNow=()=>held?held.at:au.currentTime||0;
+function seekTo(t){if(held)held.at=t;else{goodPos=t;try{au.currentTime=t}catch(e){}}savePos()}
+function halt(){want=false;intr=0;au.pause()}
 let skipAmt=10;try{skipAmt=parseInt(localStorage.getItem('crate-skip'),10)||10}catch(e){}
 let xf=0;try{xf=parseInt(localStorage.getItem('crate-xf'),10)||0}catch(e){}
 const SIL='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
@@ -578,47 +589,85 @@ function startQueue(ids,startId,sh){
   endCompare(true);origQueue=ids.slice();if(sh!==undefined)shuffle=sh;
   if(shuffle){const rest=shuf(ids.filter(x=>x!==startId));queue=startId?[startId].concat(rest):rest}else queue=ids.slice();
   loadAndPlay(startId?queue.indexOf(startId):0);updateModes()}
-function nextIndex(){if(!queue.length)return -1;if(qi+1<queue.length)return qi+1;return repeat===1?0:-1}
-function clearPre(){preTok++;if(pre){try{URL.revokeObjectURL(pre.url)}catch(e){}const el=pre.el;if(el!==au){try{el.removeAttribute('src');el.load()}catch(e){}}pre=null}}
+/* the song that's on was tapped inside a playlist, album or artist: carry on from there without starting it again */
+function requeue(){if(!ui.detail||compare)return;const a=new Set(viewIds),b=new Set(origQueue);if(a.size===b.size&&viewIds.every(x=>b.has(x)))return;
+  origQueue=viewIds.slice();if(shuffle){queue=[cur.id].concat(shuf(viewIds.filter(x=>x!==cur.id)));qi=0}else{queue=viewIds.slice();qi=queue.indexOf(cur.id)}
+  preloadNext();updateTools()}
+/* playable: pass over songs whose file is missing */
+function nextIndex(playable){const n=queue.length;
+  for(let k=1;k<=n;k++){let j=qi+k;if(j>=n){if(repeat!==1)return -1;j-=n}const t=tracks.get(queue[j]);if(!playable||(t&&!t.missing))return j}
+  return -1}
+/* When a song reaches its end on a locked iPhone, iOS closes the app's sound and won't let the next song open it again.
+   A looping song never ends: it jumps back to the start, and wrapped() uses that moment to put the next song in its place. */
+function syncLoop(){els.forEach(el=>{el.loop=el===au&&!!cur&&!held&&!compare&&(repeat===2||(IOS&&!!pre))})}
+function wrapped(){
+  if(!au.loop||repeat===2||held||!cur)return;const d=au.duration;
+  if(d>0&&goodPos>Math.max(d-3,d/2)&&au.currentTime<Math.min(2,d/2)){goodPos=0;next(true)}}
+function clearPre(){preTok++;if(pre){try{URL.revokeObjectURL(pre.url)}catch(e){}const el=pre.el;if(el!==au){try{el.removeAttribute('src');el.load()}catch(e){}}pre=null}syncLoop()}
 async function preloadNext(){
-  if(compare)return;
-  const ni=nextIndex();
+  savePlace();if(compare)return;
+  const ni=nextIndex(true);
   if(ni<0||repeat===2){clearPre();return}
-  const id=queue[ni];if(pre&&pre.id===id)return;
+  const id=queue[ni];if(pre&&pre.id===id){syncLoop();return}
   clearPre();const my=preTok,t=tracks.get(id);if(!t||t.missing)return;
   let b=null;try{b=await getPlayable(id)}catch(e){}if(!b||my!==preTok)return;
   const el=els[1-els.indexOf(au)];
-  const url=URL.createObjectURL(b);el.src=url;try{el.load()}catch(e){}applySpeed();pre={id,url,el,b}}
-async function loadAndPlay(i,auto){
+  const url=URL.createObjectURL(b);el.src=url;try{el.load()}catch(e){}applySpeed();pre={id,url,el,b};syncLoop()}
+async function loadAndPlay(i,auto,at){
   if(i<0||i>=queue.length)return;
   qi=i;const t=tracks.get(queue[i]);if(!t){next(auto);return}
-  if(t.missing){toast('"'+t.file+'" is missing. Add that file again to play it.');if(auto&&qi+1<queue.length)next(true);return}
-  endCompare(true);cur=t;const tok=++loadTok;loopA=loopB=null;clearInterval(loopTimer);advancing=false;
-  updateNP();markPlaying();resumeCtx();
-  if(pre&&pre.id===t.id){
-    const old=au,nel=pre.el,oldUrl=urlNow;urlNow=pre.url;curB=pre.b;curBId=t.id;goodPos=0;pre=null;au=nel;applySpeed();
-    const useX=auto&&xf>0&&actx&&!old.paused;
+  if(t.missing){toast('"'+t.file+'" is missing. Add that file again to play it.');if(auto)next(true);return}
+  endCompare(true);cur=t;const tok=++loadTok;if(at===undefined){loopA=loopB=null;clearInterval(loopTimer)}advancing=false;
+  held=at===undefined?null:{at};want=true;intr=0;updateNP();if(held)updateProgress();markPlaying();resumeCtx();
+  if(pre&&pre.id===t.id&&!held){
+    const stay=IOS&&document.hidden; /* locked: iOS lets the player that's already going carry on, not a second one start */
+    const old=au,nel=stay?au:pre.el,oldUrl=urlNow;urlNow=pre.url;curB=pre.b;curBId=t.id;goodPos=0;pre=null;au=nel;applySpeed();
+    const useX=!stay&&auto&&xf>0&&actx&&!old.paused;
     if(useX){const now=actx.currentTime,oi=els.indexOf(old),ni=els.indexOf(nel);
       gains[oi].gain.cancelScheduledValues(now);gains[oi].gain.setValueAtTime(gains[oi].gain.value,now);gains[oi].gain.linearRampToValueAtTime(0,now+xf);
       gains[ni].gain.cancelScheduledValues(now);gains[ni].gain.setValueAtTime(0,now);gains[ni].gain.linearRampToValueAtTime(1,now+xf);
       setTimeout(()=>{try{old.pause()}catch(e){}if(oldUrl)URL.revokeObjectURL(oldUrl)},xf*1000+150)}
     else{try{old.pause()}catch(e){}resetGains();if(oldUrl)setTimeout(()=>URL.revokeObjectURL(oldUrl),600)}
+    if(stay)nel.src=urlNow;
     try{nel.currentTime=0}catch(e){}lastPos=0;
     if(nel.error)recover();else try{await nel.play()}catch(e){playFail(e)}
     setMedia();analyseIfNeeded(t);preloadNext();return}
   let b=null;try{b=await getPlayable(t.id)}catch(e){}
   if(tok!==loadTok)return;
-  if(!b){t.missing=true;dbPutTrack(t,null).catch(()=>{});render();toast('Your phone lost the saved copy of "'+t.title+'". Add that file again.',false,8000);if(auto&&qi+1<queue.length)next(true);else els.forEach(el=>{try{el.pause()}catch(e){}});return}
+  if(!b){t.missing=true;dbPutTrack(t,null).catch(()=>{});render();toast('Your phone lost the saved copy of "'+t.title+'". Add that file again.',false,8000);if(auto)next(true);else els.forEach(el=>{try{el.pause()}catch(e){}});return}
   els.forEach(el=>{if(el!==au){try{el.pause()}catch(e){}}});
   clearPre();resetGains();
   if(urlNow)URL.revokeObjectURL(urlNow);
   curB=b;curBId=t.id;goodPos=0;urlNow=URL.createObjectURL(b);au.src=urlNow;lastPos=0;applySpeed();analyseIfNeeded(t,b);
+  if(held){goodPos=held.at;au.addEventListener('loadedmetadata',()=>{if(tok!==loadTok||!held)return;const p=held.at;held=null;seekTo(p);syncLoop();updatePlayState();updateProgress()},{once:true})}
   try{await au.play()}catch(e){playFail(e)}
   setMedia();preloadNext()}
-function playFail(e){if(e&&e.name==='NotAllowedError')toast('Tap play to start.')}
+function playFail(e){if(!e||e.name!=='NotAllowedError')return;
+  if(document.hidden){if(want)intr=Date.now()}else{want=false;toast('Tap play to start.')}updatePlayState()}
+/* Calls, alarms and other apps can stop the music. Carry on when iOS says they have finished, or when Crate is next opened.
+   A pause with no interruption behind it, such as headphones coming out, stays paused. */
+const ses=navigator.audioSession;
+function noteStop(){if(want&&ses&&ses.state==='interrupted'&&(!au.paused||Date.now()-pausedAt<2000))intr=intr||Date.now()}
+function carryOn(){if(!intr||!cur||held)return;resumeCtx();const p=au.play();if(p&&p.then)p.then(()=>{intr=0},()=>{})}
+if(ses&&ses.addEventListener)ses.addEventListener('statechange',()=>{if(ses.state==='interrupted')noteStop();else carryOn()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){savePos();return}if(Date.now()-intr<36e5)carryOn();else intr=0});
+/* ---------- remember the place ----------
+   The queue is saved when it changes, the position every few seconds. Crate opens on them, paused. */
+let savedPos=0;
+function savePlace(){try{localStorage.setItem('crate-place',JSON.stringify(Object.assign({s:shuffle,r:repeat},cur?{q:queue,o:shuffle?origQueue:null,i:qi}:null)))}catch(e){}}
+function savePos(){if(!cur)return;savedPos=posNow();try{localStorage.setItem('crate-pos',JSON.stringify([compare?compare.ids[0]:cur.id,savedPos]))}catch(e){}}
+window.addEventListener('pagehide',savePos);
+function restorePlace(){
+  let p=null,at=null;try{p=JSON.parse(localStorage.getItem('crate-place'));at=JSON.parse(localStorage.getItem('crate-pos'))}catch(e){}
+  if(!p)return;shuffle=!!p.s;repeat=[0,1,2].includes(p.r)?p.r:0;
+  const t=Array.isArray(p.q)?tracks.get(p.q[p.i]):null;if(!t||t.missing)return;
+  const has=x=>tracks.has(x);qi=p.q.slice(0,p.i).filter(has).length;queue=p.q.filter(has);origQueue=Array.isArray(p.o)?p.o.filter(has):queue.slice();
+  const s=Array.isArray(at)&&at[0]===t.id&&at[1]>0?at[1]:0;
+  cur=t;held={at:t.dur&&s>t.dur-1?0:s};updateNP();updateProgress()}
 /* A track failed: try once more with the audio handed over directly, then say why. */
 let tries=0,triesTok=-1,curB=null,curBId='',goodPos=0;
-on('timeupdate',()=>{if(cur&&au.src!==SIL&&!au.error&&au.currentTime>0)goodPos=au.currentTime});
+on('seeking',wrapped);
+on('timeupdate',()=>{wrapped();if(cur&&!held&&Math.abs(posNow()-savedPos)>=5)savePos();if(cur&&!held&&au.src!==SIL&&!au.error&&au.currentTime>0)goodPos=au.currentTime});
 async function recover(){
   const t=cur,tok=loadTok,code=au.error?au.error.code:0;if(!t||compare)return;
   if(triesTok!==tok){triesTok=tok;tries=0}
@@ -636,36 +685,39 @@ async function recover(){
   toast(!b?'The saved copy of this track is unreadable. Add the file again.':!kind?'"'+t.file+'" doesn\u2019t look like a normal audio file. It may be protected or damaged.':'Couldn\u2019t play "'+t.file+'" ('+kind.replace('audio/','')+', error '+code+').',false,9000)}
 function toggle(){
   if(!cur){if(tracks.size)startQueue(sortedSongs().filter(t=>!t.missing).map(t=>t.id),null);return}
+  if(held&&(au.paused||au.src===SIL)){loadAndPlay(qi,false,held.at);return}
   resumeCtx();
-  if(au.paused){const p=au.play();if(p&&p.catch)p.catch(()=>{})}else au.pause()}
+  if(au.paused){want=true;const p=au.play();if(p&&p.catch)p.catch(()=>{})}else halt()}
 function next(auto){
   if(!queue.length)return;
-  const ni=nextIndex();
+  const ni=nextIndex(auto);
   if(ni>=0)loadAndPlay(ni,auto);
-  else if(auto){au.pause();try{au.currentTime=0}catch(e){}}else loadAndPlay(0)}
-function prev(){if(!queue.length)return;if(au.currentTime>3||qi<=0){au.currentTime=0}else loadAndPlay(qi-1)}
-function seekBy(d){if(!cur)return;const m=au.duration||cur.dur||0;au.currentTime=Math.max(0,Math.min(m?m-0.1:1e9,au.currentTime+d))}
+  else if(auto){halt();seekTo(0)}else loadAndPlay(0)}
+function prev(){if(!queue.length)return;if(posNow()>3||qi<=0){seekTo(0);updateProgress()}else loadAndPlay(qi-1)}
+function seekBy(d){if(!cur)return;const m=(!held&&au.duration)||cur.dur||0;seekTo(Math.max(0,Math.min(m?m-0.1:1e9,posNow()+d)));updateProgress()}
 function toggleShuffle(){
   shuffle=!shuffle;
   if(queue.length&&cur){
     const cid=queue[qi]||cur.id;
     if(shuffle){const rest=shuf(origQueue.filter(x=>x!==cid));queue=[cid].concat(rest);qi=0}
     else{queue=origQueue.slice();qi=Math.max(0,queue.indexOf(cid))}
-    preloadNext()}
+    preloadNext()}else savePlace();
   updateModes()}
-function toggleRepeat(){repeat=(repeat+1)%3;updateModes();preloadNext()}
+function toggleRepeat(){repeat=(repeat+1)%3;updateModes();preloadNext();toast(REP[repeat])}
+const REP=['Repeat off','Repeat all','Repeat one song'];
 on('ended',()=>{if(!au.src||au.src===SIL)return;if(repeat===2){au.currentTime=0;au.play().catch(()=>{})}else next(true)});
-on('play',updatePlayState);
-on('pause',updatePlayState);
+on('play',()=>{if(!held)want=true;updatePlayState()});
+on('playing',()=>{if(!held)intr=0});
+on('pause',()=>{pausedAt=Date.now();if(!held){noteStop();savePos()}updatePlayState()});
 on('timeupdate',updateProgress);
 on('loadedmetadata',()=>{if(cur&&isFinite(au.duration)&&au.duration>0&&Math.abs(au.duration-cur.dur)>1){cur.dur=au.duration;tracks.set(cur.id,cur);dbPutTrack(cur,null).catch(()=>{})}updateProgress()});
 on('error',()=>{if(cur&&au.src&&au.src!==SIL)recover()});
 setInterval(()=>{
   if(!cur||au.paused||advancing||!pre||compare)return;
   const d=au.duration;if(!isFinite(d)||d<=0||repeat===2)return;
-  const ni=nextIndex();if(ni<0||pre.id!==queue[ni])return;
+  const ni=nextIndex(true);if(ni<0||pre.id!==queue[ni])return;
   if(loopA!==null&&loopB!==null)return;
-  const th=(xf>0&&actx?xf:0.12)*speed;
+  const th=(xf>0&&actx&&!(IOS&&document.hidden)?xf:0.12)*speed;
   if(d-au.currentTime<=th){advancing=true;loadAndPlay(ni,true)}},60);
 
 const pngCache={};
@@ -679,14 +731,14 @@ async function setMedia(){
   try{navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:artistOf(t),album:t.album||'',artwork:[{src,sizes:'512x512',type:t.art?'image/jpeg':'image/png'}]})}catch(e){}}
 if('mediaSession' in navigator){
   const set=(n,f)=>{try{navigator.mediaSession.setActionHandler(n,f)}catch(e){}};
-  set('play',()=>toggle());set('pause',()=>au.pause());set('stop',()=>au.pause());set('previoustrack',prev);set('nexttrack',()=>next());
+  set('play',()=>{if(au.paused)toggle()});set('pause',halt);set('stop',halt);set('previoustrack',prev);set('nexttrack',()=>next());
   set('seekbackward',()=>seekBy(-skipAmt));set('seekforward',()=>seekBy(skipAmt));
-  set('seekto',d=>{if(d&&typeof d.seekTime==='number')au.currentTime=d.seekTime})}
+  set('seekto',d=>{if(d&&typeof d.seekTime==='number')seekTo(d.seekTime)})}
 
 /* ---------- player UI ---------- */
 const playSvg=on=>'<svg class="ic"><use href="#'+(on?'i-pause':'i-play')+'"/></svg>';
 function updatePlayState(){
-  const playing=!au.paused&&cur;
+  const playing=!au.paused&&cur&&!held;
   $('#bPlay').innerHTML=playSvg(playing);$('#bPlay').setAttribute('aria-label',playing?'Pause':'Play');
   $('#fsPlay').innerHTML=playSvg(playing);$('#fsPlay').setAttribute('aria-label',playing?'Pause':'Play');
   $('#miniPlay').innerHTML=playSvg(playing);$('#miniPlay').setAttribute('aria-label',playing?'Pause':'Play');
@@ -734,7 +786,7 @@ function updateNP(){
 function updateProgress(){
   if(!cur)return;
   drawWave();if(sleepEnd)tickSleep();
-  const d=isFinite(au.duration)&&au.duration>0?au.duration:cur.dur||0,p=au.currentTime||0;
+  const d=!held&&isFinite(au.duration)&&au.duration>0?au.duration:cur.dur||0,p=posNow();
   $('#miniProg').style.width=d?Math.min(100,p/d*100)+'%':'0';
   if(!dragging){
     const s=$('#seek');s.max=d||100;s.value=p;s.style.setProperty('--p',d?Math.min(100,p/d*100)+'%':'0%');
@@ -742,10 +794,8 @@ function updateProgress(){
   if('mediaSession' in navigator&&d&&Math.abs(p-lastPos)>=1){lastPos=p;try{navigator.mediaSession.setPositionState({duration:d,position:Math.min(p,d),playbackRate:speed})}catch(e){}}}
 function updateModes(){
   $('#bShuf').classList.toggle('on',shuffle);$('#bShuf').setAttribute('aria-pressed',shuffle);
-  $('#bRep').classList.toggle('on',repeat>0);
-  $('#bRep').innerHTML='<svg class="ic"><use href="#i-repeat"/></svg>'+(repeat===2?'<span style="position:absolute;font:600 9px var(--mono);margin-top:1px">1</span>':'');
-  $('#bRep').style.position='relative';
-  $('#bRep').setAttribute('aria-label',['Repeat off','Repeat all','Repeat one'][repeat]);
+  $$('[data-act=repeat]').forEach(b=>{b.classList.toggle('on',repeat>0);b.setAttribute('aria-label',REP[repeat]);
+    b.innerHTML='<svg class="ic"><use href="#i-repeat"/></svg>'+(repeat===2?'<span class="r1">1</span>':'')});
   $$('.np-skip button[data-id]').forEach(b=>b.classList.toggle('on',+b.dataset.id===skipAmt));
   updateTools();
   $('#sbTxt').textContent=skipAmt;$('#sfTxt').textContent=skipAmt;
@@ -755,11 +805,11 @@ function updateModes(){
 function markPlaying(){$$('.row[data-id]').forEach(r=>r.classList.toggle('on',!!cur&&r.dataset.id===cur.id))}
 const seek=$('#seek');
 seek.addEventListener('input',()=>{dragging=true;requestAnimationFrame(drawWave);const d=+seek.max||1;seek.style.setProperty('--p',(seek.value/d*100)+'%');$('#tCur').textContent=fmt(+seek.value)});
-seek.addEventListener('change',()=>{if(cur&&isFinite(+seek.value))au.currentTime=+seek.value;dragging=false;drawWave()});
+seek.addEventListener('change',()=>{if(cur&&isFinite(+seek.value))seekTo(+seek.value);dragging=false;drawWave()});
 seek.addEventListener('pointerup',()=>{setTimeout(()=>{dragging=false},50)});
 
 /* ---------- library ---------- */
-const VER='1.1.0';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.2.0';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -825,7 +875,7 @@ function render(){
     const pl=d.playlist;
     h+=ord?'<div class="foot" style="font-family:var(--body);font-size:14px">Drag the handles to change the order.</div><div id="ordList">'+d.list.map(rowHTML).join('')+'</div>':
       '<div class="dhead">'+(pl?'<button class="covb" data-act="cover" data-id="'+pl.id+'" aria-label="Change cover">'+coverHTML(pl)+'<span class="pen"><svg class="ic"><use href="#i-pen"/></svg></span></button>':'<img src="'+esc(d.art)+'" alt="">')+'<div style="min-width:0"><h2>'+esc(d.title)+'</h2><p>'+esc(d.sub)+'</p></div></div>'+
-      '<div class="bar"><button class="btn pri" data-act="playall"><svg class="ic"><use href="#i-play"/></svg>Play</button><button class="btn" data-act="shuffleall" aria-label="Shuffle"><svg class="ic"><use href="#i-shuffle"/></svg>'+(pl?'':'Shuffle')+'</button><span class="sp"></span>'+
+      '<div class="bar"><button class="btn pri" data-act="playall"><svg class="ic"><use href="#i-play"/></svg>Play</button><button class="btn" data-act="shuffleall" aria-label="Shuffle"><svg class="ic"><use href="#i-shuffle"/></svg>'+(pl?'':'Shuffle')+'</button><button class="btn rep" data-act="repeat"></button><span class="sp"></span>'+
       (d.list.length&&!sel?'<button class="btn" data-act="selstart">Select</button>':'')+(pl&&!sel?(d.list.length>1?'<button class="btn" data-act="ordstart" aria-label="Change order"><svg class="ic"><use href="#i-grip"/></svg></button>':'')+'<button class="btn" data-act="listmenu" data-id="'+pl.id+'" aria-label="Playlist options"><svg class="ic"><use href="#i-more"/></svg></button>':'')+'</div>'+
       (d.list.length?d.list.map(rowHTML).join(''):pl?'<div class="empty"><h2>No songs yet</h2><p>Pick from all the songs in your Crate.</p><button class="addbtn" data-act="pickopen" data-id="'+pl.id+'"><svg class="ic"><use href="#i-plus"/></svg>Add songs</button></div>':'<div class="empty"><h2>No favourites yet</h2><p>Tap the heart on Now Playing to add a song here.</p></div>');
   }else if(!tracks.size&&ui.tab!=='lists'){
@@ -835,7 +885,7 @@ function render(){
     h+='<div class="tools"><input type="search" id="q" placeholder="Search songs" value="'+esc(ui.q)+'" aria-label="Search songs"><select id="sort" aria-label="Sort songs">'+
       [['added','Recently added'],['title','Title'],['artist','Artist'],['album','Album'],['dur','Longest'],['loud','Loudest'],['bpm','Tempo']].map(o=>'<option value="'+o[0]+'"'+(ui.sort===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div>'+
       '<div class="chips" role="group" aria-label="Filter">'+[['all','All'],['fav','Favourites'],['Idea','Idea'],['Demo','Demo'],['Mix','Mix'],['Master','Master']].map(o=>'<button data-act="filter" data-id="'+o[0]+'" class="'+(ui.filter===o[0]?'on':'')+'">'+o[1]+'</button>').join('')+'</div>'+
-      (pickTo?'':'<div class="bar"><button class="btn pri" data-act="playall"><svg class="ic"><use href="#i-play"/></svg>Play</button><button class="btn" data-act="shuffleall"><svg class="ic"><use href="#i-shuffle"/></svg>Shuffle</button><span class="meta" style="text-align:right">'+a.length+(a.length===1?' song':' songs')+'</span>'+(a.length&&!sel?'<button class="btn" data-act="selstart">Select</button>':'')+'</div>')+
+      (pickTo?'':'<div class="bar"><button class="btn pri" data-act="playall"><svg class="ic"><use href="#i-play"/></svg>Play</button><button class="btn" data-act="shuffleall" aria-label="Shuffle"><svg class="ic"><use href="#i-shuffle"/></svg></button><button class="btn rep" data-act="repeat"></button><span class="meta" style="text-align:right">'+a.length+(a.length===1?' song':' songs')+'</span>'+(a.length&&!sel?'<button class="btn" data-act="selstart">Select</button>':'')+'</div>')+
       (a.length?a.map(rowHTML).join(''):'<div class="foot">Nothing matches that search or filter.</div>')+
       '<div class="foot" id="store"></div>';
   }else if(ui.tab==='artists'){
@@ -888,7 +938,7 @@ async function deleteTracks(ids){
   ids.forEach(id=>tracks.delete(id));lists.forEach(l=>{l.ids=l.ids.filter(x=>!gone.has(x))});
   queue=queue.filter(x=>!gone.has(x));origQueue=origQueue.filter(x=>!gone.has(x));
   if(compare&&compare.ids.some(x=>gone.has(x)))compare=null;
-  if(wasCur){loadTok++;els.forEach(el=>{try{el.pause()}catch(e){}});au.removeAttribute('src');clearPre();cur=null;qi=-1;closeNP();updateNP()}else if(cur){qi=queue.indexOf(cur.id);preloadNext()}
+  if(wasCur){loadTok++;held=null;want=false;intr=0;els.forEach(el=>{try{el.pause()}catch(e){}});au.removeAttribute('src');clearPre();cur=null;qi=-1;closeNP();updateNP();savePlace()}else if(cur){qi=queue.indexOf(cur.id);preloadNext()}
   render();
   try{for(const id of ids){envMem.delete(id);await dbDelTrack(id)}await dbSaveLists();toast(ids.length>1?ids.length+' songs deleted':'Deleted')}
   catch(e){toast("Some songs couldn't be removed from this phone's storage.",false,6000)}}
@@ -1008,7 +1058,7 @@ function visFrame(now){
   requestAnimationFrame(visFrame);
   const dt=Math.min(.1,(now-visT)/1000);visT=now;
   const env=envMem.get(cur.id);if(env===undefined)loadEnv(cur);
-  const playing=!au.paused&&env,pos=au.currentTime*FPS+1,f=Math.floor(pos),fr=pos-f,F=env?env.length/CH:0;
+  const playing=!au.paused&&env,pos=posNow()*FPS+1,f=Math.floor(pos),fr=pos-f,F=env?env.length/CH:0;
   for(let k=0;k<CH;k++){
     let v=0;if(playing&&f<F){const p=env[f*CH+k],q=env[Math.min(F-1,f+1)*CH+k];v=(p+(q-p)*fr)/255}
     lv[k]=v>lv[k]?lv[k]+(v-lv[k])*Math.min(1,dt*45):Math.max(v,lv[k]-dt*3.2)}
@@ -1090,7 +1140,7 @@ document.addEventListener('click',e=>{
     case 'tab':ui.tab=id;ui.detail=null;$('#view').scrollTop=0;render();break;
     case 'detail':ui.detail={kind:el.dataset.kind,key:el.dataset.key};$('#view').scrollTop=0;render();break;
     case 'back':ui.detail=null;render();break;
-    case 'play':startQueue(viewIds,id);break;
+    case 'play':if(cur&&cur.id===id){requeue();openNP()}else startQueue(viewIds,id);break;
     case 'playall':startQueue(viewIds,null,false);break;
     case 'shuffleall':startQueue(viewIds,null,true);break;
     case 'more':e.stopPropagation();trackMenu(id);break;
@@ -1111,7 +1161,7 @@ document.addEventListener('click',e=>{
     case 'shuffle':toggleShuffle();break;
     case 'repeat':toggleRepeat();break;
     case 'closemodal':closeModal();break;
-    case 'pnext':{closeModal();if(!cur){startQueue([id],id);break}queue.splice(qi+1,0,id);origQueue.push(id);toast('Playing next');break}
+    case 'pnext':{closeModal();if(!cur){startQueue([id],id);break}queue.splice(qi+1,0,id);origQueue.push(id);preloadNext();updateTools();toast('Playing next');break}
     case 'addlist':if(!lists.length){askName('New playlist','',n=>createList(n,id),'Create and add')}else listPicker(id);break;
     case 'addto':{const l=lists.find(x=>x.id===el.dataset.list);if(l){if(!l.ids.includes(id))l.ids.push(id);dbSaveLists();closeModal();render();toast('Added to '+l.name)}break}
     case 'newlist-add':askName('New playlist','',n=>createList(n,id),'Create and add');break;
@@ -1135,7 +1185,7 @@ document.addEventListener('click',e=>{
     case 'qclear':qEdit(()=>{queue.length=qi+1});break;
     case 'markers':markersSheet();break;
     case 'mkadd':mkAdd();break;
-    case 'mkgo':{const m=(cur.markers||[]).find(x=>x.id===id);if(m){au.currentTime=m.t;closeModal()}break}
+    case 'mkgo':{const m=(cur.markers||[]).find(x=>x.id===id);if(m){seekTo(m.t);updateProgress();closeModal()}break}
     case 'mkdel':{cur.markers=(cur.markers||[]).filter(x=>x.id!==id);saveCur();drawWave();updateTools();markersSheet();break}
     case 'mkren':{const m=(cur.markers||[]).find(x=>x.id===id);if(m)askName('Rename marker',m.name,n=>{m.name=n;saveCur();markersSheet()});break}
     case 'compare':compareSheet();break;
@@ -1236,8 +1286,8 @@ function drawWave(){
   if(c.width!==W||c.height!==H){c.width=W;c.height=H}
   const g=c.getContext('2d');g.clearRect(0,0,W,H);
   const cs=getComputedStyle($('#np')),acc=cs.getPropertyValue('--accent').trim()||'#d3281e',mute=cs.getPropertyValue('--mute').trim()||'#888';
-  const pk=cur.peaks||fakePeaks(cur),N=pk.length,d=(isFinite(au.duration)&&au.duration>0?au.duration:cur.dur)||1;
-  const pos=dragging?(+$('#seek').value):au.currentTime,frac=Math.min(1,pos/d),bw=W/N,gap=Math.max(1,bw*.3),mid=H/2;
+  const pk=cur.peaks||fakePeaks(cur),N=pk.length,d=(!held&&isFinite(au.duration)&&au.duration>0?au.duration:cur.dur)||1;
+  const pos=dragging?(+$('#seek').value):posNow(),frac=Math.min(1,pos/d),bw=W/N,gap=Math.max(1,bw*.3),mid=H/2;
   if(loopA!==null){const x1=loopA/d*W,x2=(loopB!==null?loopB:pos)/d*W;g.globalAlpha=.16;g.fillStyle=acc;g.fillRect(Math.min(x1,x2),0,Math.abs(x2-x1),H)}
   for(let i=0;i<N;i++){const h=Math.max(3*dpr,pk[i]/100*H*.92),played=(i+.5)/N<=frac;
     g.globalAlpha=(cur.peaks?1:.5)*(played?1:.65);g.fillStyle=played?acc:mute;g.fillRect(i*bw,mid-h/2,bw-gap,h)}
@@ -1246,12 +1296,12 @@ function drawWave(){
   if(loopA!==null)g.fillRect(loopA/d*W-dpr,0,2*dpr,H);
   if(loopB!==null)g.fillRect(loopB/d*W-dpr,0,2*dpr,H)}
 function cycleLoop(){
-  if(!cur)return;const p=au.currentTime;
+  if(!cur)return;const p=posNow();
   if(loopA===null)loopA=p;
   else if(loopB===null){if(p-loopA<0.5){toast('Move on a bit from A, then tap again to set B.');return}loopB=p}
   else{loopA=loopB=null}
   clearInterval(loopTimer);
-  if(loopA!==null&&loopB!==null)loopTimer=setInterval(()=>{if(!au.paused&&au.currentTime>=loopB)au.currentTime=loopA},40);
+  if(loopA!==null&&loopB!==null)loopTimer=setInterval(()=>{if(!au.paused&&au.currentTime>=loopB)seekTo(loopA)},40);
   updateTools();drawWave()}
 function cycleSpeed(){speed=SPEEDS[(SPEEDS.indexOf(speed)+1)%SPEEDS.length];applySpeed();updateTools()}
 let sleepIdx=0;
@@ -1260,7 +1310,7 @@ function cycleSleep(){
   clearTimeout(sleepTimer);
   if(m){sleepEnd=Date.now()+m*60000;sleepTimer=setTimeout(tickSleep,m*60000+200);toast('Sleep timer: '+m+' minutes')}else{sleepEnd=0;toast('Sleep timer off')}
   updateTools()}
-function tickSleep(){if(sleepEnd&&Date.now()>=sleepEnd){sleepEnd=0;sleepIdx=0;au.pause();updateTools();toast('Sleep timer: paused')}else updateTools()}
+function tickSleep(){if(sleepEnd&&Date.now()>=sleepEnd){sleepEnd=0;sleepIdx=0;halt();updateTools();toast('Sleep timer: paused')}else updateTools()}
 function updateTools(){
   const sp=$('#chSpeed');if(!sp)return;
   sp.textContent=speed+'×';sp.classList.toggle('on',speed!==1);
@@ -1346,16 +1396,17 @@ function qMove(i,d){const j=i+d;if(j<=qi||j>=queue.length)return;qEdit(()=>{[que
 function markersSheet(){
   if(!cur)return;const ms=(cur.markers||[]).slice().sort((a,b)=>a.t-b.t);
   openModal('<h3>Markers</h3><div class="sub">'+esc(cur.title)+'</div>'+
-    '<button class="btn pri" data-act="mkadd">Add marker at '+fmt(au.currentTime||0)+'</button>'+
+    '<button class="btn pri" data-act="mkadd">Add marker at '+fmt(posNow())+'</button>'+
     (ms.length?ms.map(m=>'<div class="qrow"><button class="qm" data-act="mkgo" data-id="'+m.id+'"><b>'+esc(m.name)+'</b><span>'+fmt(m.t)+'</span></button><button class="ibtn" data-act="mkren" data-id="'+m.id+'" aria-label="Rename marker">✎</button><button class="ibtn" data-act="mkdel" data-id="'+m.id+'" aria-label="Delete marker">✕</button></div>').join(''):'<div class="note">No markers yet. Drop one on the verse, the drop, a bad snare, anything you want to find again.</div>')+
     '<div class="acts"><button class="btn" data-act="closemodal">Close</button></div>')}
 function saveCur(){if(cur){tracks.set(cur.id,cur);dbPutTrack(cur,null).catch(()=>toast("Couldn't save that change."))}}
-function mkAdd(){const n=(cur.markers=cur.markers||[]);n.push({id:uid(),t:Math.round((au.currentTime||0)*10)/10,name:'Marker '+(n.length+1)});saveCur();drawWave();updateTools();markersSheet()}
+function mkAdd(){const n=(cur.markers=cur.markers||[]);n.push({id:uid(),t:Math.round(posNow()*10)/10,name:'Marker '+(n.length+1)});saveCur();drawWave();updateTools();markersSheet()}
 
 /* ---------- compare ---------- */
 function compareSheet(){
   if(!cur)return;
   if(compare){swapCompare();return}
+  if(held){toast('Press play first, then compare.');return}
   const others=[...tracks.values()].filter(t=>t.id!==cur.id&&!t.missing).sort(sorters.title);
   if(!others.length){toast('Add a second track to compare against.');return}
   openModal('<h3>Compare</h3><div class="sub">Pick the version to hear against “'+esc(cur.title)+'”. Both play from the same spot; tap to swap.</div>'+
@@ -1365,7 +1416,7 @@ async function startCompare(bid){
   let b=null;try{b=await getPlayable(bid)}catch(e){}const t=tracks.get(bid);if(!b||!t){toast("Couldn't load that track.");return}
   clearPre();preTok++;const other=els[1-els.indexOf(au)],url=URL.createObjectURL(b);
   other.src=url;try{other.load()}catch(e){}applySpeed();
-  compare={ids:[cur.id,bid],idx:0,urls:[urlNow,url],other:url};updateTools();toast('Comparing. Tap “Now: A · swap” to switch.')}
+  compare={ids:[cur.id,bid],idx:0,urls:[urlNow,url],other:url};syncLoop();updateTools();toast('Comparing. Tap “Now: A · swap” to switch.')}
 function swapCompare(){
   if(!compare)return;const other=els[1-els.indexOf(au)],pos=au.currentTime,playing=!au.paused;
   const go=()=>{try{other.currentTime=pos}catch(e){}applySpeed();if(playing)other.play().catch(()=>{});au.pause();
@@ -1461,7 +1512,7 @@ function updAsk(){if(!newVer||updLater===newVer.v||!$('#modal').hidden||sel||ord
   openModal('<h3>Update ready</h3><div class="note">Crate '+esc(newVer.v)+' is ready. Restart Crate to get it. Your songs, playlists and notes stay as they are.</div>'+(g&&Array.isArray(g.new)?'<ul class="news">'+g.new.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'')+'<div class="acts"><button class="btn" data-act="updlater">Later</button><button class="btn pri" data-act="updnow">Restart Crate</button></div>')}
 async function updNow(){
   if(updBusy)return;if(/^Adding/.test($('#toast').textContent)&&$('#toast').classList.contains('show')){toast('Wait for your songs to finish adding first.');return}
-  updBusy=true;closeModal();toast('Restarting\u2026',true);
+  updBusy=true;savePos();closeModal();toast('Restarting\u2026',true);
   try{await safeSave().catch(()=>{});const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const x=await r.text();
     if(!x.includes("VER='"+newVer.v+"'")){toast('The update is still on its way. Try again in a few minutes.',false,5000);updBusy=false;return}
     if(window.caches)for(const k of await caches.keys())if(k.startsWith('crate-v'))await (await caches.open(k)).put('./',new Response(x,{headers:{'content-type':'text/html; charset=utf-8'}}));
@@ -1485,7 +1536,7 @@ const bkText=()=>{const l=bkGet('last');if(!l)return 'not backed up yet';const d
 if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- boot ---------- */
 (async function(){
-  await loadAll();
+  await loadAll();restorePlace();
   visLabel();render();updateModes();updatePlayState();
   upgradeSaved();
   setTimeout(()=>{[...tracks.values()].filter(t=>!t.missing&&t.av!==AV).slice(0,40).forEach(t=>analyseQueue(t))},1500);
