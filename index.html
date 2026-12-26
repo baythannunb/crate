@@ -87,6 +87,7 @@ svg.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;strok
   <symbol id="i-songs" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol>
   <symbol id="i-artists" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
   <symbol id="i-albums" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8" fill="currentColor"/></symbol>
+  <symbol id="i-duo" viewBox="0 0 24 24"><rect x="3" y="4" width="7.500" height="16"/><rect x="13.500" y="4" width="7.500" height="16"/><path d="M6 17h1.500M16.500 17h1.500"/></symbol>
   <symbol id="i-deck" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></symbol>
   <symbol id="i-waves" viewBox="0 0 24 24"><path d="M3 10v4M7.5 6v12M12 3v18M16.5 7v10M21 10v4"/></symbol>
   <symbol id="i-lists" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h9"/><path d="M17 15v6M14 18h6"/></symbol>
@@ -287,7 +288,8 @@ svg.mark .bgr{fill:var(--mb)}svg.mark .wv{fill:var(--mi);opacity:.34}svg.mark .c
 .mini-bar i{display:block;height:100%;width:0;background:var(--accent)}
 .selecting #ban,.ordering #ban{display:none}
 /* bottom: tabs, then settings, name and add */
-#dock{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+#dock{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:8px 12px max(8px,env(safe-area-inset-bottom) - 12px);border-top:1px solid var(--line)}
+#dock .dk2 i{font-style:normal}#dock .dk2{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}#dock .dk2 .themebtn{justify-content:center;width:100%}
 #dock .addbtn{justify-self:end;height:42px;white-space:nowrap}#dock .themebtn{justify-self:start}
 #dock b{font-family:var(--display);font-weight:700;font-size:25px;letter-spacing:.14em;margin-right:-.14em;text-transform:uppercase}
 .selecting #dock,.ordering #dock,.ordering #tabs{display:none}
@@ -363,14 +365,14 @@ svg.ic.sk{width:34px;height:34px}
 #upd{display:flex;align-items:center;gap:8px;padding:10px 8px 10px 16px;background:var(--panel2);border-bottom:2px solid var(--accent)}
 #upd[hidden],.selecting #upd{display:none}
 #upd div{flex:1;min-width:0;font-size:13px;color:var(--mute)}#upd b{display:block;color:var(--text);font-size:15px;font-weight:600}
-.themebtn{position:relative}.hasupd .themebtn::after{content:"";position:absolute;right:-4px;top:-4px;width:12px;height:12px;background:var(--accent);border:2px solid var(--bg)}
+.themebtn{position:relative}.hasupd #setBtn::after{content:"";position:absolute;right:-4px;top:-4px;width:12px;height:12px;background:var(--accent);border:2px solid var(--bg)}
 .bbar{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:14px;margin:0 -16px 6px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
 .sheet:has(.bbar){padding-top:0}.bbar h3{white-space:nowrap}
 .backbtn{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:0 16px 0 10px;border:2px solid var(--accent);color:var(--accent);background:none;font-weight:600;font-size:16px}.backbtn[hidden]{display:none}.backbtn .ic{width:22px;height:22px}
 .sheet .bbar h3{margin:0}.bbar small{text-align:right;font-family:var(--mono,monospace);font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--mute)}
 .sheet ul.news{margin:4px 0 14px;padding-left:18px;font-size:14px;line-height:1.5}
 #intro{position:fixed;inset:0;z-index:100;background:#0a0a0b;transition:opacity .35s ease-in,transform .35s ease-in}#intro[hidden]{display:none}#intro svg{display:block;width:100%;height:100%;overflow:visible}#intro.go{opacity:0;transform:scale(1.2);pointer-events:none}
-#toast{position:fixed;left:16px;right:16px;bottom:calc(134px + env(safe-area-inset-bottom));z-index:60;background:var(--text);color:var(--bg);padding:11px 14px;font-size:14px;text-align:center;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s;max-width:480px;margin:0 auto}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(174px + env(safe-area-inset-bottom));z-index:60;background:var(--text);color:var(--bg);padding:11px 14px;font-size:14px;text-align:center;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s;max-width:480px;margin:0 auto}
 #toast.show{opacity:1;transform:none}
 #selbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-top:1px solid var(--line);background:var(--panel);padding-bottom:env(safe-area-inset-bottom)}
 #selbar[hidden]{display:none}
@@ -553,6 +555,12 @@ svg.ic.sk{width:34px;height:34px}
 .djx i{position:absolute;z-index:1;top:2px;width:30px;height:48px;margin-left:-15px;background:var(--text)}.djx i::after{content:"";position:absolute;left:14px;top:8px;width:2px;height:32px;background:var(--bg)}.djx:focus-visible{outline:2px solid var(--text)}
 #djt{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:min(300px,calc(100% - 28px));background:var(--panel);border:1px solid var(--c);padding:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}#djt[hidden]{display:none}
 #djt .djb{grid-column:1/-1}#djt button{height:46px;border:1px solid #3a3a3e;font-weight:600;font-size:14px}#djt .w{grid-column:span 2}
+/* lining up the grid: one song's waveform on its own, with the buttons for its lines */
+.djg{background:rgba(21,21,22,.85)}.djw>.djg[data-d="0"]{left:auto!important;right:8px;top:8px}.djw>.djg[data-d="1"]{right:auto!important;left:8px;bottom:8px}.djg[hidden]{display:none}
+#dj[data-view=waves] .djw>.djg:not([hidden]){display:block;left:auto!important;right:8px!important}
+.djgp,.djgh{display:none}.gridding .djgp{display:grid;grid-area:p;grid-template-columns:repeat(4,1fr);gap:6px;align-content:center}.djgp button{min-height:46px;border:1px solid #3a3a3e;background:var(--panel);font-weight:600;font-size:14px}.djgp button:nth-child(n+9){grid-column:span 2}.djgp button:last-child{background:var(--c);border-color:var(--c);color:var(--bg)}.djgp button:active{filter:brightness(1.3)}
+.gridding .djgh{grid-area:g;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px}.djgh b{font:700 22px/1.1 var(--display);color:var(--c)}.djgh span{font-size:12px;color:var(--text)}
+#dj.gridding .djs{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"g" "w" "p"}#dj.gridding :is(.djd,.djr,.djw>.djsy){display:none!important}
 #dj:not([hidden])~#toast{bottom:auto;top:calc(var(--clr) + 62px)}
 .djl{display:flex;flex-direction:column;border:1px solid var(--line)}.djl button{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:7px 10px;min-height:58px}.djl button+button{border-top:1px solid var(--line)}.djl img{width:44px;height:44px;object-fit:cover}.djl b,.djl span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.djl b{font-weight:600}.djl span{color:var(--mute);font-size:13px}.djl small{font-family:var(--mono);font-size:12px;color:var(--mute);text-align:right}
 .sheet:has(.djl) .chips{padding:0 0 4px;flex:none}
@@ -561,6 +569,7 @@ svg.ic.sk{width:34px;height:34px}
   .djh{--in:calc((102px - min(34vw,420px))/2)}.djh[data-d="0"]{margin-right:var(--in)}.djh[data-d="1"]{margin-left:var(--in)} /* the crossfader sets the middle column's width; the names can use some of it */
   .djm button{width:44px}.djh[data-d="1"]{grid-template-columns:minmax(0,1fr) 52px}.djh[data-d="1"] .pic{order:1}.djh[data-d="1"] .l{flex-direction:row-reverse}.djh[data-d="1"] .l b{text-align:right}
   .djs{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);grid-template-areas:"d0 w d1"}.djd{width:auto;height:100%;max-width:33vw;max-height:33vw}
+  #dj.gridding .djs{grid-template-columns:minmax(0,1fr) min(264px,36vw);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"w g" "w p"}.gridding .djgp{align-content:start}.djgp button{min-height:0;height:clamp(34px,11vh,46px)}
   .djc{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr)}.djc .pl{grid-column:auto}.djc[data-d="1"]{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr)}.djc[data-d="1"] .pl{order:3}.djc[data-d="1"] .cu{order:2}.djx{width:min(34vw,420px)}
 }
 @media (orientation:portrait) and (max-height:700px){.djd{max-width:130px}.djb b{font-size:26px}}
@@ -581,7 +590,7 @@ svg.ic.sk{width:34px;height:34px}
   #app>*{grid-column:2}#ban{grid-row:1}#top{grid-row:2}#upd{grid-row:3}#ltbar{grid-row:4}#view{grid-row:5}#selbar{grid-row:6}
   #app>:is(#tabs,#dock){grid-column:1;grid-row:1/-1;width:96px}
   #tabs{grid-template-columns:1fr;align-content:start;gap:6px;border-top:0;border-right:1px solid var(--line);padding-top:calc(10px + var(--st))}
-  #dock{align-self:end;grid-template-columns:1fr;border-top:0;border-right:1px solid var(--line);padding:8px 8px calc(12px + env(safe-area-inset-bottom))}#dock b{display:none}
+  #dock{align-self:end;grid-template-columns:1fr;border-top:0;border-right:1px solid var(--line);padding:8px 8px calc(12px + env(safe-area-inset-bottom))}#dock :is(b,.dk2 i){display:none}#dock .dk2 span{text-transform:capitalize}#dock .dk2{grid-template-columns:1fr;gap:inherit;order:-1}
   #dock :is(.addbtn,.themebtn){width:100%;height:56px;padding:0;flex-direction:column;justify-content:center;justify-self:stretch;gap:3px;font-size:12px}
   #view{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
   .np{display:grid;grid-template-columns:minmax(0,9fr) minmax(0,11fr);grid-template-rows:auto minmax(0,1fr) repeat(5,auto) minmax(0,1fr);column-gap:28px;padding-inline:calc(28px + var(--sl)) calc(28px + var(--sr))}
@@ -595,8 +604,8 @@ svg.ic.sk{width:34px;height:34px}
 }
 @media (orientation:landscape) and (min-width:560px) and (max-height:540px){
   #app>:is(#tabs,#dock){width:84px}
-  #tabs{gap:0;padding-top:4px}#tabs button{gap:1px;padding:5px 0 4px}
-  #dock{gap:5px;padding:0 6px calc(6px + env(safe-area-inset-bottom))}#dock :is(.addbtn,.themebtn){height:44px;gap:0;font-size:11px}#dock svg{width:19px;height:19px}
+  #tabs{gap:0;padding-top:4px}#tabs button{gap:0;padding:3px 0 2px}
+  #dock{gap:4px;padding:0 6px calc(6px + env(safe-area-inset-bottom))}#dock :is(.addbtn,.themebtn){height:clamp(32px,10.2vh,42px);flex-direction:row;gap:4px;font-size:11px}#dock svg{width:15px;height:15px;flex:none}
   #ban{padding-block:calc(6px + var(--st)) 6px;min-height:0}#banLogo svg.mark{width:40px;height:40px}
   .selecting #top,.ordering #top{padding-block:calc(6px + var(--st)) 6px}
   .tools{position:static;padding-block:8px;border-bottom:0}.tools :is(input[type=search],select){padding-block:7px}
@@ -623,6 +632,7 @@ svg.ic.sk{width:34px;height:34px}
   .cardnav{padding:6px calc(16px + var(--sr)) calc(8px + env(safe-area-inset-bottom)) calc(16px + var(--sl))}.cardnav button{min-height:44px}.cardnav:not(:has(+.cardoff)){grid-column:1/-1}
   .cardnav:has(+.cardoff){grid-column:2;grid-row:2;padding-bottom:calc(8px + env(safe-area-inset-bottom))}.cardoff{grid-column:1;grid-row:2;width:auto;padding:0 12px env(safe-area-inset-bottom) calc(16px + var(--sl))}
 }
+@media (orientation:landscape) and (max-height:305px){#dock .dk2{display:none}}
 @media (orientation:landscape) and (max-height:270px){#dock{display:none}}
 </style>
 
@@ -1120,10 +1130,11 @@ const MARK=(function(){const hs=[10,18,30,44,26,54,72,48,62,38,24,34,16,22,10],w
 /* a person, as shown everywhere: the logo on the left, then their username. Gives HTML, already escaped. */
 const user=(name,cls)=>'<i class="'+(cls||'user')+'">'+MARK.replace('role="img" aria-label="Crate"','aria-hidden="true"')+esc(name)+'</i>';
 const themeBtn='<button class="themebtn" data-act="settings" id="setBtn" ><svg class="ic"><use href="#i-gear"/></svg>Settings</button>';
+const DOCK2='<div class="dk2"><button class="themebtn" data-act="together"><svg class="ic"><use href="#i-duo"/></svg><span><i>Play </i>together</span></button><button class="themebtn" data-act="dj"><svg class="ic"><use href="#i-deck"/></svg>DJ mode</button></div>';
 function setHeader(){
   const t=$('#top'),pl=ui.detail&&(detailInfo()||{}).playlist;$('#app').classList.toggle('ordering',!!(ord&&ui.detail));
   if(!$('#banLogo').firstChild)$('#banLogo').innerHTML=MARK;
-  $('#dock').innerHTML=themeBtn+'<b>Crate</b>'+(pl?'<button class="addbtn" data-act="pickopen" data-id="'+pl.id+'" aria-label="Add songs to this playlist"><svg class="ic"><use href="#i-plus"/></svg>Add songs</button>':'<label class="addbtn" for="pick" tabindex="0"><svg class="ic"><use href="#i-plus"/></svg>Add files</label>');
+  $('#dock').innerHTML=themeBtn+'<b>Crate</b>'+(pl?'<button class="addbtn" data-act="pickopen" data-id="'+pl.id+'" aria-label="Add songs to this playlist"><svg class="ic"><use href="#i-plus"/></svg>Add songs</button>':'<label class="addbtn" for="pick" tabindex="0"><svg class="ic"><use href="#i-plus"/></svg>Add files</label>')+DOCK2;
   if(pickTo){const l=pickList();
     t.innerHTML='<button class="btn" data-act="pickcancel">Cancel</button><h1 style="text-align:center">'+esc(l?l.name:'')+'</h1><label class="btn" for="pick" tabindex="0" style="display:inline-flex;align-items:center">Add files</label>';return}
   if(sel){
@@ -1925,7 +1936,7 @@ const ltCodeOf=t=>{const m=/(?:^|[^A-Za-z0-9])([A-HJKMNP-Z2-9]{3})[ -]?([A-HJKMN
 const ltSpaced=c=>c.slice(0,3)+' '+c.slice(3);
 async function ltCopy(){const l=lt;if(!l||!l.code)return;try{await navigator.clipboard.writeText(ltSpaced(l.code));toast('Code copied')}
   catch(e){const d=$('#modal div.code');if(d)getSelection().selectAllChildren(d);toast('Couldn\u2019t copy it. Press and hold the code instead.',false,5000)}}
-function ltText(){const l=lt;if(l&&l.code)navigator.share({text:'Play together with me on Crate. Tap Settings, Play together, then Type their code: '+ltSpaced(l.code)}).catch(e=>{if(e&&e.name!=='AbortError')ltCopy()})}
+function ltText(){const l=lt;if(l&&l.code)navigator.share({text:'Play together with me on Crate. Tap Play together, then Type their code: '+ltSpaced(l.code)}).catch(e=>{if(e&&e.name!=='AbortError')ltCopy()})}
 function ltFill(t){const c=ltCodeOf(t),i=$('#ltIn');if(!i)return false;if(c){i.value=ltSpaced(c);$('#ltSay').textContent='Now tap Join.'}else $('#ltSay').textContent='There\u2019s no code in what you copied.';return !!c}
 async function ltPaste(){let t;try{t=await navigator.clipboard.readText()}catch(e){const i=$('#ltIn');if(i){$('#ltSay').textContent='Press and hold the box, then tap Paste.';i.focus()}return}ltFill(t)}
 document.addEventListener('paste',e=>{if(e.target.id==='ltIn'&&e.clipboardData&&ltCodeOf(e.clipboardData.getData('text'))){e.preventDefault();ltFill(e.clipboardData.getData('text'))}});
@@ -2343,7 +2354,9 @@ document.addEventListener('click',e=>{
     case 'fsclose':fsClose();break;
     case 'dj':djOpen(id);break;
     case 'djclose':djClose();break;
-    case 'djview':dj.view=el.dataset.v;try{localStorage.setItem('crate-dj',dj.view)}catch(x){}djUI(true);break;
+    case 'djgrid':djGrid(+el.dataset.d);break;
+    case 'djgridby':if(el.dataset.v==='done')djGrid(-1);else djGridBy(el.dataset.v);break;
+    case 'djview':dj.grid=null;dj.view=el.dataset.v;try{localStorage.setItem('crate-dj',dj.view)}catch(x){}djUI(true);break;
     case 'djpick':djPick(+el.dataset.d);break;
     case 'djlist':djPick(+el.dataset.d,id);break;
     case 'djset':closeModal();djLoad(+el.dataset.d,id);break;
@@ -2900,11 +2913,11 @@ const STEP={
   editform:{t:'#eOk',hole:'#modal .sheet',say:'Tap Save when done. Change the names first.',end:'#eOk'},
   del:{t:'#modal [data-act=del]',say:'Tap Delete twice. This really deletes the song, so press Stop if you’re only looking.',end:()=>tracks.size},
   /* two phones */
-  together:{t:'#modal [data-act=together]',say:'Tap Play together.'},
+  together:{t:'#dock [data-act=together]',say:'Tap Play together.'},
   ltstart:{t:'#modal [data-act=lthost],#modal [data-act=ltcode]',all:1,say:'Tap a way to connect. To scan, both phones must be on the same Wi-Fi or hotspot. If they’re not, use a short code.',end:1},
   ltjoin:{t:'#modal [data-act=ltscan],#modal [data-act=lttype]',all:1,say:'Tap Scan or Type to match the other phone. To scan, both phones must be on the same Wi-Fi or hotspot.',end:1},
   /* DJ mode */
-  dj:{t:'#modal [data-act=dj]',say:'Tap DJ mode.'},
+  dj:{t:'#dock [data-act=dj]',say:'Tap DJ mode.'},
   djpick:{t:()=>$$('#dj .djh .pic').filter((x,i)=>!dj.d[i].t),all:1,say:'Tap a plus to pick a song. You need one on each side.'},
   djset:{t:'#modal [data-act=djset]',all:1,say:'Tap a song.'},
   djplay:{t:'#dj .djc[data-d="0"] .pl',when:()=>dj.d[0].n&&dj.d[1].n&&!dj.d[0].play,say:'Tap play. This starts the song on the left.'},
@@ -2999,15 +3012,16 @@ const GUIDE=[
     ['Blend songs together','crossfade gapless fade gap between transition','settings xfade','If songs stop changing when your phone is locked, switch this back to Off.']]],
   ['Playing together on two phones',[
     ['Choose your username','name profile nickname account who change my','settings username usersave','It shows with a small Crate logo beside it when you play together and in playlists you share. Change it whenever you like.'],
-    ['Play the same music on two phones','together sync listen friend partner connect party at once both same time','settings together ltstart','To scan, put both phones on the same Wi-Fi or hotspot first. If you can’t, use a short code, which works on mobile data: tap Copy code or Share code to send it to them. The other phone joins from Settings, then Play together. Once you’re connected, pick a playlist. If you scanned, missing songs go across by themselves. Both phones show what’s playing, and you can play, pause and pick songs on either. If you leave the Wi-Fi, it carries on over mobile data.'],
-    ['Join someone who’s playing','together sync connect code scan camera friend','settings together ltjoin','To scan, put both phones on the same Wi-Fi or hotspot first. If you can’t, use a short code, which works on mobile data. They start it on their phone: Settings, then Play together. If they send you a code, copy it, then tap Paste code.'],
+    ['Play the same music on two phones','together sync listen friend partner connect party at once both same time','together ltstart','To scan, put both phones on the same Wi-Fi or hotspot first. If you can’t, use a short code, which works on mobile data: tap Copy code or Share code to send it to them. The other phone taps Play together too. Once you’re connected, pick a playlist. If you scanned, missing songs go across by themselves. Both phones show what’s playing, and you can play, pause and pick songs on either. If you leave the Wi-Fi, it carries on over mobile data.'],
+    ['Join someone who’s playing','together sync connect code scan camera friend','together ltjoin','To scan, put both phones on the same Wi-Fi or hotspot first. If you can’t, use a short code, which works on mobile data. They start it on their phone with the Play together button. If they send you a code, copy it, then tap Paste code.'],
     ['Line up the sound','echo delay late early bluetooth headphones speaker out of sync nudge together',['While you’re connected, tap the line near the top of the screen that starts with Playing.','If this phone sounds late, tap Earlier. If it sounds early, tap Later.','Keep tapping until the echo goes.'],'Bluetooth headphones and speakers add a delay of their own, and Crate can’t measure it. You only need to do this on one phone.'],
     ['Vote on what plays next','voting queue thumbs up down like dislike democratic choose together friend party request',['While you’re connected, tap the line near the top of the screen that starts with Playing, then Vote on what’s next.','Tap Add songs, tick the ones you want and tap Add. You can both do this.','Tap a thumb up or down on each song. Tap it again to take your vote back.','The song with the most thumbs up plays next. When the voted songs run out, your playlist carries on.'],'Adding a song counts as your thumbs up. If it’s a tie, you take turns. A song with more thumbs down than up won’t play. You can also add a song from its three dots. If a song is only on one phone, it waits until it’s been sent across.'],
     ['Get songs the other phone is missing','send transfer copy friend share together music missing same download',['Connect the two phones by scanning, on the same Wi-Fi or hotspot.','Pick a playlist. The songs one of you is missing go across by themselves, both ways if need be.','Keep Crate open on both phones until they’re all there. Songs you both have play meanwhile.'],'The songs go straight into Crate, so there’s nothing to download or unzip, and the playlist turns up in Playlists on the other phone. On mobile data, Crate shows what’s playing but can’t send songs. Put both phones on the same Wi-Fi, or turn on Personal Hotspot on one and join it with the other. If they don’t start within a minute, stop and connect again by scanning.']]],
   ['DJ mode',[
-    ['Mix two songs','dj mix deck decks crossfader crossfade blend beat match sync party','addsecond settings dj djpick djset djplay djsync djplay2 djfade','Once the first song has faded out, pick the next one for that side and carry on. You can also start from a playlist’s three dots, or DJ on Now Playing. Turn your phone sideways for more room.'],
-    ['Swap between decks and waveforms','dj view waveform vinyl record platter','settings dj djview','Turn a round deck like a record. Drag a big waveform to slide its beats against the other song’s.'],
+    ['Mix two songs','dj mix deck decks crossfader crossfade blend beat match sync party','addsecond dj djpick djset djplay djsync djplay2 djfade','Once the first song has faded out, pick the next one for that side and carry on. You can also start from a playlist’s three dots, or DJ on Now Playing. Turn your phone sideways for more room.'],
+    ['Swap between decks and waveforms','dj view waveform vinyl record platter','dj djview','Turn a round deck like a record. Drag a big waveform to slide its beats against the other song’s.'],
     ['Line up the beats by hand','dj beatmatch tempo bpm speed pitch nudge offbeat out of time',['In DJ mode, tap a song’s BPM and use plus and minus until both numbers match.','Tap the waveform button at the top, and play both songs.','Drag one waveform left or right until its beats sit under the other’s.'],'Sync does this for you when both songs have a steady beat. Live drums and songs that change speed are better by hand. A song’s pitch goes up or down a little with its speed.'],
+    ['Line the grid up with the beats','dj beat grid align bpm lines wrong off waveform adjust',['In DJ mode, tap Grid on the song’s waveform.','Drag the lines until they sit where the beats start. Or tap a beat, and a line jumps to it.','Go to a later part of the song. If the lines have drifted, change the BPM a little until they fit there too.','Tap Done.'],'Sync goes by these lines. Crate finds them by itself, so you only need this when they look wrong or a song has none. It remembers them for each song, and Reset goes back to what Crate found.'],
     ['Set a cue point','dj cue marker start drop jump come back',['In DJ mode, move to the spot you want and tap Set cue.','Tap Cue to jump back to it.','Hold Cue to move it to where the song is now.'],'Crate remembers it, and the song starts there next time you load it in DJ mode.']]],
   ['Finding songs',[
     ['Search for a song','find look type','addfirst songs find',''],
@@ -3149,7 +3163,7 @@ Object.assign(CARDS,{
   updates:{name:'Getting started',open:()=>tourCoach('update'),skip:()=>tourOff(),last:'Show me',cards:[
     {h:'Keep it up to date',list:[['Crate tells you','A message comes up when there\u2019s a new version.'],['Tap Restart Crate','Your songs, playlists and notes stay as they are.'],['Check any time','Check for updates and What\u2019s new are in Settings.']]}]},
   live:{name:'Getting started',open:()=>tourCoach('together'),skip:()=>tourOff(),last:'Show me',cards:[
-    {hero:'Play it together',list:[['Two phones, one song','You both hear it at the same time.'],['It starts in Settings','Tap Play together. It shows you how the first time.']]}]},
+    {hero:'Play it together',list:[['Two phones, one song','You both hear it at the same time.'],['Look at the bottom','Tap Play together. It shows you how the first time.']]}]},
   allset:{name:'Getting started',open:()=>{tourSet({done:1});closeModal()},cards:[
     {hero:'You\u2019re all set',list:[['Need a hand?','Settings, then How to use Crate. Tap Show me and it points at the buttons.'],['Keep backing up','Crate reminds you every two weeks. Save it in Backups again.']],end:'Enjoy your music'}]}});
 const TOUR={
@@ -3158,7 +3172,7 @@ const TOUR={
   backup:{tour:'Backed up!',note:'If you lose anything, Settings has Restore from backup. Next, make Crate look how you like.',steps:[STEP.settings,{k:'backup',t:'#modal [data-act=backup]',say:IOS?'Tap Back up library. Then Save to Files, Crate Music, Backups, and Save.':'Tap Back up library. Then put the file in Crate Music, Backups.',end:()=>bkGet('last')}]},
   prefs:{tour:'Nice choice!',note:'Play a song and open Now Playing to see it. Next, updates.',steps:[STEP.settings,{k:'setvis',t:segOf('setvis'),say:'Tap a visualiser. Theme, colours and crossfade are on this screen too.',end:1}]},
   update:{tour:'That\u2019s how!',note:'If there\u2019s a new version, tap Restart when you\u2019re done here. Last one, Play together.',steps:[STEP.settings,{k:'updcheck',t:'#modal [data-act=updcheck],#modal [data-act=updnow]',say:'Tap Check for updates. Crate looks by itself too, each time you open it.',end:'[data-act=updcheck]'}]},
-  together:{tour:'That\u2019s where it starts!',note:'Open it when you\u2019re with a friend.',steps:[STEP.settings,{k:'together',t:'#modal [data-act=together]',say:'Play together is here. Tap Got it for now. When you open it, it shows you what to do.',look:1}]}};
+  together:{tour:'That\u2019s where it starts!',note:'Open it when you\u2019re with a friend.',steps:[{k:'together',t:'#dock [data-act=together]',say:'Play together is here. Tap Got it for now. When you open it, it shows you what to do.',look:1}]}};
 /* v: which list of parts s counts in. The first one had fewer, so a place kept from it is moved to the same part here. */
 const tourAt=()=>{try{const t=JSON.parse(localStorage.getItem('crate-tour'))||null;return t&&!t.done&&t.v!==2?Object.assign(t,{v:2,s:[0,1,2,4,5,6,6,8][t.s]||0,c:0}):t}catch(e){return null}},tourSet=o=>{try{localStorage.setItem('crate-tour',JSON.stringify(Object.assign({},o,{g:2})))}catch(e){}};
 function tourCoach(k){closeModal();if(k==='playlist'&&(ui.detail||pickTo||sel)){pickTo=sel=null;ui.detail=null;render()}coachStart(TOUR[k])}
@@ -3296,6 +3310,7 @@ function djCore(rate){
       case 'grab':d.grab=m.on;d.to=d.pos;d.v=0;break;
       case 'drag':d.to=Math.max(0,Math.min(d.n,d.to+m.by));break;
       case 'nudge':d.slip+=m.by;break;
+      case 'grid':d.per=m.per;d.off=m.off;if(m.set&&d.play&&o.play&&locked())d.sync?align(d,o):align(o,d);break; /* set: the finger is off it, so bring the two songs together again */
       case 'mix':D[0].gt=m.a;D[1].gt=m.b}},
     run(L,R){
       const N=L.length;L.fill(0);if(R!==L)R.fill(0);
@@ -3318,8 +3333,8 @@ function djCore(rate){
     say:()=>D.map(d=>({pos:d.pos,rate:eff(d),play:d.play,sync:d.sync,hold:d.grab}))}}
 const DJW=()=>'const core=('+djCore+')(sampleRate);registerProcessor("crate-dj",class extends AudioWorkletProcessor{constructor(){super();this.k=0;this.port.onmessage=e=>{core.msg(e.data);this.k=0}}process(i,o){const c=o[0];core.run(c[0],c[1]||c[0]);if(this.k--<=0){this.k=7;this.port.postMessage({at:currentTime,d:core.say()})}return true}})';
 const djDeck=()=>({t:null,busy:0,tok:0,n:0,sr:44100,per:0,off:0,pos:0,at:0,rate:1,play:false,sync:false,hold:false,hi:null,lo:null,cue:null});
-const DJPS=100; /* waveform points a second */
-let dj={on:false,ctx:null,send:null,x:0,view:'decks',d:[djDeck(),djDeck()],list:'all',lag:0,raf:0,lock:null,leave:0,tempo:-1};
+const DJPS=400; /* waveform points a second: fine enough to see where a beat starts */
+let dj={on:false,ctx:null,send:null,x:0,view:'decks',d:[djDeck(),djDeck()],list:'all',lag:0,raf:0,lock:null,leave:0,tempo:-1,grid:null};
 try{if(localStorage.getItem('crate-dj')==='waves')dj.view='waves'}catch(e){}
 const djAny=()=>dj.d.some(d=>d.play);
 
@@ -3399,6 +3414,7 @@ async function djLoad(i,id,at){
   const k=dj.d[i];if(!dj.on||k.tok!==tok)return;
   if(!r){dj.d[i]=Object.assign(djDeck(),{tok});djUI(true);toast(why==='lost'?'Your phone lost the saved copy of "'+t.title+'". Add that file again.':why==='long'?'"'+t.title+'" is too long for DJ mode. It takes songs up to 15 minutes, or 25 for a WAV.':'Couldn\u2019t open "'+t.title+'" for mixing.',false,6000);return}
   const cue=t.cue>0&&t.cue*r.sr<r.n?Math.round(t.cue*r.sr):null,pos=Math.min(r.n,Math.round((at||0)*r.sr)||cue||0);
+  k.found={per:r.per,off:r.off,guess:r.loose||t.bpm||120};if(t.grid&&t.grid.per>0){r.per=t.grid.per*r.sr;r.off=t.grid.off*r.sr} /* lined up by hand before */
   Object.assign(k,{busy:0,n:r.n,sr:r.sr,per:r.per,off:r.off,pos,hi:r.hi,lo:r.lo,cue,rate:1});
   if(r.bpm&&!t.bpm){t.bpm=Math.round(r.bpm*10)/10;dbPutTrack(t,null).catch(()=>{})}
   dj.send({t:'load',d:i,L:r.L,R:r.R,sr:r.sr,per:r.per,off:r.off,pos},r.R?[r.L.buffer,r.R.buffer]:[r.L.buffer]);
@@ -3409,7 +3425,7 @@ function djSync(i){
   const d=dj.d[i],o=dj.d[1-i];if(!d.n)return;
   if(d.sync){dj.send({t:'sync',d:i,on:false});return}
   if(!o.n){toast('Pick a song on the other side first.');return}
-  if(!d.per||!o.per){toast('"'+(d.per?o:d).t.title+'" has no steady beat to follow. Match it by hand: tap its BPM to change the speed.',false,6000);return}
+  if(!d.per||!o.per){toast('"'+(d.per?o:d).t.title+'" has no steady beat to follow. Tap its Grid button to set one, or tap its BPM to match the speed by hand.',false,6000);return}
   dj.send({t:'sync',d:i,on:true});
   let r=djBpm(o)/djBpm(d,1);while(r>1.42)r/=2;while(r<.705)r*=2;if(Math.abs(r-1)>.12)toast('These two are far apart in speed, so this one will sound '+(r>1?'higher':'lower')+' than usual.',false,5000)}
 function djPlay(i){const d=dj.d[i];if(d.busy)return;if(!d.n){djPick(i);return}dj.ctx.resume().catch(()=>{});if(!d.play&&d.pos>=d.n-1)dj.send({t:'seek',d:i,pos:0});dj.send({t:'play',d:i,on:!d.play})}
@@ -3425,13 +3441,35 @@ function djRate(by){
   const i=dj.tempo,d=dj.d[i];if(!d)return;if(d.sync){dj.send({t:'sync',d:i,on:false})}
   const b=djBpm(d,1),r=by?b?(Math.round(djBpm(d)*10)/10+by)/b:d.rate+by/120:1;dj.send({t:'rate',d:i,rate:Math.max(.5,Math.min(1.8,r))})}
 
+/* ---- the beat grid ----
+   The lines Sync goes by, lined up with the waveform by hand. dj.grid is the deck being worked on and its lines, kept apart from the deck's own
+   so that a song with no beat only gets one once something is moved. Saved with the song, in seconds. */
+function djGrid(i){
+  const d=dj.d[i];if(i<0||!d.n||dj.grid&&dj.grid.i===i){dj.grid=null;djUI(true);return}
+  dj.tempo=-1;dj.grid={i,per:d.per||d.sr*60/d.found.guess,off:d.off};djUI(true)}
+function djGridSet(per,at,set){ /* at: somewhere a line goes, in samples */
+  const g=dj.grid,d=dj.d[g.i];g.per=per;g.off=at-Math.floor(at/per)*per;d.per=g.per;d.off=g.off;dj.send({t:'grid',d:g.i,per:g.per,off:g.off,set});
+  if(set){d.t.grid={per:g.per/d.sr,off:g.off/d.sr};dbPutTrack(d.t,null).catch(()=>{});djUI()}}
+function djGridBy(k){
+  const g=dj.grid;if(!g)return;const d=dj.d[g.i],p=djNow(g.i),near=g.off+Math.round((p-g.off)/g.per)*g.per,bpm=d.sr*60/g.per; /* a change of spacing keeps the line by the playhead where it is */
+  if(k==='reset'){const f=d.found;delete d.t.grid;dbPutTrack(d.t,null).catch(()=>{});Object.assign(d,{per:f.per,off:f.off});if(!f.per&&d.sync)dj.send({t:'sync',d:g.i,on:false});if(!f.per&&dj.d[1-g.i].sync)dj.send({t:'sync',d:1-g.i,on:false});
+    dj.send({t:'grid',d:g.i,per:f.per,off:f.off,set:true});Object.assign(g,{per:f.per||d.sr*60/f.guess,off:f.off});djUI();toast(f.per?'Back to the grid Crate found':'Grid taken off this song',false,2500);return}
+  if(k==='half'||k==='twice'){const b=k==='half'?bpm/2:bpm*2;if(b>=40&&b<=260)djGridSet(d.sr*60/b,near,true);return}
+  const v=+k.slice(1);if(k[0]==='m')djGridSet(g.per,g.off+v/1000*d.sr,true);else djGridSet(d.sr*60/Math.max(40,Math.min(260,Math.round(bpm*100)/100+v)),near,true)}
+/* a tap on the waveform: put a line on the hit nearest the finger, or right there if nothing starts close by */
+function djGridTap(at){
+  const g=dj.grid,d=dj.d[g.i],f=d.sr/DJPS,c=Math.round(at/f),R=Math.round(DJPS*.045);let top=24,best=-1;
+  for(let a=Math.max(6,c-R);a<=c+R&&a+6<d.hi.length;a++){let v=0;for(let q=0;q<6;q++)v+=d.hi[a+q]-d.hi[a-1-q];v=v/6-Math.abs(a-c)*.4;if(v>top){top=v;best=a}}
+  djGridSet(g.per,best<0?at:best*f,true)}
+
 /* ---- the screen ---- */
 function djHTML(){
   const ic=n=>'<svg class="ic"><use href="#'+n+'"/></svg>',two=f=>f(0)+f(1),side=['left','right'];
   const bpm=i=>'<button class="djb" data-act="djtempo" data-d="'+i+'" aria-label="Speed, '+side[i]+' song"><b>\u2013</b><span></span><em></em></button>',sync=i=>'<button class="djsy" data-act="djsync" data-d="'+i+'" aria-label="Sync, '+side[i]+' song">SYNC</button>';
   return '<div class="djm"><button data-act="djclose" aria-label="Close DJ mode">'+ic('i-down')+'</button><button data-act="djview" data-v="decks" aria-label="Decks">'+ic('i-deck')+'</button><button data-act="djview" data-v="waves" aria-label="Waveforms">'+ic('i-waves')+'</button></div>'+
     two(i=>'<div class="djh" data-d="'+i+'"><button class="pic" data-act="djpick" data-d="'+i+'" aria-label="Pick the '+side[i]+' song"></button><div><button class="l" data-act="djpick" data-d="'+i+'"><b></b><span></span></button><div class="djo"><canvas></canvas><canvas></canvas><i></i></div></div></div>')+
-    '<div class="djs"><div class="djw"><canvas></canvas>'+two(sync)+'</div>'+
+    '<div class="djs"><div class="djw"><canvas></canvas>'+two(sync)+two(i=>'<button class="djsy djg" data-act="djgrid" data-d="'+i+'" aria-label="Line up the beat grid, '+side[i]+' song">GRID</button>')+'</div><div class="djgh"><b></b><span>Drag the lines onto the beats, or tap a beat</span></div>'+
+    '<div class="djgp">'+[['b-.1','\u22120.1'],['b-.01','\u22120.01'],['b.01','+0.01'],['b.1','+0.1'],['m-4','\u25c0','Move the lines left'],['m4','\u25b6','Move the lines right'],['half','\u00f72','Half the BPM'],['twice','\u00d72','Double the BPM'],['reset','Reset'],['done','Done']].map(x=>'<button data-act="djgridby" data-v="'+x[0]+'"'+(x[2]?' aria-label="'+x[2]+'"':/^b/.test(x[0])?' aria-label="'+x[1]+' BPM"':'')+'>'+x[1]+'</button>').join('')+'</div>'+
     two(i=>'<div class="djd" data-d="'+i+'"><svg viewBox="0 0 218 218" aria-hidden="true"><circle cx="109" cy="109" r="103" fill="none" stroke="#2c2c2f" stroke-width="7"/><circle class="p" cx="109" cy="109" r="103" fill="none" stroke-width="7" pathLength="1" stroke-dasharray="0 2" transform="rotate(-90 109 109)"/><g><circle cx="109" cy="109" r="84" fill="none" stroke="#222224"/><circle cx="109" cy="109" r="70" fill="none" stroke="#222224"/><rect class="n" x="105" y="14" width="8" height="42"/></g><circle cx="109" cy="109" r="48" fill="#0a0a0b"/></svg>'+bpm(i)+'</div><div class="djr" data-d="'+i+'">'+bpm(i)+sync(i)+'</div>')+'</div>'+
     two(i=>'<div class="djc" data-d="'+i+'"><button class="pl" data-act="djplay" data-d="'+i+'"></button><button class="cu" data-act="djcue" data-d="'+i+'"></button><button data-act="djjump" data-d="'+i+'" aria-label="Jump on 4 beats">+4<small>beats</small></button></div>')+
     '<div class="djx" role="slider" tabindex="0" aria-label="Crossfader" aria-valuemin="0" aria-valuemax="100"><i></i></div>'+
@@ -3439,10 +3477,11 @@ function djHTML(){
 const djKey=k=>k?k.replace(' major',' maj').replace(' minor',' min'):'';
 function djUI(all){
   const s=$('#dj');if(!dj.on||!s.firstChild)return;s.dataset.view=dj.view;$$('.djm [data-v]').forEach(b=>{b.classList.toggle('on',b.dataset.v===dj.view);b.setAttribute('aria-pressed',b.dataset.v===dj.view)});
+  if(dj.grid&&!dj.d[dj.grid.i].n)dj.grid=null;const gr=dj.grid;s.classList.toggle('gridding',!!gr);if(gr){$('.djs').dataset.d=gr.i;$('.djgh b').textContent=(dj.d[gr.i].sr*60/gr.per).toFixed(2)+' BPM'}else delete $('.djs').dataset.d;
   dj.d.forEach((d,i)=>{const q=c=>$$(c+'[data-d="'+i+'"]',s),pc=(d.rate-1)*100;
     ['.djh','.djd','.djr','.djc'].forEach(c=>q(c).forEach(e=>e.classList.toggle('none',!d.n)));
     q('.djb').forEach(b=>{b.firstChild.textContent=d.n?d.per?djBpm(d).toFixed(1):Math.round(d.rate*100)+'%':'\u2013';b.children[2].textContent=d.n?djKey(d.t.key):'';b.children[1].textContent=!d.n?'BPM':!d.per?'no beat':Math.abs(pc)<.05?'BPM':(pc>0?'+':'\u2212')+Math.abs(pc).toFixed(1)+'%'});
-    q('.djsy').forEach(b=>{b.classList.toggle('on',d.sync);b.setAttribute('aria-pressed',d.sync)});
+    q('.djg').forEach(b=>b.hidden=!d.n);q('.djsy:not(.djg)').forEach(b=>{b.classList.toggle('on',d.sync);b.setAttribute('aria-pressed',d.sync)});
     const pl=q('.djc')[0];pl.children[0].innerHTML=playSvg(d.play);pl.children[0].setAttribute('aria-label',(d.play?'Pause':'Play')+' the '+(i?'right':'left')+' song');pl.children[1].innerHTML=d.cue===null?'Set cue':'Cue<small>'+fmt(d.cue/d.sr)+'</small>';
     if(all){const h=q('.djh')[0],p=h.querySelector('.pic');p.innerHTML=d.t?'<img src="'+esc(artOf(d.t))+'" alt="">':'<svg class="ic"><use href="#i-plus"/></svg>';h.querySelector('b').textContent=d.t?d.t.title:'Pick a song';h.querySelector('.l span').textContent=d.busy?'getting it ready\u2026':'';djOver(i)}});
   const t=$('#djt'),d=dj.d[dj.tempo];t.hidden=!d||!d.n;if(!t.hidden){t.style.setProperty('--c',dj.tempo?'#ff7a3d':'#45b878');const b=$('.djb[data-d="'+dj.tempo+'"]').children;t.firstChild.children[0].textContent=b[0].textContent;t.firstChild.children[1].textContent=b[1].textContent}
@@ -3452,22 +3491,23 @@ function djOver(i){
   const d=dj.d[i],o=$('.djh[data-d="'+i+'"] .djo'),W=Math.round(o.clientWidth*2),H=52;if(!W||!d.hi)return;
   [...o.querySelectorAll('canvas')].forEach((c,k)=>{c.width=W;c.height=H;const g=c.getContext('2d'),n=Math.floor(W/4),F=d.hi.length;g.fillStyle=k?(i?'#ff7a3d':'#45b878'):'#55555b';for(let x=0;x<n;x++){let m=0,a=0,q=0;for(let f=Math.floor(x*F/n);f<(x+1)*F/n;f++){a+=d.hi[f]||0;q++}m=a/(q||1)/255;const h=Math.max(3,m*H*1.15);g.fillRect(x*4,(H-Math.min(H,h))/2,2.6,Math.min(H,h))}})}
 function djWake(){if(!dj.raf&&dj.on)dj.raf=requestAnimationFrame(djFrame)}
-const djPps=()=>dj.view==='waves'?200:125; /* how wide a second is drawn */
+const djPps=()=>dj.grid?280:dj.view==='waves'?200:125; /* how wide a second is drawn */
 function djFrame(){
   dj.raf=0;if(!dj.on||document.hidden)return;
-  const c=$('.djw canvas'),W=c.clientWidth,H=c.clientHeight,r=Math.min(devicePixelRatio||1,2),g=c.getContext('2d'),wv=dj.view==='waves',pps=djPps(),col=['#45b878','#ff7a3d'];
+  const c=$('.djw canvas'),W=c.clientWidth,H=c.clientHeight,r=Math.min(devicePixelRatio||1,2),g=c.getContext('2d'),gr=dj.grid,wv=gr||dj.view==='waves',pps=djPps(),col=['#45b878','#ff7a3d'];
   if(c.width!==Math.round(W*r)||c.height!==Math.round(H*r)){c.width=Math.round(W*r);c.height=Math.round(H*r)}
-  g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);const gap=wv?8:0,h=(H-gap)/2,mid=Math.round(W*(wv?.45:.5));
+  g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);const gap=wv?8:0,h=gr?H:(H-gap)/2,mid=Math.round(W*(wv?.45:.5));
   dj.d.forEach((d,i)=>{
-    const top=i*(h+gap),cy=top+h/2,p=djNow(i);g.fillStyle='#111113';g.fillRect(0,top,W,h);
+    if(gr&&gr.i!==i)return;const top=gr?0:i*(h+gap),cy=top+h/2,p=djNow(i);g.fillStyle='#111113';g.fillRect(0,top,W,h);
     if(!d.n){g.fillStyle='#a2a2a8';g.font='500 14px "IBM Plex Sans",sans-serif';g.textAlign='center';if(!d.busy||wv)g.fillText(d.busy?'Getting it ready\u2026':wv?'Tap + at the top to pick a song':'Pick a song',W/2,cy+5);return}
     const px=pps/d.rate/d.sr; /* drawn at the speed it plays, so songs in time have their beats the same distance apart */
-    if(d.per){g.fillStyle='#46464c';for(let k=Math.ceil((p-mid/px-d.off)/d.per);;k++){const x=mid+(d.off+k*d.per-p)*px;if(x>W)break;if(d.off+k*d.per>=0)g.fillRect(x-.5,top,1,h)}}
+    const lines=(q,w)=>{for(let k=Math.ceil((p-mid/px-q.off)/q.per);;k++){const x=mid+(q.off+k*q.per-p)*px;if(x>W)break;if(q.off+k*q.per>=0)w(x)}};
+    if(d.per&&!gr){g.fillStyle='#46464c';lines(d,x=>g.fillRect(x-.5,top,1,h))}
     const f=d.sr/DJPS,w=f*px,st=Math.max(1,Math.round(2.4/w)),a0=Math.max(0,Math.floor((p-mid/px)/f/st)*st),a1=Math.min(d.hi.length,(p+(W-mid)/px)/f+1),bw=Math.max(1,w*st*.62);g.fillStyle=col[i];
     for(const [arr,al,sc] of [[d.hi,.45,.94],[d.lo,1,.94]])for(let a=a0;a<a1;a+=st){let v=0;for(let q=0;q<st;q++)v=Math.max(v,arr[a+q]||0);const x=mid+(a*f-p)*px,y=Math.max(1,v/255*h/2*sc);g.globalAlpha=al*(x<mid?.55:1);g.fillRect(x,cy-y,bw,y*2)}
-    g.globalAlpha=1;
+    g.globalAlpha=1;if(gr){g.fillStyle='#fff';lines(gr,x=>{g.fillRect(x-1,0,2,H);g.fillRect(x-6,H-7,12,7)})} /* on top, each with a foot to hold */
     if(d.cue!==null){const x=mid+(d.cue-p)*px;if(x>-8&&x<W+8){g.fillStyle='#ffe600';g.fillRect(x-1,top,2,h);g.beginPath();g.moveTo(x-6,top);g.lineTo(x+6,top);g.lineTo(x,top+9);g.fill()}}});
-  if(dj.d.some(d=>d.n)){g.fillStyle='#fff';g.fillRect(mid-1,0,2,H)}
+  if(dj.d.some(d=>d.n)){if(gr){g.fillStyle='#8a8a92';for(let y=0;y<H;y+=10)g.fillRect(mid-.5,y,1,5)}else{g.fillStyle='#fff';g.fillRect(mid-1,0,2,H)}}
   dj.d.forEach((d,i)=>{
     const p=djNow(i),k=d.n?p/d.n:0,v=$('.djd[data-d="'+i+'"] svg'),o=$('.djh[data-d="'+i+'"]');
     if(!wv){v.querySelector('.p').setAttribute('stroke-dasharray',k.toFixed(4)+' 2');v.querySelector('g').setAttribute('transform','rotate('+(d.n?p/d.sr/1.8*360%360:0).toFixed(2)+' 109 109)')}
@@ -3483,10 +3523,15 @@ $('#dj').addEventListener('pointerdown',e=>{
   else if(el.closest('.djo')){const d=dj.d[i],b=el.closest('.djo').getBoundingClientRect();if(!d.n)return;move=q=>{dj.send({t:'seek',d:i,pos:Math.max(0,Math.min(.999,(q.clientX-b.left)/b.width))*d.n})};move(e)}
   else if(el.closest('.djd')&&!el.closest('button')){const d=dj.d[i],b=el.closest('.djd').getBoundingClientRect(),an=q=>Math.atan2(q.clientY-b.top-b.height/2,q.clientX-b.left-b.width/2);if(!d.n)return;let a=an(e);
     dj.send({t:'grab',d:i,on:true});move=q=>{let z=an(q),y=z-a;a=z;if(y>Math.PI)y-=2*Math.PI;if(y<-Math.PI)y+=2*Math.PI;dj.send({t:'drag',d:i,by:y/2/Math.PI*1.8*d.sr})};end=()=>dj.send({t:'grab',d:i,on:false})}
+  else if(dj.grid&&el.closest('.djw')){ /* the lines go with the finger and the sound stays as it is */
+    const g=dj.grid,d=dj.d[g.i],c=$('.djw canvas'),px=djPps()/d.rate/d.sr,x0=e.clientX,p0=djNow(g.i),off=g.off;let went=false;
+    move=q=>{const by=q.clientX-x0;if(!went&&Math.abs(by)<6)return;went=true;if(dj.grid===g)djGridSet(g.per,off+by/px)};
+    end=q=>{if(dj.grid!==g||q.type==='pointercancel'&&!went)return;if(went)djGridSet(g.per,g.off,true);else djGridTap(p0+(x0-c.getBoundingClientRect().left-Math.round(c.clientWidth*.45))/px)}}
+  else if(el.closest('.djgp button')){const k=el.closest('button').dataset.v;if(/^[bm]/.test(k)){let n=0;const t=setInterval(()=>{if(++n>4)djGridBy(k)},90);end=()=>clearInterval(t);move=()=>{}}} /* held down, it keeps going */
   else if(el.closest('.djw')&&!el.closest('button')){const b=el.closest('.djw').getBoundingClientRect(),w=e.clientY-b.top<b.height/2?0:1,d=dj.d[w];if(!d.n)return;let x=e.clientX;const live=d.play;
     if(!live)dj.send({t:'grab',d:w,on:true});move=q=>{const by=-(q.clientX-x)/djPps()*d.rate*d.sr;x=q.clientX;dj.send({t:live?'nudge':'drag',d:w,by})};end=()=>{if(!live)dj.send({t:'grab',d:w,on:false})}}
   else if(el.closest('.cu')){const b=el.closest('.cu');clearTimeout(dj.press);dj.press=setTimeout(()=>{dj.held=Date.now();djCue(i,true)},600);end=()=>clearTimeout(dj.press);move=()=>{}}
-  if(!move)return;const id=e.pointerId,m=q=>{if(q.pointerId===id)move(q)},u=q=>{if(q.pointerId!==id)return;['pointermove','pointerup','pointercancel'].forEach(n=>document.removeEventListener(n,n==='pointermove'?m:u));if(end)end()};
+  if(!move)return;const id=e.pointerId,m=q=>{if(q.pointerId===id)move(q)},u=q=>{if(q.pointerId!==id)return;['pointermove','pointerup','pointercancel'].forEach(n=>document.removeEventListener(n,n==='pointermove'?m:u));if(end)end(q)};
   document.addEventListener('pointermove',m);document.addEventListener('pointerup',u);document.addEventListener('pointercancel',u)});
 $('#dj').addEventListener('contextmenu',e=>e.preventDefault());
 $('#dj').addEventListener('keydown',e=>{if(e.target.closest('.djx')&&/^Arrow(Left|Right)$/.test(e.key)){dj.x=Math.max(0,Math.min(1,dj.x+(e.key==='ArrowLeft'?-.05:.05)));djMix()}});
@@ -3505,7 +3550,7 @@ function djOpen(list){
   closeModal();dj.list=list||'all';cards('dj')}
 async function djShow(){
   closeModal();if(dj.on)return;const c=cur&&!cur.missing?{id:cur.id,at:posNow()}:null;halt();endCompare(true);if(!await djStart()){toast('DJ mode isn\u2019t supported on this phone.');return}
-  dj.on=true;dj.x=0;dj.tempo=-1;dj.leave=0;const s=$('#dj');s.innerHTML=djHTML();s.hidden=false;djUI(true);djMix();djAwake();
+  dj.on=true;dj.x=0;dj.tempo=-1;dj.grid=null;dj.leave=0;const s=$('#dj');s.innerHTML=djHTML();s.hidden=false;djUI(true);djMix();djAwake();
   if(c)djLoad(0,c.id,c.at)}
 function djClose(sure){
   if(!dj.on)return;if(!sure&&djAny()&&Date.now()-dj.leave>3000){dj.leave=Date.now();toast('Tap again to stop the music and leave.',false,3000);return}
