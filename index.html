@@ -441,6 +441,7 @@ svg.ic.sk{width:34px;height:34px}
 .sheet .note{color:var(--mute);font-size:12px;line-height:1.4;margin:2px 0}
 /* play together */
 #ltbar{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:9px 16px;background:var(--panel2);border-bottom:1px solid var(--accent);text-align:left;font-size:13px}#ltbar[hidden],.selecting #ltbar{display:none}
+.ltsong{display:flex;gap:12px;align-items:center;margin:10px 0 4px}.ltsong img{width:52px;height:52px;object-fit:cover;flex:none}.ltsong div{min-width:0}.ltsong b,.ltsong span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ltsong span{color:var(--mute);font-size:14px}
 #ltbar b{color:var(--accent);font-weight:600;white-space:nowrap;flex:none;max-width:62%;overflow:hidden;text-overflow:ellipsis}#ltbar b .user{color:var(--text)}#ltbar span{color:var(--mute);min-width:0;text-align:right}
 .qr{align-self:center;width:min(100%,300px,46vh);aspect-ratio:1;background:#fff;margin:8px 0;overflow:hidden}.qr svg{display:block;width:100%;height:100%}.qr.cam{background:#000}.qr.cam video{width:100%;height:100%;object-fit:cover;display:block}
 .sheet div.code,.sheet input.code{font-family:var(--mono);font-size:44px;font-weight:500;letter-spacing:.06em;text-align:center;padding:18px 0}.sheet .ltpaste{width:100%;margin-top:10px}.sheet input.code{font-size:32px;padding:14px;text-transform:uppercase}
@@ -670,7 +671,7 @@ function ph(seed){
   else s='<path d="M0 100V55L55 0h45v45L45 100z" fill="'+a+'"/><rect x="60" y="60" width="28" height="28" fill="'+b+'"/>';
   return phCache[seed]='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="'+bg+'"/>'+s+'</svg>');
 }
-const artOf=t=>t.art||ph(albumOf(t)+'|'+(t.album?'':t.title));
+const artOf=t=>t.art||ltPicOf(t)||ph(albumOf(t)+'|'+(t.album?'':t.title));
 const groupArt=arr=>{const w=arr.find(t=>t.art);return w?w.art:ph(albumOf(arr[0])+'|'+(arr[0].album?'':arr[0].title))};
 
 /* ---------- import ---------- */
@@ -742,6 +743,11 @@ let lt=null; /* playing together with another phone: see play together */
 let held=null; /* {at}: the song shown is paused where it was left and its audio isn't loaded yet */
 let want=false,intr=0,pausedAt=0; /* want: the person has music on. intr: when something else stopped it */
 const posNow=()=>held?held.at:au.currentTime||0;
+/* what the player shows. Playing together, that can be a song that's only on the other phone: it has a title, artwork and a playhead, but no sound here. */
+const ghost=()=>lt&&lt.open&&!lt.host&&lt.miss&&lt.ghost||null,onNow=()=>ghost()||cur;
+const posOn=()=>ghost()?Math.max(0,Math.min(ltWhere(),lt.ghost.dur||1e9)):posNow();
+const durOn=()=>{const g=ghost();return g?g.dur||0:!held&&isFinite(au.duration)&&au.duration>0?au.duration:cur?cur.dur||0:0};
+const ltPicOf=t=>lt?lt.pics.get(t.ghost?t.id.slice(1):lt.back.get(t.id)):null;
 function seekTo(t){if(held)held.at=t;else{goodPos=t;try{au.currentTime=t}catch(e){}}savePos()}
 function halt(){want=false;intr=0;au.pause()}
 let skipAmt=10;try{skipAmt=parseInt(localStorage.getItem('crate-skip'),10)||10}catch(e){}
@@ -764,7 +770,7 @@ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 function shuf(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function startQueue(ids,startId,sh,sure){ /* sure: playing together, and both phones have been checked */
   ids=ids.filter(id=>tracks.has(id));if(!ids.length)return;
-  if(guest()){lt.solo=false;ltAsk('start',{k:lt.pick=uid(),q:ltRefs(ids),s:startId?ids.indexOf(startId):-1,sh});return}
+  if(guest()){lt.solo=false;const p=ltListOf(ids),q=ltRefs(ids),k=lt.pick=uid();lt.mk=null;ltAsk('start',{k,q,s:startId?ids.indexOf(startId):-1,sh,p});return}
   if(together()&&!sure){ltCheck(ids,startId,sh);return}
   endCompare(true);origQueue=ids.slice();if(sh!==undefined)shuffle=sh;
   if(shuffle){const rest=shuf(ids.filter(x=>x!==startId));queue=startId?[startId].concat(rest):rest}else queue=ids.slice();
@@ -774,8 +780,8 @@ function requeue(){if(!ui.detail||compare||guest())return;const a=new Set(viewId
   origQueue=viewIds.slice();if(shuffle){queue=[cur.id].concat(shuf(viewIds.filter(x=>x!==cur.id)));qi=0}else{queue=viewIds.slice();qi=queue.indexOf(cur.id)}
   preloadNext();updateTools()}
 /* playable: pass over songs whose file is missing */
-function nextIndex(playable){const n=queue.length;
-  for(let k=1;k<=n;k++){let j=qi+k;if(j>=n){if(repeat!==1)return -1;j-=n}if(lt&&lt.host&&lt.skip.has(queue[j]))continue;const t=tracks.get(queue[j]);if(!playable||(t&&!t.missing))return j;if(guest())return -1} /* playing together: wait rather than skip a song that only the other phone has */
+function nextIndex(playable){const n=queue.length,pass=ltPass();
+  for(let k=1;k<=n;k++){let j=qi+k;if(j>=n){if(repeat!==1)return -1;j-=n}if(pass&&lt.skip.has(queue[j]))continue;const t=tracks.get(queue[j]);if(!playable||(t&&!t.missing))return j;if(guest())return -1} /* playing together: wait rather than skip a song that only the other phone has */
   return -1}
 /* When a song reaches its end on a locked iPhone, iOS closes the app's sound and won't let the next song open it again.
    A looping song never ends: it jumps back to the start, and wrapped() uses that moment to put the next song in its place. */
@@ -882,7 +888,7 @@ function next(auto){
   else if(auto){halt();seekTo(0);if(ltBusy()&&lt.host)lt.dry=true}else loadAndPlay(0)}
 function prev(){if(!queue.length||ltAsk('prev'))return;if(posNow()>3||qi<=0){seekTo(0);updateProgress()}else loadAndPlay(qi-1)}
 function userSeek(t){if(!ltAsk('seek',{p:t-(lt?lt.nudge:0)}))seekTo(t)}
-function seekBy(d){if(!cur)return;const m=(!held&&au.duration)||cur.dur||0;userSeek(Math.max(0,Math.min(m?m-0.1:1e9,posNow()+d)));updateProgress()}
+function seekBy(d){if(!onNow())return;const m=durOn();userSeek(Math.max(0,Math.min(m?m-0.1:1e9,posOn()+d)));updateProgress()}
 function toggleShuffle(){
   if(ltAsk('shuffle'))return;
   shuffle=!shuffle;
@@ -939,7 +945,7 @@ function mediaPos(){
 /* ---------- player UI ---------- */
 const playSvg=on=>'<svg class="ic"><use href="#'+(on?'i-pause':'i-play')+'"/></svg>';
 function updatePlayState(){
-  const playing=!au.paused&&cur&&!held;
+  const playing=ghost()?!!lt.st.on:!au.paused&&cur&&!held;
   $('#bPlay').innerHTML=playSvg(playing);$('#bPlay').setAttribute('aria-label',playing?'Pause':'Play');
   $('#fsPlay').innerHTML=playSvg(playing);$('#fsPlay').setAttribute('aria-label',playing?'Pause':'Play');
   $('#miniPlay').innerHTML=playSvg(playing);$('#miniPlay').setAttribute('aria-label',playing?'Pause':'Play');
@@ -964,7 +970,7 @@ async function artHue(src){
   if(hueMem.size>60)hueMem.clear();hueMem.set(src,out);return out}
 const isDark=()=>themePref==='dark'||(themePref==='system'&&matchMedia('(prefers-color-scheme:dark)').matches);
 async function paint(){
-  const t=cur,p=t&&tint==='art'?await artHue(artOf(t)):null;if(cur!==t)return;
+  const t=onNow(),p=t&&tint==='art'?await artHue(artOf(t)):null;if(onNow()!==t)return;
   const v={};
   if(p){const dk=isDark(),near=Math.abs(((p.g-p.h+540)%360)-180)<25,gh=near?p.h:p.g,bg=dk?hsl(gh,.5,near?.07:.1):hsl(gh,.4,.95);let l=p.l,ac=hsl(p.h,p.s,l);
     for(let i=0;i<60&&ratio(ac,bg)<4.6;i++){l+=dk?.015:-.015;ac=hsl(p.h,p.s,Math.max(0,Math.min(1,l)))}
@@ -974,21 +980,22 @@ async function paint(){
   [$('#np'),$('#fs')].forEach(el=>TV.forEach(n=>v[n]?el.style.setProperty(n,v[n]):el.style.removeProperty(n)));drawWave()}
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>paint());
 function updateNP(){
-  const m=$('#mini');
-  if(!cur){m.hidden=true;fsClose();return}
+  const m=$('#mini'),t=onNow(),g=ghost();
+  if(!t){m.hidden=true;fsClose();return}
   m.hidden=false;
-  const a=artOf(cur);
-  $('#miniArt').src=a;$('#npArt').src=a;$('#npGlow').src=a;$('#fsArt').src=a;$('#fsGlow').src=a;$('#fsTitle').textContent=cur.title;$('#fsArtist').textContent=artistOf(cur);rings=[];paint();visWake();
-  $('#miniTitle').textContent=cur.title;$('#miniArtist').textContent=artistOf(cur);
-  $('#npTitle').textContent=cur.title;$('#npArtist').textContent=artistOf(cur);$('#npAlbum').textContent=cur.album||'';
-  $('#tDur').textContent=fmt(cur.dur);
-  const s=$('#seek');s.max=cur.dur||100;s.value=0;s.style.setProperty('--p','0%');$('#tCur').textContent='0:00';
-  miniEnd();miniShow(0,cur.dur||0);
+  const a=artOf(t);
+  $('#miniArt').src=a;$('#npArt').src=a;$('#npGlow').src=a;$('#fsArt').src=a;$('#fsGlow').src=a;$('#fsTitle').textContent=t.title;$('#fsArtist').textContent=artistOf(t);rings=[];paint();visWake();
+  $('#miniTitle').textContent=t.title;$('#miniArtist').textContent=artistOf(t);
+  $('#npTitle').textContent=t.title;$('#npArtist').textContent=artistOf(t);$('#npAlbum').textContent=t.album||'';
+  $('#np .np-label').textContent=g?'Only on '+(lt.them?lt.them+'\u2019s':'the other')+' phone':'Now playing';
+  $('#tDur').textContent=fmt(t.dur);
+  const s=$('#seek');s.max=t.dur||100;s.value=0;s.style.setProperty('--p','0%');$('#tCur').textContent='0:00';
+  miniEnd();miniShow(0,t.dur||0);
   updatePlayState();updateTools();drawWave()}
 function updateProgress(){
-  if(!cur)return;
+  if(!onNow())return;
   drawWave();if(sleepEnd)tickSleep();
-  const d=!held&&isFinite(au.duration)&&au.duration>0?au.duration:cur.dur||0,p=posNow();
+  const d=durOn(),p=posOn();
   if(!mini||!mini.on)miniShow(p,d);
   if(!dragging){
     const s=$('#seek');s.max=d||100;s.value=p;s.style.setProperty('--p',d?Math.min(100,p/d*100)+'%':'0%');
@@ -1005,11 +1012,11 @@ function updateModes(){
   $('[data-act="skipback"]').setAttribute('aria-label','Back '+skipAmt+' seconds');
   $('[data-act="skipfwd"]').setAttribute('aria-label','Forward '+skipAmt+' seconds')}
 const rowOn=id=>!!cur&&cur.id===id&&!au.paused&&!held;
-function markPlaying(){$$('.row[data-id]').forEach(r=>{const id=r.dataset.id,b=r.querySelector('[data-act=rowplay]');r.classList.toggle('on',!!cur&&id===cur.id);
+function markPlaying(){$$('.row[data-id]').forEach(r=>{const id=r.dataset.id,b=r.querySelector('[data-act=rowplay]');r.classList.toggle('on',!!cur&&id===cur.id&&!ghost());
   if(b){const on=rowOn(id),u=b.querySelector('use'),i=on?'#i-pause':'#i-play';if(u.getAttribute('href')!==i){u.setAttribute('href',i);b.setAttribute('aria-label',(on?'Pause ':'Play ')+tracks.get(id).title)}}})}
 const seek=$('#seek');
 seek.addEventListener('input',()=>{dragging=true;requestAnimationFrame(drawWave);const d=+seek.max||1;seek.style.setProperty('--p',(seek.value/d*100)+'%');$('#tCur').textContent=fmt(+seek.value)});
-seek.addEventListener('change',()=>{if(cur&&isFinite(+seek.value))userSeek(+seek.value);dragging=false;drawWave()});
+seek.addEventListener('change',()=>{if(onNow()&&isFinite(+seek.value))userSeek(+seek.value);dragging=false;drawWave()});
 seek.addEventListener('pointerup',()=>{setTimeout(()=>{dragging=false},50)});
 /* the line under the top banner. Dragging moves the song by as much as the finger moves, wherever it was picked up, so a stray touch never
    makes the song jump. The song itself moves when the finger lifts. mini: the drag under way; on: it has really moved. */
@@ -1017,10 +1024,10 @@ const miniBar=$('#miniBar');
 function miniShow(p,d){$('#miniProg').style.width=d?Math.min(100,p/d*100)+'%':'0';
   miniBar.setAttribute('aria-valuemax',Math.round(d));miniBar.setAttribute('aria-valuenow',Math.round(p));miniBar.setAttribute('aria-valuetext',fmt(p)+' of '+fmt(d))}
 function miniEnd(){mini=null;miniBar.classList.remove('held');$('#mini').classList.remove('scrub')}
-miniBar.addEventListener('pointerdown',e=>{miniTap=true;if(mini||!cur||e.button)return;const d=(!held&&isFinite(au.duration)&&au.duration)||cur.dur||0;if(!d)return;
-  mini={id:e.pointerId,x:e.clientX,from:posNow(),p:0,d,on:false};try{miniBar.setPointerCapture(e.pointerId)}catch(x){}miniBar.classList.add('held')});
+miniBar.addEventListener('pointerdown',e=>{miniTap=true;if(mini||!onNow()||e.button)return;const d=durOn();if(!d)return;
+  mini={id:e.pointerId,x:e.clientX,from:posOn(),p:0,d,on:false};try{miniBar.setPointerCapture(e.pointerId)}catch(x){}miniBar.classList.add('held')});
 miniBar.addEventListener('pointermove',e=>{const m=mini;if(!m||e.pointerId!==m.id)return;const dx=e.clientX-m.x;
-  if(!m.on){if(Math.abs(dx)<4)return;m.on=true;miniTap=false;m.x=e.clientX;m.from=posNow();$('#mini').classList.add('scrub');m.p=m.from}
+  if(!m.on){if(Math.abs(dx)<4)return;m.on=true;miniTap=false;m.x=e.clientX;m.from=posOn();$('#mini').classList.add('scrub');m.p=m.from}
   m.p=Math.max(0,Math.min(m.d-.1,m.from+(e.clientX-m.x)/miniBar.clientWidth*m.d));miniShow(m.p,m.d);$('#miniTime').textContent=fmt(m.p)+' / '+fmt(m.d)});
 miniBar.addEventListener('pointerup',e=>{const m=mini;if(!m||e.pointerId!==m.id)return;miniEnd();if(!m.on)return;userSeek(m.p);updateProgress();miniBar.dispatchEvent(new Event('change',{bubbles:true}))});
 miniBar.addEventListener('pointercancel',e=>{if(mini&&e.pointerId===mini.id){miniEnd();updateProgress()}});
@@ -1030,7 +1037,7 @@ miniBar.addEventListener('click',e=>{e.stopPropagation();if(!miniTap||!e.detail)
 miniBar.addEventListener('keydown',e=>{const k={ArrowLeft:-5,ArrowDown:-5,ArrowRight:5,ArrowUp:5}[e.key];if(k){e.preventDefault();e.stopPropagation();seekBy(k)}});
 
 /* ---------- library ---------- */
-const VER='1.17.0';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.18.0';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -1234,7 +1241,7 @@ async function plMake(s,pack,say){
   const j=new TextEncoder().encode(JSON.stringify({app:'crate',kind:'playlist',v:1,id:s.l.id,name:s.l.name,cover,withSongs:pack!==null,part:pack===null?1:pack+1,parts:pack===null?1:s.groups.length,
     songs:s.songs.map(t=>({file:t.file,size:t.size,sha:t.sha,title:t.title,artist:t.artist,album:t.album,dur:t.dur,no:t.no,art:t.art||null,in:pack===null?null:s.names.get(t.id)}))}));
   files.unshift({name:PLJSON,body:j,size:j.length,crc:crc32(j)});
-  const nm=shareName({title:s.l.name},'').replace(/\.[^.]*$/,'')+(pack===null?' (list only)':s.groups.length>1?' '+(pack+1)+' of '+s.groups.length:'')+' - Crate playlist.zip';
+  const nm=shareName({title:s.l.name},'').replace(/\.[^.]*$/,'')+(pack===null?' (list only)':s.groups.length>1?' '+(pack+1)+' of '+s.groups.length:'')+' - open in Crate.zip';
   return new File(zipMake(files),nm,{type:'application/zip'})}
 const plSay=(s,q)=>m=>{const e=$(q);if(e&&pls===s)e.textContent=m};
 function plPack(s){const say=plSay(s,'#plSt');s.file=null;s.p=plMake(s,s.part,say).then(f=>{s.file=f;say(fmtSize(f.size));return f});s.p.catch(()=>{})}
@@ -1247,9 +1254,14 @@ async function plSend(list){
     if(!f){try{if(list){f=s.only=await plMake(s,null,say)}else f=await s.p}catch(e){plFail(s,e);return}if(pls!==s)return}
     const how=await sendFile(f);if(pls!==s)return;
     say(how==='again'?'ready, tap again':list?'':fmtSize(f.size));if(how!=='sent')return;
-    if(list||s.part+1>=s.groups.length){closeModal();return}
+    if(list||s.part+1>=s.groups.length){plSteps();return}
     s.part++;$('#plGo').textContent='Send part '+(s.part+1)+' of '+s.groups.length;plPack(s)}
   finally{s.busy=false}}
+
+/* they have the file; now they need to know what to do with it */
+const PLSTEPS='To open the playlist I sent you:\n1. Touch and hold the file, then tap Share, or Save. Choose Save to Files.\n2. Don\u2019t open or unzip it.\n3. In Crate, tap Playlists, Open shared, then Open a playlist file, and pick it.';
+function plSteps(){openModal('<h3>Do they know how to open it?</h3><div class="note" style="font-size:14px">They shouldn\u2019t unzip it. They save the file to Files, then in Crate tap <b>Playlists</b>, <b>Open shared</b> and <b>Open a playlist file</b>.</div><div class="acts"><button class="btn" data-act="closemodal">Done</button><button class="btn pri" data-act="plsteps">'+(navigator.share?'Send them the steps':'Copy the steps')+'</button></div>')}
+async function plStepsGo(){try{if(navigator.share)await navigator.share({text:PLSTEPS});else{await navigator.clipboard.writeText(PLSTEPS);toast('Steps copied')}closeModal()}catch(e){if(e&&e.name!=='AbortError')toast('Couldn\u2019t share that.')}}
 
 /* Opening one. The file comes from someone else, so everything in it is checked and nothing in it is used as an id. */
 /* what someone else's phone says about a song: only the fields we know, in sensible sizes */
@@ -1437,28 +1449,49 @@ const songFor=t=>({id:t.id,title:t.title,artist:t.artist||'',dur:t.dur||0,size:t
 /* sending: long messages go in pieces */
 function ltRaw(s){const l=lt;if(!l)return;
   if(l.dc&&l.dc.readyState==='open'){try{l.dc.send(s)}catch(e){}return}
+  ltOver(l,s)}
+function ltOver(l,s){
   if(l.key){l.out=l.out.then(async()=>{const iv=crypto.getRandomValues(new Uint8Array(12)),d=await crypto.subtle.encrypt({name:'AES-GCM',iv},l.key,new TextEncoder().encode(s));wsSay(l,{k:'x',to:l.peer,iv:b64(iv),d:bigB64(d)})}).catch(()=>{})}}
 const bigB64=d=>{const u=new Uint8Array(d);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
 function ltSend(o){if(!lt)return;const s=JSON.stringify(o),N=12000;if(s.length<=N){ltRaw(s);return}
   const k=uid(),n=Math.ceil(s.length/N);for(let i=0;i<n;i++)ltRaw(JSON.stringify({t:'+',k,i,n,d:s.slice(i*N,i*N+N)}))}
-function ltRecv(l,s){
+function ltRecv(l,s,over){ /* over: it came through the service */
   if(l!==lt||typeof s!=='string')return;let m;try{m=JSON.parse(s)}catch(e){return}if(!m||typeof m!=='object')return;
   l.seen=Date.now();if(l.lost){l.lost=false;ltBar()}
-  if(m.t==='+'){if(!(m.n>0&&m.n<200))return;const p=l.bits[m.k]=l.bits[m.k]||[];p[m.i]=String(m.d);if(p.filter(x=>x!==undefined).length===m.n){delete l.bits[m.k];ltRecv(l,p.join(''))}return}
+  if(over){if(m.t==='here'||m.t==='ok'){if(m.t==='here')ltOver(l,'{"t":"ok"}');if(ltStale(l))ltLost(l);return}
+    if(l.dc&&Date.now()-l.dcAt>5000)ltLost(l); /* the other phone has moved over already */
+    if(l.moved){l.moved=false;toast('Off the same Wi-Fi. Carrying on over the internet.',false,4000)}}
+  if(m.t==='+'){if(!(m.n>0&&m.n<200))return;const p=l.bits[m.k]=l.bits[m.k]||[];p[m.i]=String(m.d);if(p.filter(x=>x!==undefined).length===m.n){delete l.bits[m.k];ltRecv(l,p.join(''),over)}return}
   try{const r=ltGot(l,m);if(r&&r.catch)r.catch(()=>{})}catch(e){}}
 
 /* direct link between the phones. Its description is squeezed to the few parts that matter, so the QR code stays easy to scan. */
 function pcNew(l){
   const pc=new RTCPeerConnection({iceServers:[]});l.pcs.push(pc);
   pc.ondatachannel=e=>e.channel.label==='songs'?ltTake(l,e.channel):dcUse(l,pc,e.channel);
-  pc.onconnectionstatechange=()=>{if(l===lt&&pc===l.pc&&/failed|closed/.test(pc.connectionState)&&l.open&&!l.ws)ltEnd('The other phone dropped out. You can connect again.')};
+  pc.onconnectionstatechange=()=>{if(l===lt&&pc===l.pc&&/failed|closed/.test(pc.connectionState)&&l.open)ltLost(l)};
   return pc}
-function dcUse(l,pc,dc){dc.onopen=()=>{if(l!==lt)return;l.pc=pc;l.dc=dc;l.pings=[];l.direct=true;ltOpen();ltJobShow();shHello();ltMe()};dc.onmessage=e=>ltRecv(l,e.data);
-  dc.onclose=()=>{if(l!==lt||l.dc!==dc)return;l.dc=null;l.direct=false;l.pings=[];if(l.open&&ltBusy())ltHalt('The direct link dropped, so the rest wasn\u2019t sent.');if(!l.ws)ltEnd('The other phone dropped out. You can connect again.')}}
+const pcOld=l=>{l.pcs=l.pcs.filter(p=>{if(p===l.pc)return true;try{p.close()}catch(e){}return false})}; /* earlier tries that came to nothing */
+function dcUse(l,pc,dc){dc.onopen=()=>{if(l!==lt)return;l.pc=pc;l.dc=dc;l.dcAt=l.dseen=Date.now();l.pings=[];l.direct=true;l.tries2=0;ltOpen();ltAgain(l);ltShown();ltRefresh();shHello();ltMe();
+    if(l.host&&!l.ws&&!l.line){l.lk=b64(crypto.getRandomValues(new Uint8Array(32)));ltSend({t:'line',k:l.lk})}};
+  dc.onmessage=e=>{l.dseen=Date.now();ltRecv(l,e.data)};
+  dc.onclose=()=>{if(l===lt&&l.dc===dc)ltLost(l)}}
+/* Leaving the Wi-Fi. While they're linked directly, the phones agree on a secret (line), and nothing goes online. When one hasn't heard from
+   the other for a few seconds, it opens a line through the code service with that secret and calls out (here). If the other answers there, both
+   move over and carry on. Phones that met by code already have that line. From then on the leader tries for a direct link again now and then. */
+async function ltLineKey(l,k,me,peer){l.key=await crypto.subtle.importKey('raw',unb64(k),{name:'AES-GCM'},false,['encrypt','decrypt']);
+  l.topic='realtime:crate-'+hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('crate line '+k))).slice(0,32);l.me=me;l.peer=peer;l.ref=0;l.line=true}
+function ltLine(l){if(l===lt&&l.line&&!l.ws)wsOpen(l)}
+const ltStale=l=>!!l.dc&&Date.now()-l.dseen>(ltBusy()?8000:2500);
+function ltLost(l){if(l!==lt)return;const was=[l.dc,l.pc];l.dc=l.pc=null;l.direct=false;l.pings=[];l.tryAt=Date.now()+8000;was.forEach(x=>{try{x.close()}catch(e){}});if(!l.open)return;
+  if(!l.ws&&!l.line){ltEnd('The other phone dropped out. You can connect again.');return}
+  l.moved=true;ltLine(l);if(l.host){l.sig=null;l.vq.sig=''}else for(let i=0;i<4;i++)setTimeout(ltPing,300+i*300);
+  if(ltBusy())ltHalt('You\u2019re not on the same Wi-Fi any more. The rest of the songs go across when you are.',false,true);ltRefresh();ltBar()}
+function ltTry(l){l.tryAt=Date.now()+((l.tries2=(l.tries2||0)+1)<7?3e4:12e4);pcOld(l);pcOffer(l,true).then(o=>{l.offer=o.pc;if(l===lt&&!l.dc)ltSend({t:'o',d:o.text})}).catch(()=>{})}
+addEventListener('online',()=>{const l=lt;if(!l||!l.open)return;l.tryAt=Date.now()+3000;if(l.ws&&!l.dc)wsAgain(l)});
 const pcReady=pc=>new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,2500);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}})});
-function pack(kind,sdp){
+function pack(kind,sdp,near){ /* near: leave out addresses that would also work across the internet, so a direct link always means the same Wi-Fi or hotspot */
   const g=r=>(r.exec(sdp)||[])[1]||'',fp=g(/a=fingerprint:sha-256 ([0-9A-F:]+)/i).split(':').map(x=>parseInt(x,16));
-  const c=[...sdp.matchAll(/a=candidate:\S+ 1 udp \d+ (\S+) (\d+) typ host/gi)].map(m=>m[1]+'!'+m[2]).filter(x=>!/^(127\.|::1|fe80)/i.test(x)).sort((a,b)=>/:/.test(a)-/:/.test(b)).slice(0,5);
+  const c=[...sdp.matchAll(/a=candidate:\S+ 1 udp \d+ (\S+) (\d+) typ host/gi)].map(m=>m[1]+'!'+m[2]).filter(x=>!/^(127\.|::1|fe80)/i.test(x)&&!(near&&/^[23][\da-f]{0,3}:/i.test(x))).sort((a,b)=>/:/.test(a)-/:/.test(b)).slice(0,5);
   return ['CRATE1'+kind,g(/a=ice-ufrag:(\S+)/),g(/a=ice-pwd:(\S+)/),b64(fp),c.join(',')].join('~')}
 function unpack(s,kind){
   const p=String(s).split('~');if(p.length!==5||p[0]!=='CRATE1'+kind||!p.slice(1,4).every(x=>/^[\w+\/-]+$/.test(x)))return null;
@@ -1466,9 +1499,9 @@ function unpack(s,kind){
   return {type:kind==='o'?'offer':'answer',sdp:['v=0','o=- 1 2 IN IP4 127.0.0.1','s=-','t=0 0','a=group:BUNDLE 0','m=application 9 UDP/DTLS/SCTP webrtc-datachannel','c=IN IP4 0.0.0.0',
     ...c.map((x,i)=>'a=candidate:'+(i+1)+' 1 udp '+(2122260223-i*256)+' '+x[0]+' '+x[1]+' typ host'),
     'a=ice-ufrag:'+p[1],'a=ice-pwd:'+p[2],'a=fingerprint:sha-256 '+fp,'a=setup:'+(kind==='o'?'actpass':'active'),'a=mid:0','a=sctp-port:5000','a=max-message-size:262144',''].join('\r\n')}}
-async function pcOffer(l){const pc=pcNew(l);dcUse(l,pc,pc.createDataChannel('crate'));await pc.setLocalDescription(await pc.createOffer());await pcReady(pc);return {pc,text:pack('o',pc.localDescription.sdp)}}
-async function pcAnswer(l,text){const d=unpack(text,'o');if(!d)throw 0;const pc=pcNew(l);
-  await pc.setRemoteDescription(d);await pc.setLocalDescription(await pc.createAnswer());await pcReady(pc);return pack('a',pc.localDescription.sdp)}
+async function pcOffer(l,near){const pc=pcNew(l);dcUse(l,pc,pc.createDataChannel('crate'));await pc.setLocalDescription(await pc.createOffer());await pcReady(pc);return {pc,text:pack('o',pc.localDescription.sdp,near)}}
+async function pcAnswer(l,text,near){const d=unpack(text,'o');if(!d)throw 0;pcOld(l);const pc=pcNew(l);
+  await pc.setRemoteDescription(d);await pc.setLocalDescription(await pc.createAnswer());await pcReady(pc);return pack('a',pc.localDescription.sdp,near)}
 
 /* the online service: a small part of Supabase Realtime's protocol. It sees a channel name worked out from the code, and locked messages. */
 const ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -1477,16 +1510,18 @@ async function wsStart(l,code){
   l.code=code;l.me=uid();l.ref=0;l.topic='realtime:crate-'+hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('crate together '+code))).slice(0,32);
   l.pair=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveBits']);l.pub=b64(await crypto.subtle.exportKey('raw',l.pair.publicKey));wsOpen(l)}
 function wsOpen(l){
-  if(l!==lt)return;const w=l.ws=new WebSocket(LTS.url+'?apikey='+LTS.key+'&vsn=1.0.0');l.joined=false;
+  if(l!==lt)return;const w=l.ws=new WebSocket(LTS.url+'?apikey='+LTS.key+'&vsn=1.0.0');l.joined=false;let beat=0;
   const put=(topic,event,payload)=>{if(w.readyState===1)w.send(JSON.stringify({topic,event,payload,ref:String(++l.ref)}))};
-  w.onopen=()=>{put(l.topic,'phx_join',{config:{broadcast:{self:false,ack:false},presence:{key:''},private:false}});l.beat=setInterval(()=>put('phoenix','heartbeat',{}),25000)};
+  w.onopen=()=>{put(l.topic,'phx_join',{config:{broadcast:{self:false,ack:false},presence:{key:''},private:false}});l.beat=beat=setInterval(()=>put('phoenix','heartbeat',{}),25000)};
   w.onmessage=e=>{if(l!==lt)return;let m;try{m=JSON.parse(e.data)}catch(x){return}
     if(m.topic!==l.topic)return;
     if(m.event==='phx_reply'&&!l.joined){if(m.payload&&m.payload.status==='ok'){l.joined=true;l.tries=0;l.up=true;if(!l.host&&!l.key)wsHi(l);ltWait()}else w.close();return}
     if(m.event==='broadcast'&&m.payload&&m.payload.payload)wsGot(l,m.payload.payload).catch(()=>{})};
-  w.onclose=()=>{clearInterval(l.beat);if(l!==lt||l.ws!==w)return;l.joined=false;l.tries=(l.tries||0)+1;
+  w.onclose=()=>{clearInterval(beat);if(l!==lt||l.ws!==w)return;l.joined=false;l.tries=(l.tries||0)+1;
     if(!l.open&&l.tries>3){ltEnd('Couldn\u2019t reach the code service. Check your connection, or scan each other\u2019s screens instead.');return}
     l.again=setTimeout(()=>wsOpen(l),Math.min(8000,700*l.tries))}}
+/* leaving the Wi-Fi, or the app, can leave this line dead without saying so: make a new one */
+function wsAgain(l){const w=l.ws;clearInterval(l.beat);clearTimeout(l.again);l.ws=null;l.tries=0;try{w.close()}catch(e){}wsOpen(l)}
 function wsHi(l){if(l!==lt||l.key)return;wsSay(l,{k:'hi',pub:l.pub});l.hi=(l.hi||0)+1;if(l.hi===8)ltWait('No answer yet. Check the code, and that the other phone is still showing it.');setTimeout(()=>wsHi(l),1500)}
 async function wsKey(l,pub){const k=await crypto.subtle.importKey('raw',unb64(pub),{name:'ECDH',namedCurve:'P-256'},false,[]),bits=await crypto.subtle.deriveBits({name:'ECDH',public:k},l.pair.privateKey,256);
   const h=await crypto.subtle.importKey('raw',bits,'HKDF',false,['deriveKey']);
@@ -1499,15 +1534,15 @@ async function wsGot(l,m){
   if(m.to!==l.me)return;
   if(m.k==='full'&&!l.key){ltEnd('Someone has already joined with that code. Ask for a new one.');return}
   if(m.k==='ok'&&!l.host&&!l.key&&!l.peer){l.peer=m.f;l.key=await wsKey(l,m.pub);ltSend({t:'hey'});ltOpen();return}
-  if(m.k==='x'&&m.f===l.peer&&l.key){l.in=l.in.then(async()=>{const d=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(m.iv)},l.key,unb64(m.d));ltRecv(l,new TextDecoder().decode(d))}).catch(()=>{});await l.in}}
+  if(m.k==='x'&&m.f===l.peer&&l.key){l.in=l.in.then(async()=>{const d=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(m.iv)},l.key,unb64(m.d));ltRecv(l,new TextDecoder().decode(d),true)}).catch(()=>{});await l.in}}
 
 /* starting and ending */
-function ltNew(host){ltEnd('',true);lt={host,open:false,pcs:[],bits:{},out:Promise.resolve(),in:Promise.resolve(),peer:'',pings:[],off:null,A:[],E:[],them:'',nudge:0,z:0,lag:.05,cool:0,load:0,qv:0,map:new Map(),back:new Map(),names:new Map(),ask:{},need:new Map(),give:new Map(),skip:new Set(),late:new Set(),vq:{list:[],n:0,turn:{},sig:'',lock:null,out:new Set()},vs:[],vme:'',vseen:new Set(),vmap:new Map(),vok:false,xin:ltX(),xout:ltX(),run:0,pump:-1,seen:Date.now(),err:null};return lt}
+function ltNew(host){ltEnd('',true);lt={host,open:false,pcs:[],bits:{},out:Promise.resolve(),in:Promise.resolve(),peer:'',pings:[],off:null,A:[],E:[],them:'',nudge:0,z:0,lag:.05,cool:0,load:0,qv:0,map:new Map(),pics:new Map(),back:new Map(),names:new Map(),ask:{},need:new Map(),give:new Map(),skip:new Set(),late:new Set(),vq:{list:[],n:0,turn:{},sig:'',lock:null,out:new Set()},vs:[],vme:'',vseen:new Set(),vmap:new Map(),vok:false,xin:ltX(),xout:ltX(),run:0,pump:-1,seen:Date.now(),err:null};return lt}
 function ltOpen(){const l=lt;if(!l||l.open)return;l.open=true;l.seen=Date.now();camStop();
   if(compare)endCompare();loopA=loopB=null;clearInterval(loopTimer);
   l.tick=setInterval(ltTick,100);l.off=null;l.sig=null;if(l.host)ltPush();else for(let i=0;i<8;i++)setTimeout(ltPing,i*90);
-  updateTools();ltBar();ltSheet();shHello();ltMe();ltSend({t:'vh'});
-  if(l.host&&l.ws)pcOffer(l).then(o=>{l.offer=o.pc;ltSend({t:'o',d:o.text})}).catch(()=>{})}
+  updateTools();ltBar();if(l.host)ltChoose();else{ltSheet();l.fresh=true}shHello();ltMe();ltSend({t:'vh'});
+  if(l.host&&l.ws)ltTry(l)}
 /* swap usernames; l.them is the other person's, or '' if they haven't chosen one or have an older Crate */
 function ltMe(){if(together()&&shNm)ltSend({t:'me',n:shNm})}
 function ltEnd(msg,quiet){const l=lt;camStop();if(!l){return}
@@ -1515,6 +1550,7 @@ function ltEnd(msg,quiet){const l=lt;camStop();if(!l){return}
   clearInterval(l.tick);clearInterval(l.beat);clearTimeout(l.again);clearTimeout(l.slew);
   setTimeout(()=>{l.pcs.forEach(p=>{try{p.close()}catch(e){}});if(l.ws)try{l.ws.close()}catch(e){}},300);
   if(l.open){if(!l.host){const id=queue[qi];queue=queue.filter(x=>tracks.has(x));origQueue=queue.slice();qi=cur?Math.max(0,queue.indexOf(id)):-1;if(cur&&!queue.length){queue=[cur.id];origQueue=[cur.id];qi=0}applySpeed();preloadNext()}
+    if(l.ghost){if(!cur)closeNP();updateNP();updateProgress()}
     updateTools();if($('#modal .lt'))closeModal()}
   else if(msg&&$('#modal .lt'))ltHome(msg);
   ltBar();if(msg&&l.open)toast(msg,false,6000)}
@@ -1525,13 +1561,18 @@ function ltPong(m){const b=ltNow(),l=lt;if(!(m.a<=b))return;l.pings.push({rtt:b-
   const best=Math.min(...l.pings.map(p=>p.rtt)),good=l.pings.filter(p=>p.rtt<=best*1.3+2);l.off=mid(good.map(p=>p.off))}
 function ltTick(){const l=lt;if(!l||!l.open)return;const n=l.n=(l.n||0)+1,gap=Date.now()-l.seen;
   if(gap>7000&&!l.lost){l.lost=true;ltBar()}
-  if(gap>(l.ws?18e4:3e4)){ltEnd('The other phone dropped out. You can connect again.');return}
+  if(ltStale(l)){ltLine(l);if(l.ws&&n%10===0)ltOver(l,'{"t":"here"}')}
+  if(l.ws&&gap>8000&&Date.now()>(l.redo||0)){l.redo=Date.now()+(gap>4e4?3e4:1e4);wsAgain(l)}
+  if(l.host&&l.ws&&l.joined&&!l.dc&&gap<7000&&Date.now()>(l.tryAt||0))ltTry(l);
+  if(gap>(l.ws||l.line?18e4:3e4)){ltEnd('The other phone dropped out. You can connect again.');return}
   if(l.host){if(n%(l.direct?4:10)===0)ltPush()}
-  else{if(n%(l.direct?10:16)===0)ltPing();if(n%2)ltFollow();ltKeep()}
+  else{if(n%(l.direct?10:16)===0)ltPing();if(n%2)ltFollow();ltKeep();if(n%3===0&&ghost())updateProgress()}
   if(n%10===0)ltBar()}
 
 /* the leader: say what's playing and where */
-const ltQ=()=>queue.filter(id=>{const t=tracks.get(id);return t&&!t.missing&&(!lt.skip.has(id)||id===queue[qi])});
+/* The leader passes over songs that aren't on both phones, unless none are: then it plays on alone, and the other phone shows what's on. */
+const ltPass=()=>!!(lt&&lt.open&&lt.host&&lt.skip.size&&queue.some(id=>!lt.skip.has(id)&&tracks.has(id)&&!tracks.get(id).missing));
+const ltQ=()=>{const pass=ltPass();return queue.filter(id=>{const t=tracks.get(id);return t&&!t.missing&&(!pass||!lt.skip.has(id)||id===queue[qi])})};
 function ltPush(){const l=lt;if(!l||!l.open||!l.host)return;vqApply(l);
   const q=ltQ(),sig=q.join();if(sig!==l.sig){l.sig=sig;l.qv++;ltSend({t:'q',v:l.qv,l:q.map(id=>songFor(tracks.get(id)))})}
   const id=cur?queue[qi]:null,on=!!cur&&!held&&want&&!intr&&(!au.paused||Date.now()-pausedAt<1200||Date.now()-l.load<4000);
@@ -1544,16 +1585,19 @@ const ltRef=id=>id[0]==='~'?{h:id.slice(1)}:lt.back.has(id)?{h:lt.back.get(id)}:
 const ltRefs=ids=>ids.map(ltRef).filter(Boolean);
 /* where the leader's sound is right now, in seconds into the song */
 function ltWhere(){const l=lt,s=l.st;return (s.on&&l.A.length&&l.off!==null?mid(l.A)+(ltNow()+l.off)/1000*s.r:s.p)+l.nudge}
-function ltHear(s){const l=lt,o=l.st;l.st=s;if(!o||o.h!==s.h||o.r!==s.r||o.on!==s.on||o.z!==s.z){l.A=[];l.E=[];l.hops=0}
+function ltHear(s){const l=lt,o=l.st;l.st=s;if(!o||o.h!==s.h||o.r!==s.r||o.on!==s.on||o.z!==s.z){l.A=[];l.E=[];l.hops=0;if(ghost())setTimeout(updatePlayState)}
   if(s.ok){const a=s.p-s.at/1000*s.r;if(l.A.length&&Math.abs(a-mid(l.A))>.2){l.A=[];l.E=[];l.hops=0}l.A.push(a);if(l.A.length>9)l.A.shift()}
   ltFollow()}
 function ltFollow(){const l=lt,s=l.st,now=Date.now();if(!s||l.off===null||s.v!==l.qv)return;
   if(speed!==s.r){speed=s.r;applySpeed();updateTools()}
   if(repeat!==s.rep||shuffle!==s.sh){repeat=s.rep;shuffle=s.sh;updateModes();preloadNext()}
   if(!s.h){if(!au.paused)halt();return}
+  if(l.fresh){l.fresh=false;if($('#modal .ltn'))closeModal()} /* show the player as soon as there's something on */
+  if(l.shown!==s.h){l.shown=s.h;setTimeout(ltRefresh,60)}
   const id=l.map.get(s.h);
-  if(!id){if(l.miss!==s.h){l.miss=s.h;if(!au.paused)halt();ltBar()}return}
-  if(l.miss){l.miss=null;ltBar()}
+  if(!id){if(l.miss!==s.h){l.miss=s.h;const o=l.names.get(s.h)||{title:'Untitled'};l.ghost={id:'~'+s.h,title:o.title,artist:o.artist||'',album:'',dur:o.dur||0,art:null,ghost:true};if(!au.paused)halt();updateNP();ltPic(s.h);ltBar()}return}
+  if(l.miss){l.miss=l.ghost=null;updateNP();updateProgress();ltBar()}
+  if(tracks.has(id)&&!tracks.get(id).art)ltPic(s.h);
   const i=queue[s.i]===id?s.i:queue.indexOf(id),at=Math.max(0,ltWhere()),go=s.on&&!l.solo;if(i<0)return;
   if(!cur||cur.id!==id){
     if(l.auto&&now-l.load<2500)return; /* this phone moved on a moment before the leader */
@@ -1566,6 +1610,9 @@ function ltFollow(){const l=lt,s=l.st,now=Date.now();if(!s||l.off===null||s.v!==
   if(held&&now-l.load<4000&&au.paused){held.at=at;return} /* still loading: start from wherever the leader has got to */
   if(au.paused&&!intr&&now-(l.hush||0)>500&&now-l.load>1500&&now-(l.kick||0)>1500&&at<(cur.dur||1e9)-1){l.kick=now;
     if(held)loadAndPlay(qi,false,at);else{want=true;resumeCtx();seekTo(at+l.lag);l.jumped=true;l.E=[];l.cool=now+500;const p=au.play();if(p&&p.catch)p.catch(playFail)}}}
+/* artwork this phone doesn't have comes over small, once for each song */
+function ltPic(id){const l=lt;if(l.pics.has(id))return;l.pics.set(id,null);ltSend({t:'pic',id})}
+async function ltPicSend(l,id){const t=tracks.get(id);if(!t||!t.art)return;try{const i=new Image();i.src=t.art;await i.decode();const c=document.createElement('canvas');c.width=c.height=300;c.getContext('2d').drawImage(i,0,0,300,300);if(l===lt)ltSend({t:'img',id,d:c.toDataURL('image/jpeg',.75)})}catch(e){}}
 function ltKeep(){const l=lt,s=l.st,now=Date.now();
   if(!s||!s.on||!l.A.length||l.off===null||l.solo||held||au.paused||au.seeking||now<l.cool||!cur||cur.id!==l.map.get(s.h))return;
   const w=ltWhere();if(w<0||w>au.duration-1.2)return;
@@ -1606,15 +1653,24 @@ const ltSt=(m,st)=>[...m.values()].filter(s=>s.st===st),ltDirect=()=>!!(lt&&lt.d
 const ltSmall=a=>a.sort((x,y)=>(x.size||0)-(y.size||0));
 const ltBusy=()=>!!lt&&(ltSt(lt.need,'get').length+ltSt(lt.give,'get').length>0),ltAsking=()=>!!lt&&(ltSt(lt.need,'ask').length+ltSt(lt.give,'ask').length>0);
 function ltAdd(m,songs){let n=0;for(const s of songs)if(!m.has(s.id)){m.set(s.id,Object.assign(s,{st:'ask'}));n++}return n}
+/* A playlist that's picked goes into the other phone's Playlists as well, once its songs are there. mk: the one on its way here, with
+   the leader's or follower's ids for its songs (keys) and the songs they are on this phone (map). */
+function ltListOf(ids){const l=lt&&lt.from||curList();if(!l)return null;const own=l.ids.filter(id=>tracks.has(id));return own.length===ids.length&&ids.every(id=>own.includes(id))&&!(l.sh&&lt.sh&&lt.sh.has(l.id))?{i:l.from||l.id,n:l.name}:null}
+function ltMk(p,keys,map,lack){const i=p&&str(p.i,60),n=p&&str(p.n,60);lt.mk=i&&n?{i,n,keys,map:new Map(map),made:''}:null;if(!lack&&ltMake())toast('\u201c'+n+'\u201d is in your Playlists now',false,3500)}
+function ltMake(){const k=lt&&lt.mk;if(!k||lists.some(x=>x.id===k.i))return false;const ids=uniq(k.keys.map(x=>k.map.get(x)).filter(id=>id&&tracks.has(id)));if(!ids.length)return false;
+  let x=lists.find(x=>x.from===k.i);const was=!!x;if(x){if(x.sh)return false;const all=uniq(ids.concat(x.ids));k.made=x.name;if(all.join()===x.ids.join())return false;x.ids=all}
+  else{if(lists.some(y=>y.name===k.n&&ids.every(id=>y.ids.includes(id))))return false;x={id:uid(),name:k.n,ids,created:Date.now(),from:k.i};lists.push(x);k.made=k.n}
+  dbSaveLists();if(!was)render();return !was}
+function ltMkLand(id,own){const k=lt&&lt.mk;if(k&&k.keys.includes(id)){k.map.set(id,own);ltMake()}}
 /* leader: the person here picked a list */
 function ltCheck(ids,startId,sh){const l=lt,k=l.pick=uid(),list=ids.map(id=>tracks.get(id)).filter(Boolean),at=startId?list.findIndex(t=>t.id===startId):-1;l.pend=null;
-  l.check={k,ids:list.map(t=>t.missing?null:t.id),list:list.map(songFor),at,sh};ltSend({t:'chk',k,at,l:l.check.list});
+  l.check={k,ids:list.map(t=>t.missing?null:t.id),list:list.map(songFor),at,sh};l.mk=null;ltSend({t:'chk',k,at,l:l.check.list,p:ltListOf(ids)});
   setTimeout(()=>{if(l===lt&&l.check&&l.check.k===k)toast('Checking both phones\u2026')},500);
   setTimeout(()=>{if(l===lt&&l.check&&l.check.k===k){const c=l.check;l.check=null;l.skip=new Set();ltReady(c)}},12000)}
 /* follower: compare it with what's here */
 async function ltLook(l,m){const k=str(m.k,40),list=ltSongs(m.l);l.pick=k;const map=await ltMatch(list);if(l!==lt||l.pick!==k)return;
   const lack=list.filter(s=>!s.x&&!map.has(s.id)),have=list.filter(s=>s.x&&map.has(s.id)).map(s=>Object.assign(s,ltOwn(map.get(s.id))));
-  ltAdd(l.need,lack);ltAdd(l.give,have);ltSend({t:'ck',k,lack:lack.map(s=>s.id),have:have.map(s=>[s.id,s.size])});ltShown()}
+  ltAdd(l.need,lack);ltAdd(l.give,have);ltSend({t:'ck',k,lack:lack.map(s=>s.id),have:have.map(s=>[s.id,s.size])});ltMk(m.p,list.map(s=>s.id),map,lack.length);ltShown()}
 const ltOwn=id=>{const t=tracks.get(id);return {own:id,size:t.size||0}};
 function ltChecked(l,m){const c=l.check;if(!c||c.k!==m.k||!Array.isArray(m.lack)||!Array.isArray(m.have))return;l.check=null;
   const lack=new Set(m.lack),have=new Map(m.have.map(x=>[String(x[0]),num(x[1])]));l.skip=new Set(m.lack);
@@ -1626,16 +1682,18 @@ async function ltPicked(m,some){const l=lt,refs=Array.isArray(m.q)?m.q.slice(0,5
   const list=refs.map((f,i)=>{const s=f&&f.m&&typeof f.m.id==='string'?Object.assign(songIn(f.m),{id:f.m.id,x:!!f.m.x}):{id:''};
     if(s.id&&s.x&&ids[i]){Object.assign(s,ltOwn(ids[i]));have.push(s);l.skip.add(ids[i])}else if(s.id&&!s.x&&!ids[i])lack.push(s);return s});
   ltAdd(l.need,lack);ltAdd(l.give,have);ltSend({t:'pk',k,lack:lack.map(s=>s.id),have:have.map(s=>[s.id,s.size])});
+  if(!some)ltMk(m.p,refs.map(f=>f&&(f.m?f.m.id:f.h)),new Map(refs.map((f,i)=>[f&&(f.m?f.m.id:f.h),ids[i]])),lack.length);
   ltReady({k,ids,list,at:m.s>=0?at:-1,sh:m.sh===undefined?undefined:!!m.sh,some})}
 function ltPickedBack(l,m){if(m.k!==l.pick||!Array.isArray(m.lack)||!Array.isArray(m.have))return;const of=id=>tracks.get(String(id));
   ltAdd(l.give,m.lack.map(of).filter(Boolean).map(t=>Object.assign(songFor(t),{own:t.id})));
   ltAdd(l.need,m.have.map(x=>[of(x[0]),x[1]]).filter(x=>x[0]).map(x=>Object.assign(songFor(x[0]),{size:num(x[1]),fix:x[0].id})));ltShown()}
 /* leader: start now if everything is settled, else when someone answers */
-function ltReady(c){const l=lt;l.pend=c;if(ltAsking()){ltSend({t:'wait',on:true});l.wait=true;ltShown()}else ltStart()}
-function ltStart(){const l=lt,c=l.pend;if(!c||!l.host)return;const ok=id=>id&&!l.skip.has(id)&&tracks.has(id)&&!tracks.get(id).missing,both=c.ids.filter(ok);
+function ltReady(c){const l=lt;l.pend=c;ltAuto();if(ltAsking()&&!ltDirect()){ltStart();ltShown()}else if(ltAsking()){ltSend({t:'wait',on:true});l.wait=true;ltShown()}else ltStart()}
+function ltStart(){const l=lt,c=l.pend;if(!c||!l.host)return;const ok=id=>id&&!l.skip.has(id)&&tracks.has(id)&&!tracks.get(id).missing,own=c.ids.filter(id=>id&&tracks.has(id)&&!tracks.get(id).missing);let both=c.ids.filter(ok);
+  if(!both.length&&!ltBusy())both=own; /* none to come either: play them here, and show them there */
   if(!both.length){if(!ltBusy()){l.pend=null;l.wait=false;ltSend({t:'wait',on:false});ltJobShow()}return} /* nothing to play yet: the first song to land comes back here */
   l.pend=null;l.wait=false;ltSend({t:'wait',on:false});ltJobShow();if(c.some){c.some(both);return}
-  l.order=c;const sh=c.sh===undefined?shuffle:c.sh,s=c.at>=0?ok(c.ids[c.at])?c.ids[c.at]:c.ids.slice(c.at).find(ok)||both[0]:sh?both[Math.floor(Math.random()*both.length)]:both[0];
+  l.order=c;const sh=c.sh===undefined?shuffle:c.sh,s=c.at>=0?both.includes(c.ids[c.at])?c.ids[c.at]:c.ids.slice(c.at).find(id=>both.includes(id))||both[0]:sh?both[Math.floor(Math.random()*both.length)]:both[0];
   startQueue(c.ids.filter(id=>id&&tracks.has(id)),s,c.sh,true)}
 /* leader: a song is now on both phones. Leave it where it is if its turn is still to come, else play it next. */
 function ltLanded(own,listId){const l=lt,c=l.order;l.skip.delete(own);vqLanded(l,own,listId);
@@ -1650,22 +1708,26 @@ function ltLanded(own,listId){const l=lt,c=l.order;l.skip.delete(own);vqLanded(l
   if(!shuffle)origQueue=queue.slice();preloadNext();updateTools();ltPush();
   if(l.dry){l.dry=false;next2()}}
 const next2=()=>next(true);
+/* On a direct link nobody has to tap anything: the phone without the songs asks for them by itself. Over the internet they can't be sent,
+   so they're put off (later), and asked for as soon as there's a direct link. */
+function ltAuto(){if(ltDirect()&&ltSt(lt.need,'ask').length)ltGet()}
+function ltAgain(l){const a=ltSt(l.need,'no').filter(s=>s.later);a.forEach(s=>{s.st='ask'});if(a.length)ltSend({t:'ask',ids:a.map(s=>s.id)})}
 /* answers */
-function ltGet(){const l=lt;if(!l||!ltDirect())return;const a=ltSt(l.need,'ask');if(!a.length)return;
-  const go=()=>{if(l!==lt)return;a.forEach(s=>{if(s.st==='ask')s.st='get'});ltTally(l.xin,a);ltSend({t:'get',ids:a.map(s=>s.id)});ltAnswer()};
+function ltGet(){const l=lt;if(!l||!ltDirect())return;if(!ltSt(l.need,'ask').length)return;
+  const go=()=>{if(l!==lt||!ltDirect())return;const a=ltSt(l.need,'ask');if(!a.length)return;a.forEach(s=>{s.st='get';s.later=false});ltTally(l.xin,a);ltSend({t:'get',ids:a.map(s=>s.id)});ltAnswer()};
   if(!navigator.storage||!navigator.storage.estimate){go();return}
   if(navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-  navigator.storage.estimate().then(e=>{if(e.quota&&e.quota-e.usage<a.reduce((n,s)=>n+s.size,0)*1.05){l.full=true;ltJobShow()}else{l.full=false;go()}},go)}
+  navigator.storage.estimate().then(e=>{if(e.quota&&e.quota-e.usage<ltSt(l.need,'ask').reduce((n,s)=>n+s.size,0)*1.05){l.full=true;ltJobShow(true)}else{l.full=false;go()}},go)}
 function ltAnswer(){if(lt.host)ltStart();ltJobShow();ltBar()}
 const ltTally=(x,a)=>{x.of+=a.length;x.total+=a.reduce((n,s)=>n+(s.size||0),0)},ltX=()=>({n:0,of:0,bytes:0,total:0,bad:0});
-function ltSkip(tell){const l=lt;if(!l)return;[l.need,l.give].forEach(m=>ltSt(m,'ask').forEach(s=>{s.st='no'}));if(tell)ltSend({t:'skip'});if($('#modal .ltjob')&&!ltBusy())ltJobEnd();ltAnswer()}
-function ltHalt(msg,tell){const l=lt;if(!l)return;[l.need,l.give].forEach(m=>ltSt(m,'get').forEach(s=>{s.st='no'}));l.run++;if(l.wake)l.wake();[l.sc,l.rc].forEach(c=>{if(c)try{c.close()}catch(e){}});l.sc=l.rc=null;l.xin=ltX();l.xout=ltX();
+function ltSkip(tell){const l=lt;if(!l)return;[l.need,l.give].forEach(m=>ltSt(m,'ask').forEach(s=>{s.st='no';s.later=!ltDirect()}));if(tell)ltSend({t:'skip'});if($('#modal .ltjob')&&!ltBusy())ltJobEnd();ltAnswer()}
+function ltHalt(msg,tell,later){const l=lt;if(!l)return;[l.need,l.give].forEach(m=>ltSt(m,'get').forEach(s=>{s.st='no';s.later=!!later}));l.run++;if(l.wake)l.wake();[l.sc,l.rc].forEach(c=>{if(c)try{c.close()}catch(e){}});l.sc=l.rc=null;l.xin=ltX();l.xout=ltX();
   if(tell)ltSend({t:'halt'});if($('#modal .ltjob')&&!ltAsking())ltJobEnd();if(msg)toast(msg,false,6000);ltAnswer()}
 /* one of them has finished or failed */
 function ltTick1(x,m,id,ok){const l=lt,s=m.get(id);x.n++;if(ok)m.delete(id);else{x.bad++;if(s)s.st='no'}
   const other=x===l.xin?l.xout:l.xin;if(!ltBusy()){const inn=l.xin,out=l.xout,good=a=>a.n-a.bad,bad=inn.bad+out.bad;l.xin=ltX();l.xout=ltX();if(l.host&&l.pend)ltStart();
     const seen=$('#modal .ltjob')&&!ltAsking();if(seen)ltJobEnd();if(seen&&good(inn)&&$('#modal').hidden&&svAll().length)svOpen(svAll());
-    toast([good(inn)?plural(good(inn))+' added to your Crate':'',good(out)?plural(good(out))+' sent':'',bad?bad+' didn\u2019t come through':''].filter(Boolean).join('. '),false,5000);if(good(inn))render()}
+    toast([good(inn)?plural(good(inn))+' added to your Crate'+(l.mk&&l.mk.made?', in the playlist \u201c'+l.mk.made+'\u201d':''):'',good(out)?plural(good(out))+' sent':'',bad?bad+' didn\u2019t come through':''].filter(Boolean).join('. '),false,5000);if(good(inn))render()}
   ltJobShow();ltBar()}
 /* sending, one song at a time */
 async function ltGive(l){
@@ -1694,7 +1756,7 @@ function ltTake(l,ch){if(l!==lt||!l.open||l.rc){ch.close();return}
     q=q.then(async()=>{let t=null;try{if(c.n!==c.h.size)throw 0;const buf=await new Blob(c.parts).arrayBuffer();c.parts=[];
         t=await matchSong(c.h,false)||await songKeep(c.h,buf,l.xin.n,c.s.fix);if(!t.art){const g=await readTags(new File([buf],t.file));if(g.picture){t.art=await makeArt(g.picture);dbPutTrack(t,null).catch(()=>{})}}}catch(e){}
       if(!live()){if(t)render();return}
-      end(c.s.id,!!t);if(t){shLand(c.s.id,t.id);if(!l.host)l.vmap.set(c.s.id,t.id);if(l.host)ltLanded(t.id,c.s.id);else if(l.list&&l.names.has(c.s.id))ltUse(new Map(l.map).set(c.s.id,t.id),l.list,l.qv)}})}}
+      if(t)ltMkLand(c.s.id,t.id);end(c.s.id,!!t);if(t){shLand(c.s.id,t.id);if(!l.host)l.vmap.set(c.s.id,t.id);if(l.host)ltLanded(t.id,c.s.id);else if(l.list&&l.names.has(c.s.id))ltUse(new Map(l.map).set(c.s.id,t.id),l.list,l.qv)}})}}
 function ltJobMsg(l,m){const ids=(Array.isArray(m.ids)?m.ids:[]).slice(0,5000).map(String);
   switch(m.t){
     case 'chk':if(!l.host)return ltLook(l,m);break;
@@ -1703,7 +1765,7 @@ function ltJobMsg(l,m){const ids=(Array.isArray(m.ids)?m.ids:[]).slice(0,5000).m
     case 'lack':if(l.host){const a=ids.map(id=>tracks.get(id)).filter(t=>t&&!t.missing);a.forEach(t=>l.skip.add(t.id));if(ltAdd(l.give,a.map(t=>Object.assign(songFor(t),{own:t.id}))))ltShown();preloadNext();ltPush()}break;
     case 'wait':if(!l.host){l.wait=!!m.on;ltJobShow()}break;
     case 'ask':ids.forEach(id=>{const s=l.give.get(id);if(s&&s.st==='no')s.st='ask'});ltShown();break;
-    case 'get':{const a=ids.map(id=>l.give.get(id)).filter(s=>s&&s.st==='ask');if(!a.length||!ltDirect())return;a.forEach(s=>{s.st='get'});ltTally(l.xout,a);ltAnswer();ltGive(l);break}
+    case 'get':{const a=ids.map(id=>l.give.get(id)).filter(s=>s&&s.st!=='get');if(!a.length||!ltDirect())return;a.forEach(s=>{s.st='get'});ltTally(l.xout,a);ltAnswer();ltGive(l);break}
     case 'got':{const s=l.give.get(String(m.id));if(!s||s.st!=='get')return;if(l.wake)l.wake();ltTick1(l.xout,l.give,s.id,!!m.ok);if(m.ok&&l.host)ltLanded(s.own,s.id);break}
     case 'skip':ltSkip();break;
     case 'halt':ltHalt('Sending was stopped. Songs that had already arrived are kept.');break}}
@@ -1713,18 +1775,18 @@ const ltJobText=()=>{const l=lt,a=[],x=(w,t)=>w+' '+Math.min(t.of,t.n+1)+' of '+
   const n=ltSt(l.need,'ask').length,g=ltSt(l.give,'ask').length;if(n)a.push(plural(n)+' missing here');if(g)a.push(n?g+' on the other phone':plural(g)+' missing on the other phone');return a.join(', ')};
 const ltPc=()=>{const l=lt,t=l.xin.total+l.xout.total;return t?Math.min(100,(l.xin.bytes+l.xout.bytes)/t*100).toFixed(1):0};
 function ltJobEnd(){closeModal();if(lt&&lt.vback)vqSheet()} /* it came up over the vote: go back there */
-function ltShown(){if(!$('#modal .ltjob'))lt.vback=!!$('#modal .vq');if(ltAsking()&&($('#modal').hidden||$('#modal .lt')))ltJobShow(true);else ltJobShow();ltBar()}
+function ltShown(){ltAuto();if(!$('#modal .ltjob'))lt.vback=!!$('#modal .vq');if(ltAsking()&&($('#modal').hidden||$('#modal .lt')))ltJobShow(true);else ltJobShow();ltBar()}
 function ltJobShow(open){const l=lt;if(!l||!l.open||!(open||$('#modal .ltjob')))return;if(!ltAsking()&&!ltBusy()){if($('#modal .ltjob'))ltJobEnd();return}
   const need=ltSt(l.need,'ask'),give=ltSt(l.give,'ask'),busy=ltBusy(),can=ltDirect(),ask=need.length+give.length,big=a=>fmtSize(a.reduce((n,s)=>n+(s.size||0),0)),them=n=>n===1?'it':'them',top=$('#modal .ltjob')?$('#modal .sheet').scrollTop:0;
   const rows=(m,w)=>{const a=ltSmall([...m.values()].filter(s=>s.st!=='no'));return a.slice(0,60).map(s=>'<div class="qrow"><div class="qm"><b>'+esc(s.title)+'</b><span>'+esc(s.artist||'Unknown artist')+' \u00b7 '+(s.st==='get'?w:fmtSize(s.size||0))+'</span></div></div>').join('')+(a.length>60?'<div class="note">and '+(a.length-60)+' more</div>':'')};
-  const why=ask&&!can?'You\u2019re connected through the internet, and songs only go straight from phone to phone. To send '+them(ask)+', get on the same Wi-Fi or hotspot and connect by scanning, or use Share playlist.':
+  const why=ask&&!can?'You\u2019re connected over the internet, and songs only go straight from phone to phone. To send '+them(ask)+', put both phones on the same Wi-Fi, or turn on Personal Hotspot on one and join it with the other. '+(ask===1?'It goes':'They go')+' across by '+(ask===1?'itself':'themselves')+' once the phones find each other. If nothing happens in a minute, stop and connect again by scanning.':
     need.length&&l.full?'There isn\u2019t enough room on this phone for '+them(need.length)+'. Free up some space, or carry on without '+them(need.length)+'.':
-    (need.length?'The other phone can send you '+(need.length===1?'this':'these')+', '+big(need)+' in all. ':'')+(give.length?(need.length?'It needs some from you too, and gets':'The other phone gets')+' '+them(give.length)+' by tapping Get there. ':'')+
-    (busy?'Keep Crate open on both phones. Each song plays as soon as its turn comes or it has landed.':ask&&[...need,...give].every(s=>SHK.test(s.id))?'They go into the playlist you share.':'Songs you both have start straight away, and the rest join in as they arrive.');
+    (need.length?'The other phone can send you '+(need.length===1?'this':'these')+', '+big(need)+' in all. ':'')+(give.length?(need.length?'It needs some from you too, and gets':'The other phone gets')+' '+them(give.length)+' by itself, or by tapping Get there. ':'')+
+    (busy?(ltSt(l.need,'get').length?'They go straight into your Crate, so there\u2019s nothing to download or unzip. ':'They go straight into Crate on the other phone. ')+'Keep Crate open on both phones. Each song plays as soon as its turn comes or it has landed.':ask&&[...need,...give].every(s=>SHK.test(s.id))?'They go into the playlist you share.':'Songs you both have start straight away, and the rest join in as they arrive.');
   ltShow('Songs to share','<div class="sub ltjob" id="ltJob" role="status">'+esc(ltJobText())+'</div>'+(busy?'<div class="ltp"><i id="ltP" style="width:'+ltPc()+'%"></i></div>':'')+'<div class="note">'+why+'</div>'+
     (l.need.size&&rows(l.need)?'<h4>Not on this phone</h4>'+rows(l.need,'on its way'):'')+(l.give.size&&rows(l.give)?'<h4>Not on the other phone</h4>'+rows(l.give,'being sent'):''),
-    (ask?'<button class="btn" data-act="ltskip">'+(l.wait?'Play without '+them(ask):'Not now')+'</button>':'<button class="btn warn" data-act="lthalt">Stop sending</button>')+
-    (need.length&&can&&!l.full?'<button class="btn pri" data-act="ltget">Get '+them(need.length)+'</button>':'<button class="btn'+(ask?'':' pri')+'" data-act="closemodal">Hide</button>'));$('#modal .sheet').scrollTop=top}
+    (ask&&!can?'<button class="btn pri" data-act="ltok">OK</button>':(ask?'<button class="btn" data-act="ltskip">'+(l.wait?'Play without '+them(ask):'Not now')+'</button>':'<button class="btn warn" data-act="lthalt">Stop sending</button>')+
+    (need.length&&can&&!l.full?'<button class="btn pri" data-act="ltget">Get '+them(need.length)+'</button>':'<button class="btn'+(ask?'':' pri')+'" data-act="closemodal">Hide</button>')));$('#modal .sheet').scrollTop=top}
 
 /* a song in the queue that this phone doesn't have */
 const ltName=id=>lt&&id[0]==='~'?lt.names.get(id.slice(1)):null;
@@ -1764,10 +1826,14 @@ async function ltGot(l,m){
     case 'v':if(l.host)await vqDo(l,'g',m);break;
     case 'vs':if(!l.host)await vqGot(l,m);break;
     case 'vl':if(!l.host){const a=(Array.isArray(m.ids)?m.ids:[]).slice(0,VQMAX).map(id=>tracks.get(String(id))).filter(t=>t&&!t.missing);ltAdd(l.give,a.map(t=>Object.assign(songFor(t),{own:t.id})));ltShown()}break;
+    case 'line':if(!l.host&&!l.ws&&!l.line&&/^[\w-]{43}$/.test(m.k)){await ltLineKey(l,m.k,'g','h');ltSend({t:'lined'})}break;
+    case 'lined':if(l.host&&l.lk&&!l.line)await ltLineKey(l,l.lk,'h','g');break;
+    case 'pic':if(l.host)await ltPicSend(l,str(m.id,80));break;
+    case 'img':{const d=pic(m.d),id=str(m.id,80);if(!l.host&&d&&d.length<2e5&&l.pics.has(id)){l.pics.set(id,d);if(l.st&&l.st.h===id){updateNP();updateProgress();if(cur&&!ghost())setMedia();ltRefresh()}}break}
     case 'say':toast(String(m.m).slice(0,200),false,4000);break;
     case 'f':{const sha={};for(const id of (Array.isArray(m.ids)?m.ids:[]).slice(0,5000)){const t=tracks.get(id);if(t&&!t.missing)sha[id]=await songHash(t).catch(()=>'')}ltSend({t:'g',k:m.k,sha});break}
     case 'g':if(l.ask[m.k]){l.ask[m.k](m.sha||{});delete l.ask[m.k]}break;
-    case 'o':if(!l.host&&l.ws)ltSend({t:'w',d:await pcAnswer(l,m.d)});break;
+    case 'o':if(!l.host&&l.ws&&!l.dc)ltSend({t:'w',d:await pcAnswer(l,m.d,true)});break;
     case 'w':if(l.host&&l.offer){const d=unpack(m.d,'a');if(d)await l.offer.setRemoteDescription(d)}break;
     case 'bye':ltEnd('',true);toast((l.them||'The other phone')+' left. You\u2019re playing on your own now.',false,5000);break}}
 
@@ -1794,7 +1860,9 @@ function ltHome(msg){
     '<button class="item" data-act="username" data-v="home"><span>Your username</span>'+meTag()+'</button><h4>Start it on this phone</h4><button class="item" data-act="lthost"><span>Scan each other\u2019s screens</span><small>same Wi-Fi or hotspot</small></button><button class="item" data-act="ltcode"><span>Get a short code</span><small>works on mobile data</small></button>'+
     '<h4>Join the other phone</h4><button class="item" data-act="ltscan"><span>Scan their screen</span><small>same Wi-Fi or hotspot</small></button><button class="item" data-act="lttype"><span>Type their code</span><small>6 letters or numbers</small></button><button class="item" data-h="cards" data-k="together" style="margin-top:10px"><span>How it works</span><small>quick look</small></button>',
     '<button class="btn" data-act="closemodal">Close</button>')}
-function ltOpenSheet(){if(together()&&(ltBusy()||ltAsking()))ltJobShow(true);else if(together())ltSheet();else cards('together')}
+/* over the internet: they've been told, so leave it until there's a direct link */
+function ltPutOff(){[lt.need,lt.give].forEach(m=>ltSt(m,'ask').forEach(s=>{s.st='no';s.later=true}));ltBar()}
+function ltOpenSheet(){if(together()&&!ltDirect())ltPutOff();if(together()&&(ltBusy()||ltAsking()))ltJobShow(true);else if(together())ltSheet();else cards('together')}
 async function ltHost(){const l=ltNew(true);ltShow('Step 1 of 2','<div class="note"><b>Both phones must be on the same Wi-Fi or hotspot.</b> On the other phone, open Play together and tap <b>Scan their screen</b>. Point it at this:</div><div class="qr" id="ltQr"></div>','<button class="btn" data-act="ltback">Back</button><button class="btn pri" data-act="lthost2">Next: scan theirs</button>');
   try{const o=await pcOffer(l),svg=await qrSVG(o.text);l.offer=o.pc;if(lt===l&&$('#ltQr'))$('#ltQr').innerHTML=svg}catch(e){if(lt===l)ltEnd('This phone couldn\u2019t set that up. Try a short code instead.')}}
 const CAMBOX='<div class="qr cam"><video id="ltCam" playsinline muted autoplay></video></div><div class="note" id="ltSay" role="status">';
@@ -1818,25 +1886,32 @@ async function ltPaste(){let t;try{t=await navigator.clipboard.readText()}catch(
 document.addEventListener('paste',e=>{if(e.target.id==='ltIn'&&e.clipboardData&&ltCodeOf(e.clipboardData.getData('text'))){e.preventDefault();ltFill(e.clipboardData.getData('text'))}});
 /* going to Messages to send the code can cut the line to the code service, so make a new one on the way back */
 let ltAway=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){ltAway=Date.now();return}
-  const l=lt,w=l&&l.ws;if(!w||l.open||Date.now()-ltAway<1500)return;clearInterval(l.beat);clearTimeout(l.again);l.ws=null;l.tries=0;try{w.close()}catch(e){}wsOpen(l)});
+  const l=lt,w=l&&l.ws;if(!w||l.open||Date.now()-ltAway<1500)return;wsAgain(l)});
 function ltType(){camStop();ltShow('Type their code','<div class="note">On the other phone, open Play together and tap <b>Get a short code</b>.</div><input type="text" id="ltIn" class="code" maxlength="9" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="The code on the other phone" placeholder="ABC 234">'+(navigator.clipboard&&navigator.clipboard.readText?'<button class="btn ltpaste" data-act="ltpaste">Paste code</button>':'')+'<div class="note" id="ltSay" role="status"></div>','<button class="btn" data-act="ltback">Back</button><button class="btn pri" data-act="ltjoin">Join</button>');setTimeout(()=>{const i=$('#ltIn');if(i)i.focus()},50)}
 function ltJoin(){const i=$('#ltIn');if(!i)return;const c=i.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==6||[...c].some(x=>!ABC.includes(x))){$('#ltSay').textContent='Codes have 6 letters or numbers. Check it and try again.';return}
   const l=ltNew(false);$('#ltSay').textContent='Connecting\u2026';wsStart(l,c).catch(()=>ltEnd('This phone couldn\u2019t set that up.'))}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ltIn'){e.preventDefault();ltJoin()}});
 function ltWait(m){const e=$('#ltSay');if(e&&lt&&!lt.open)e.textContent=m||(lt.host?'Waiting for them to join\u2026':'Looking for the other phone\u2026')}
-const ltStep=()=>{const l=lt;if(l.lost)return 'Lost touch, trying again\u2026';if(ltBusy()||ltAsking())return ltJobText();if(l.host)return cur?'This phone leads':'Pick something to play';
-  if(l.solo)return 'Paused here. Tap play to rejoin';if(l.miss){const s=l.names.get(l.miss);return 'You don\u2019t have \u201c'+(s?s.title:'this song')+'\u201d. Waiting for the next one'}
+const ltStep=()=>{const l=lt;if(l.lost)return 'Lost touch, trying again\u2026';if(ltBusy()||(ltAsking()&&ltDirect()))return ltJobText();if(l.host)return cur?'This phone leads':'Pick something to play';
+  if(l.solo)return 'Paused here. Tap play to rejoin';if(l.miss){const s=l.names.get(l.miss);return '\u201c'+(s?s.title:'This song')+'\u201d is only on the other phone'}
   if(!l.st||!l.st.h)return 'Pick something to play';if(!l.st.on)return 'Paused';return l.err!==null&&Math.abs(l.err)<.04?'In time':'Getting in time\u2026'};
 function ltBar(){const b=$('#ltbar');b.hidden=!together();if(b.hidden)return;vqShow();const at=ltStep(),n=vqLeft(),t=n&&/^(This phone leads|In time|Pick|Paused$)/.test(at)?plural(n)+' to vote on':at;const k=lt.them+'\n'+t;if(b.dataset.t!==k){b.dataset.t=k;b.innerHTML='<b>'+(lt.them?'Playing with '+user(lt.them):'Playing together')+'</b><span>'+esc(t)+'</span>'}const e=$('#ltNow');if(e&&e.textContent!==at)e.textContent=at;const j=$('#ltJob');if(j){j.textContent=ltJobText();const p=$('#ltP');if(p)p.style.width=ltPc()+'%'}}
 const ltMs=()=>{const n=Math.round(lt.nudge*1000);return n?Math.abs(n)+' ms '+(n>0?'earlier':'later'):'0 ms'};
 function ltSheet(){const l=lt;
   const no=ltSt(l.need,'no'),out=ltSt(l.give,'no'),row=(s,w)=>'<div class="qrow"><div class="qm"><b>'+esc(s.title)+'</b><span>'+esc(s.artist||'Unknown artist')+' \u00b7 '+w+'</span></div></div>';
-  ltShow('Playing together','<div class="sub" id="ltNow">'+esc(ltStep())+'</div><div class="people"><div>'+(shNm?user(shNm):'<span>No username yet</span>')+(shNm?'<small>you</small>':'<button class="btn" data-act="username" data-v="sheet">Choose</button>')+'</div><div>'+user(l.them||'The other phone')+'<small>'+(l.host?'following':'leading')+'</small></div></div><div class="note">Play, pause and pick songs on either phone. '+(l.direct?'You\u2019re connected directly to each other.':'You\u2019re connected through the internet.')+'</div>'+
+  const on=onNow();
+  ltShow('Playing together','<div class="sub" id="ltNow">'+esc(ltStep())+'</div>'+(on&&(l.host||l.st&&l.st.h)?'<div class="ltsong"><img src="'+esc(artOf(on))+'" alt=""><div><b>'+esc(on.title)+'</b><span>'+esc(artistOf(on))+'</span></div></div>':'')+'<div class="people"><div>'+(shNm?user(shNm):'<span>No username yet</span>')+(shNm?'<small>you</small>':'<button class="btn" data-act="username" data-v="sheet">Choose</button>')+'</div><div>'+user(l.them||'The other phone')+'<small>'+(l.host?'following':'leading')+'</small></div></div>'+(l.host?'<button class="item" data-act="ltchoose"><span>Play a playlist</span><small>both phones</small></button>':'')+'<div class="note">Play, pause and pick songs on either phone. '+(l.direct?'You\u2019re connected directly to each other.'+(l.ws||l.line?' If you leave the Wi-Fi, it carries on over the internet.':''):'You\u2019re connected through the internet.')+'</div>'+
     '<button class="item" data-act="vqsheet"><span>Vote on what\u2019s next</span><small>'+(vqAll().length?plural(vqAll().length):'add songs')+'</small></button>'+
     (no.length+out.length?'<h4>Left out</h4><div class="note">These are only on one phone.</div>'+no.slice(0,30).map(s=>row(s,'not on this phone')).join('')+out.slice(0,30).map(s=>row(s,'not on the other phone')).join(''):'')+
     (l.near?'<div class="note">'+(l.near===1?'One song is':l.near+' songs are')+' a different file on each phone, so '+(l.near===1?'it':'they')+' may be slightly out.</div>':'')+(no.length?'<button class="btn" data-act="ltask">Get the missing songs</button>':'')+'<h4>Line up the sound</h4><div class="note">Bluetooth headphones and speakers add a delay. If this phone sounds late, tap Earlier. If it sounds early, tap Later.</div>'+
     '<div class="ltn"><button class="btn" data-act="ltnudge" data-v="0.02">Earlier</button><output id="ltMs">'+ltMs()+'</output><button class="btn" data-act="ltnudge" data-v="-0.02">Later</button></div>',
     '<button class="btn warn" data-act="ltleave">Stop playing together</button><button class="btn pri" data-act="closemodal">Done</button>')}
+/* just connected: what shall we play? */
+function ltChoose(){const own=l=>l.ids.filter(id=>tracks.has(id)).length,ls=lists.filter(own),n=tracks.size,row=(id,name,k)=>'<button class="item" data-act="ltplay" data-id="'+id+'"><span>'+esc(name)+'</span><small>'+plural(k)+'</small></button>';
+  ltShow('You\u2019re connected','<div class="note">Pick a playlist to play together. '+(lt.direct?'Any songs the other phone is missing go across by themselves.':'If you\u2019re not on the same Wi-Fi or hotspot, you hear the songs you both have.')+'</div>'+
+    (cur?'<button class="item" data-act="closemodal"><span>Carry on with \u201c'+esc(cur.title)+'\u201d</span></button>':'')+ls.map(l=>row(l.id,l.name,own(l))).join('')+(n?row('all','All songs',n):''),
+    '<button class="btn" data-act="closemodal">Choose later</button>')}
+function ltPlay(id){const l=lists.find(x=>x.id===id),ids=id==='all'?sortedSongs().map(t=>t.id):l?l.ids.filter(x=>tracks.has(x)):[];closeModal();if(!together()||!ids.length)return;lt.from=l||{ids:[]};startQueue(ids,null,false);if(lt)lt.from=null}
 function ltRefresh(){if(together()&&$('#modal .ltn')){const y=$('#modal .sheet').scrollTop;ltSheet();$('#modal .sheet').scrollTop=y}}
 function ltNudge(d){const l=lt;if(!together())return;l.nudge=Math.max(-1,Math.min(1,Math.round((l.nudge+d)*1000)/1000));l.E=[];l.cool=0;if(l.host){l.z++;ltPush()}$('#ltMs').textContent=ltMs()}
 /* ---------- voting on what plays next ----------
@@ -2063,7 +2138,7 @@ const shCode=t=>(/crate:([\w-]{22})(?![\w-])/.exec(String(t))||[])[1]||'';
 async function shCopy(l){try{await navigator.clipboard.writeText(shText(l));toast('Invite copied. Send it to one person.')}catch(e){toast('Couldn\u2019t copy the invite.')}}
 function shOpenSheet(){openModal('<h3>Open shared</h3><h4>To add songs together</h4><div class="note" style="font-size:14px">Copy the whole invite they sent you, then paste it here.</div><input type="text" id="shIn" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Invite" placeholder="Paste it here">'+
   '<div class="note" id="shSay" role="status"></div><div class="acts" style="margin-top:0">'+(navigator.clipboard&&navigator.clipboard.readText?'<button class="btn" data-act="shpaste">Paste invite</button>':'')+'<button class="btn pri" data-act="shjoin">Join</button></div>'+
-  '<h4>A playlist file</h4><button class="item" data-act="plfile"><span>Open a playlist file</span><small>.zip</small></button><div class="acts"><button class="btn" data-act="closemodal">Close</button></div>')}
+  '<h4>A playlist file</h4><div class="note" style="font-size:14px">Save the file they sent you to Files first. <b>Don\u2019t unzip it</b>, Crate does that. If you\u2019ve tapped it and got a folder, pick the file ending in .zip instead.</div><button class="item" data-act="plfile"><span>Open a playlist file</span><small>.zip</small></button><div class="acts"><button class="btn" data-act="closemodal">Close</button></div>')}
 const shSay=m=>{const e=$('#shSay');if(e)e.textContent=m;else toast(m,false,6000)};
 async function shPaste(){let t;try{t=await navigator.clipboard.readText()}catch(e){shSay('Press and hold the box, then tap Paste.');const i=$('#shIn');if(i)i.focus();return}const i=$('#shIn');if(!i)return;i.value=t.replace(/\s+/g,' ');shSay(shCode(t)?'Now tap Join.':'There\u2019s no invite in what you copied.')}
 async function shJoin(k){
@@ -2130,7 +2205,7 @@ let fsOn=false,fsT=0,fsVis='edge';try{const v=localStorage.getItem('crate-fs');i
 function fsShow(){$('#fs').classList.remove('clean');clearTimeout(fsT);fsT=setTimeout(()=>{if(fsOn)$('#fs').classList.add('clean')},3500)}
 function fsMode(v){if(v){fsVis=v;try{localStorage.setItem('crate-fs',v)}catch(e){}}rings=[];$('#fs').dataset.vis=fsVis;
   $('#fsModes').innerHTML=VIS.filter(x=>x[0]!=='off').map(x=>'<button data-act="fsmode" data-id="'+x[0]+'" class="'+(x[0]===fsVis?'on':'')+'" aria-pressed="'+(x[0]===fsVis)+'">'+x[1]+'</button>').join('')}
-function fsOpen(){if(!cur)return;fsOn=true;$('#fs').hidden=false;fsMode();fsShow();visWake()}
+function fsOpen(){if(!onNow())return;fsOn=true;$('#fs').hidden=false;fsMode();fsShow();visWake()}
 function fsClose(){if(!fsOn)return;fsOn=false;clearTimeout(fsT);$('#fs').hidden=true;rings=[];$('#npArt').style.transform='';visWake()}
 let rings=[],visOn=false,lv=new Float32Array(CH),lastBeat=0,lastRing=0,visT=0;
 const visLive=()=>(fsOn||vis!=='off')&&cur&&!document.hidden&&$('#np').classList.contains('open');
@@ -2180,7 +2255,7 @@ document.addEventListener('visibilitychange',visWake);
 
 /* ---------- events ---------- */
 let delArm=null;
-function openNP(){$('#toast').classList.remove('show');if(!cur)return;$('#np').classList.add('open');requestAnimationFrame(()=>{drawWave();updateTools();visWake()})}
+function openNP(){$('#toast').classList.remove('show');if(!onNow())return;$('#np').classList.add('open');requestAnimationFrame(()=>{drawWave();updateTools();visWake()})}
 function closeNP(){$('#np').classList.remove('open')}
 /* the phone was turned, or the window changed size: redraw what CSS can't, and keep the same first-time card in view */
 let turnT=0;addEventListener('resize',()=>{cancelAnimationFrame(turnT);turnT=requestAnimationFrame(()=>{drawWave();visWake();const b=$('.cards');if(b&&b.dataset.at)b.scrollTo({left:b.dataset.at*b.clientWidth,behavior:'instant'})})});
@@ -2188,6 +2263,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;
   const a=el.dataset.act,id=el.dataset.id;
   if(Date.now()<holdUntil){e.preventDefault();return}
+  if(ghost()&&/^(np-more|npedit|fav|markers|info|compare)$/.test(a)&&el.closest('#np')){toast('This song is only on the other phone.');return}
   if(/^(tab|detail|back|selstart)$/.test(a)){if(a!=='selstart')sel=null;ord=false}
   switch(a){
     case 'fsopen':fsOpen();break;
@@ -2257,6 +2333,7 @@ document.addEventListener('click',e=>{
     case 'plsend':plSend(false);break;
     case 'pllist':plSend(true);break;
     case 'plopen':shOpenSheet();break;
+    case 'plsteps':plStepsGo();break;
     case 'plfile':$('#pickShared').click();break;
     case 'shstart':shStart(id);break;
     case 'shsheet':{shSheet(id);const l=lists.find(x=>x.id===id);if(l)shSync(l);break}
@@ -2297,6 +2374,9 @@ document.addEventListener('click',e=>{
     case 'ltback':ltEnd('',true);ltHome();break;
     case 'ltnudge':ltNudge(+el.dataset.v);break;
     case 'ltget':ltGet();break;
+    case 'ltchoose':if(together())ltChoose();break;
+    case 'ltplay':ltPlay(id);break;
+    case 'ltok':if(together())ltPutOff();closeModal();break;
     case 'ltskip':ltSkip(true);break;
     case 'lthalt':ltHalt('',true);break;
     case 'ltask':{const s=lt?ltSt(lt.need,'no'):[];s.forEach(x=>{x.st='ask'});if(s.length)ltSend({t:'ask',ids:s.map(x=>x.id)});ltShown();break}
@@ -2413,19 +2493,19 @@ async function analyseTrack(t,b){
   t.av=AV;tracks.set(t.id,t);dbPutTrack(t,null).catch(()=>{});
   if(cur&&cur.id===t.id){drawWave();updateTools()}}
 function drawWave(){
-  const c=$('#wave');if(!c||!cur||!$('#np').classList.contains('open'))return;
+  const c=$('#wave'),t=onNow();if(!c||!t||!$('#np').classList.contains('open'))return;
   const r=c.getBoundingClientRect();if(!r.width)return;
   const dpr=Math.min(window.devicePixelRatio||1,3),W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);
   if(c.width!==W||c.height!==H){c.width=W;c.height=H}
   const g=c.getContext('2d');g.clearRect(0,0,W,H);
   const cs=getComputedStyle($('#np')),acc=cs.getPropertyValue('--accent').trim()||'#d3281e',mute=cs.getPropertyValue('--mute').trim()||'#888';
-  const pk=cur.peaks||fakePeaks(cur),N=pk.length,d=(!held&&isFinite(au.duration)&&au.duration>0?au.duration:cur.dur)||1;
-  const pos=dragging?(+$('#seek').value):posNow(),frac=Math.min(1,pos/d),bw=W/N,gap=Math.max(1,bw*.3),mid=H/2;
+  const pk=t.peaks||fakePeaks(t),N=pk.length,d=durOn()||1;
+  const pos=dragging?(+$('#seek').value):posOn(),frac=Math.min(1,pos/d),bw=W/N,gap=Math.max(1,bw*.3),mid=H/2;
   if(loopA!==null){const x1=loopA/d*W,x2=(loopB!==null?loopB:pos)/d*W;g.globalAlpha=.16;g.fillStyle=acc;g.fillRect(Math.min(x1,x2),0,Math.abs(x2-x1),H)}
   for(let i=0;i<N;i++){const h=Math.max(3*dpr,pk[i]/100*H*.92),played=(i+.5)/N<=frac;
-    g.globalAlpha=(cur.peaks?1:.5)*(played?1:.65);g.fillStyle=played?acc:mute;g.fillRect(i*bw,mid-h/2,bw-gap,h)}
+    g.globalAlpha=(t.peaks?1:.5)*(played?1:.65);g.fillStyle=played?acc:mute;g.fillRect(i*bw,mid-h/2,bw-gap,h)}
   g.globalAlpha=1;g.fillStyle=acc;
-  (cur.markers||[]).forEach(m=>{const x=m.t/d*W;g.globalAlpha=.9;g.fillRect(x-dpr,0,2*dpr,H);g.fillRect(x-4*dpr,0,8*dpr,6*dpr)});g.globalAlpha=1;
+  (t.markers||[]).forEach(m=>{const x=m.t/d*W;g.globalAlpha=.9;g.fillRect(x-dpr,0,2*dpr,H);g.fillRect(x-4*dpr,0,8*dpr,6*dpr)});g.globalAlpha=1;
   if(loopA!==null)g.fillRect(loopA/d*W-dpr,0,2*dpr,H);
   if(loopB!==null)g.fillRect(loopB/d*W-dpr,0,2*dpr,H)}
 function cycleLoop(){
@@ -2516,7 +2596,7 @@ sortable($('#modal'),'.qrow',()=>$('#modal .sheet'),(a,b)=>{const st=$('#modal .
 /* ---------- queue ---------- */
 function syncOrig(){if(!shuffle)origQueue=queue.slice();else{const set=new Set(queue);origQueue=origQueue.filter(x=>set.has(x))}}
 function queueSheet(){
-  if(!cur&&!guest()){toast('Nothing playing yet.');return}
+  if(!onNow()&&!guest()){toast('Nothing playing yet.');return}
   const up=queue.slice(qi+1);
   const row=(id,i,now)=>{const own=tracks.get(id),t=own||ltName(id||'');if(!t)return '';
     return '<div class="qrow'+(now?' now':'')+'"><button class="qm" data-act="qjump" data-i="'+i+'"><b>'+esc(t.title)+'</b><span>'+esc(artistOf(t))+' · '+(!own?'not on this phone':lt&&lt.skip.has(id)?'not on the other phone':fmt(t.dur))+'</span></button>'+
@@ -2825,11 +2905,11 @@ const GUIDE=[
     ['Blend songs together','crossfade gapless fade gap between transition','settings xfade','If songs stop changing when your phone is locked, switch this back to Off.']]],
   ['Playing together on two phones',[
     ['Choose your username','name profile nickname account who change my','settings username usersave','It shows with a small Crate logo beside it when you play together and in playlists you share. Change it whenever you like.'],
-    ['Play the same music on two phones','together sync listen friend partner connect party at once both same time','settings together ltstart','To scan, put both phones on the same Wi-Fi or hotspot first. If you can’t, use a short code, which works on mobile data: tap Copy code or Share code to send it to them. The other phone joins from Settings, then Play together. If one of you is missing songs, Crate says so and offers to send them. Once you’re connected, play, pause and pick songs on either phone.'],
+    ['Play the same music on two phones','together sync listen friend partner connect party at once both same time','settings together ltstart','To scan, put both phones on the same Wi-Fi or hotspot first. If you can’t, use a short code, which works on mobile data: tap Copy code or Share code to send it to them. The other phone joins from Settings, then Play together. Once you’re connected, pick a playlist. If you scanned, missing songs go across by themselves. Both phones show what’s playing, and you can play, pause and pick songs on either. If you leave the Wi-Fi, it carries on over mobile data.'],
     ['Join someone who’s playing','together sync connect code scan camera friend','settings together ltjoin','To scan, put both phones on the same Wi-Fi or hotspot first. If you can’t, use a short code, which works on mobile data. They start it on their phone: Settings, then Play together. If they send you a code, copy it, then tap Paste code.'],
     ['Line up the sound','echo delay late early bluetooth headphones speaker out of sync nudge together',['While you’re connected, tap the line near the top of the screen that starts with Playing.','If this phone sounds late, tap Earlier. If it sounds early, tap Later.','Keep tapping until the echo goes.'],'Bluetooth headphones and speakers add a delay of their own, and Crate can’t measure it. You only need to do this on one phone.'],
     ['Vote on what plays next','voting queue thumbs up down like dislike democratic choose together friend party request',['While you’re connected, tap the line near the top of the screen that starts with Playing, then Vote on what’s next.','Tap Add songs, tick the ones you want and tap Add. You can both do this.','Tap a thumb up or down on each song. Tap it again to take your vote back.','The song with the most thumbs up plays next. When the voted songs run out, your playlist carries on.'],'Adding a song counts as your thumbs up. If it’s a tie, you take turns. A song with more thumbs down than up won’t play. You can also add a song from its three dots. If a song is only on one phone, it waits until it’s been sent across.'],
-    ['Get songs the other phone is missing','send transfer copy friend share together music missing same download',['Connect the two phones by scanning, on the same Wi-Fi or hotspot.','Pick a playlist or a song. Crate checks both phones and shows you both what’s missing.','On the phone that’s missing them, tap Get them. If you’re each missing some, tap it on both.','Songs you both have start straight away. One that’s still on its way plays as soon as it lands.'],'The songs go straight from one phone to the other and stay in Crate. If you connected with a short code over the internet, Crate tells you what’s missing but can’t send it.']]],
+    ['Get songs the other phone is missing','send transfer copy friend share together music missing same download',['Connect the two phones by scanning, on the same Wi-Fi or hotspot.','Pick a playlist. The songs one of you is missing go across by themselves, both ways if need be.','Keep Crate open on both phones until they’re all there. Songs you both have play meanwhile.'],'The songs go straight into Crate, so there’s nothing to download or unzip, and the playlist turns up in Playlists on the other phone. On mobile data, Crate shows what’s playing but can’t send songs. Put both phones on the same Wi-Fi, or turn on Personal Hotspot on one and join it with the other. If they don’t start within a minute, stop and connect again by scanning.']]],
   ['Finding songs',[
     ['Search for a song','find look type','addfirst songs find',''],
     ['Sort your songs','order arrange alphabetical title artist recent longest loudest tempo','addfirst songs sort',''],
@@ -2907,8 +2987,8 @@ const DUO='<svg class="duo" viewBox="0 0 240 140" aria-hidden="true">'+[10,18,30
 const PENQR='<svg viewBox="0 0 38 38" aria-hidden="true">'+pen(['M3 4H15V15H4V3','M23 4H35V15H24V3','M3 24H15V35H4V23','M23 23V29H29','M35 23V26M35 33V35H29M23 35V35'])+'</svg>';
 const CARDS={together:{name:'Play together',open:()=>ltHome(),cards:[
   {hero:'Play together',list:[['Be on the same Wi-Fi','Or a hotspot. You only need this to scan.'],['Scan a QR code','Each phone scans the other one once.',PENQR],
-    ['Or join by code','With a code like this. Works on mobile data too.','<kbd aria-label="for example, JOIN ME">JOIN ME</kbd>'],['Missing any songs?','If you scanned, Crate offers to send them across.']],end:'Play the playlist together'},
-  {h:'Scan each other\u2019s screens',p:'Both phones must be on the same Wi-Fi or hotspot. Crate can also send over songs that one of you is missing.',
+    ['Or join by code','With a code like this. Works on mobile data too.','<kbd aria-label="for example, JOIN ME">JOIN ME</kbd>'],['Missing any songs?','If you scanned, they go across by themselves.']],end:'Play the playlist together'},
+  {h:'Scan each other\u2019s screens',p:'Both phones must be on the same Wi-Fi or hotspot. Then pick a playlist, and any missing songs go across by themselves.',
     art:[penPhone(20),penPhone(160),'M36 36h13v13h-13zM36 66h13v13h-13zM59 36h7v9M60 60v7h6M59 79h7','M176 36h13v13h-13zM176 66h13v13h-13zM199 36h7v9M200 60v7h6M199 79h7','M92 48C108 38 126 38 146 47M136 38L147 48L134 54','M148 74C130 84 112 84 94 76M104 68L93 76L106 84']},
   {h:'Get a short code',p:'Tap Share code to send it, and they type or paste it in. It works on mobile data, but to send missing songs, scan instead.',
     art:[penPhone(90),'<text x="119" y="64">JOIN ME</text>','M72 40C62 50 62 68 72 78M58 30C42 48 42 72 58 90','M168 40C178 50 178 68 168 78M182 30C198 48 198 72 182 90']},
