@@ -523,6 +523,7 @@ svg.ic.sk{width:34px;height:34px}
    move to a strip on the left, and Now Playing puts the artwork beside the controls. The last part squeezes things for a phone on its side. */
 :root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 @media (min-width:700px){
+  .chips{width:fit-content;max-width:100%}
   .grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
   .np{padding-inline:max(20px,calc(50% - 320px))}
   #hpBody>*,.hp-find input{max-width:720px;margin-inline:auto}.hp-setup{width:calc(100% - 32px)}#hpBody>.hp-find{max-width:none}.hp-find input{display:block}
