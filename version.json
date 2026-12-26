@@ -1,6 +1,14 @@
 {
- "v": "1.8.0",
+ "v": "1.9.0",
  "log": [
+  {
+   "v": "1.9.0",
+   "new": [
+    "Share a playlist you both keep adding to: open a playlist, tap the three dots, then Add songs with someone",
+    "See who added each song, wherever you both are. The songs themselves go across when you connect by scanning",
+    "Got an invite? Tap Playlists, then Open shared, and paste it"
+   ]
+  },
   {
    "v": "1.8.0",
    "new": [

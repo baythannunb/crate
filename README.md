@@ -8,4 +8,6 @@ Uses [jsmediatags](https://github.com/aadsm/jsmediatags) (BSD licence, in `lib/`
 
 `node tools/help-check.js` walks through every topic in the help guide and reports any that no longer reach the end. Add `--pictures` to remake the pictures in `help/`. Run both after changing a screen, and add new features to the list in the help guide section of `index.html`.
 
-Play together connects two phones directly, or through Supabase Realtime when they join with a short code. The address and public key of that service are `LTS` in `index.html`. It is the Engineers Toolkit's Supabase project, and only its public channels are used: no tables.
+Play together connects two phones directly, or through Supabase Realtime when they join with a short code. The address and public key of that service are `LTS` in `index.html`. It is the Engineers Toolkit's Supabase project, and Play together only uses its public channels.
+
+A playlist two people add to is kept in the same project, in a table and two functions of its own: `supabase/crate_shared_lists.sql`. What is stored is locked on the phones, and the key is only in the invite. Changing that file does not change the live database. The rest is described above `SHK` in `index.html`.
