@@ -250,6 +250,7 @@ svg.mark .bgr{fill:var(--mb)}svg.mark .wv{fill:var(--mi);opacity:.34}svg.mark .c
 .dhead{display:flex;gap:16px;padding:16px;align-items:flex-end}
 .dhead img{width:120px;height:120px;object-fit:cover;flex:none;background:var(--panel2)}
 .dhead h2{margin:0;font-family:var(--display);font-size:30px;line-height:1;text-transform:uppercase;letter-spacing:.03em;text-wrap:balance;overflow-wrap:anywhere}
+.shl{color:var(--accent);padding:6px 0;font-size:13px;text-align:left}
 .dhead p{margin:6px 0 0;color:var(--mute);font-size:13px}
 .empty{margin:24px 16px;padding:28px 20px;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;gap:12px;align-items:flex-start}
 .empty h2{margin:0;font-family:var(--display);font-size:32px;text-transform:uppercase;letter-spacing:.04em;line-height:1}
@@ -565,7 +566,7 @@ async function upgradeSaved(){
   if(lost){render();toast(lost+(lost===1?' song needs':' songs need')+' adding again. Look for the MISSING tag.',false,9000)}}
 async function getPlayable(id){const b=await dbGetBlob(id);return b?cleanBlob(b):null}
 const dataUrl=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
-async function dbSaveLists(){if(!db)return;try{const x=db.transaction('lists','readwrite');const s=x.objectStore('lists');s.clear();lists.forEach(l=>s.put(l));await txDone(x);safeSoon()}catch(e){toast("Couldn't save playlists.")}}
+async function dbSaveLists(){lists.forEach(l=>{if(l.sh)shDiff(l)});if(!db)return;try{const x=db.transaction('lists','readwrite');const s=x.objectStore('lists');s.clear();lists.forEach(l=>s.put(l));await txDone(x);safeSoon()}catch(e){toast("Couldn't save playlists.")}}
 async function loadAll(){
   try{db=await openDB();
     (await reqP(db.transaction('meta').objectStore('meta').getAll())).forEach(t=>tracks.set(t.id,t));
@@ -631,7 +632,7 @@ async function importFiles(fl){
     try{await dbPutTrack(t,f)}catch(e){memBlobs.set(t.id,f);storageWarn=true}
     tracks.set(t.id,t);tick(t.id);n++;analyseIfNeeded(t,f);
   }
-  if(!bkGet('from'))bkSet('from');render();
+  if(!bkGet('from'))bkSet('from');render();shScan().catch(()=>{});
   toast((n||back)?('Added '+n+(n===1?' track':' tracks')+(back?', reconnected '+back:'')+(dup?', refreshed '+dup+' already in Crate':'')+(bad?'. '+bad+' could not be read: download '+(bad===1?'it':'them')+' to your phone first, then add again':'')+(storageWarn?'. Not saved: storage is full or blocked, so these stay only until you close Crate.':'')):bad?'Could not read '+(bad===1?'that file':bad+' files')+'. If stored in iCloud or another cloud, download to your phone first, then add again.':'Already in Crate, so the saved audio was refreshed. Try playing again.',false,bad||dup?7000:0);
 }
 
@@ -911,7 +912,7 @@ seek.addEventListener('change',()=>{if(cur&&isFinite(+seek.value))userSeek(+seek
 seek.addEventListener('pointerup',()=>{setTimeout(()=>{dragging=false},50)});
 
 /* ---------- library ---------- */
-const VER='1.8.0';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.9.0';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -932,7 +933,7 @@ function rowHTML(t){
   const inn=pickTo&&(pickList()||{ids:[]}).ids.includes(t.id),on=rowOn(t.id);
   return '<div class="row'+(cur&&cur.id===t.id?' on':'')+(t.missing?' miss':'')+(sel&&sel.has(t.id)?' sel':'')+(inn?' inpl':'')+'" data-act="'+(ord||inn?'none':sel?'seltog':'play')+'" data-id="'+t.id+'" tabindex="0" '+(sel?'role="checkbox" aria-checked="'+(inn||sel.has(t.id))+'"'+(inn?' aria-disabled="true"':''):'role="button"')+'>'+(sel?'<span class="ck2"><svg class="ic"><use href="#i-check"/></svg></span>':'')+
     '<img src="'+esc(artOf(t))+'" alt="" loading="lazy">'+
-    '<div class="t"><b>'+esc(t.title)+(t.fav?'<svg class="fvi" viewBox="0 0 24 24" aria-label="Favourite"><use href="#i-heart"/></svg>':'')+'</b><span>'+(inn?'<i class="tag">IN PLAYLIST</i>':'')+(t.missing?'<i class="tag">MISSING</i>':'')+(t.status?'<i class="tag st">'+esc(t.status)+'</i>':'')+(t.kind==='WAV'?'<i class="tag">WAV</i>':'')+esc(artistOf(t))+(t.album?' · '+esc(t.album):'')+'</span>'+
+    '<div class="t"><b>'+esc(t.title)+(t.fav?'<svg class="fvi" viewBox="0 0 24 24" aria-label="Favourite"><use href="#i-heart"/></svg>':'')+'</b><span>'+(inn?'<i class="tag">IN PLAYLIST</i>':shTagOf(t.id))+(t.missing?'<i class="tag">MISSING</i>':'')+(t.status?'<i class="tag st">'+esc(t.status)+'</i>':'')+(t.kind==='WAV'?'<i class="tag">WAV</i>':'')+esc(artistOf(t))+(t.album?' · '+esc(t.album):'')+'</span>'+
     '<div class="m"><span>'+(t.bpm?Math.round(t.bpm)+' bpm · ':'')+fmt(t.dur)+'</span>'+
     (ord||sel?'':'<button class="ibtn" data-act="more" data-id="'+t.id+'" aria-label="Options for '+esc(t.title)+'"><svg class="ic"><use href="#i-more"/></svg></button>')+'</div></div>'+
     (ord?'<button class="ibtn grip" aria-label="Move '+esc(t.title)+'. Use the up and down arrow keys, or drag"><svg class="ic"><use href="#i-grip"/></svg></button>':sel?'':
@@ -978,10 +979,10 @@ function render(){
     const d=detailInfo();viewIds=d.list.map(t=>t.id);
     const pl=d.playlist;
     h+=ord?'<div class="foot" style="font-family:var(--body);font-size:14px">Drag the handles to change the order.</div><div id="ordList">'+d.list.map(rowHTML).join('')+'</div>':
-      '<div class="dhead">'+(pl?'<button class="covb" data-act="cover" data-id="'+pl.id+'" aria-label="Change cover">'+coverHTML(pl)+'<span class="pen"><svg class="ic"><use href="#i-pen"/></svg></span></button>':'<img src="'+esc(d.art)+'" alt="">')+'<div style="min-width:0"><h2>'+esc(d.title)+'</h2><p>'+esc(d.sub)+'</p></div></div>'+
+      '<div class="dhead">'+(pl?'<button class="covb" data-act="cover" data-id="'+pl.id+'" aria-label="Change cover">'+coverHTML(pl)+'<span class="pen"><svg class="ic"><use href="#i-pen"/></svg></span></button>':'<img src="'+esc(d.art)+'" alt="">')+'<div style="min-width:0"><h2>'+esc(d.title)+'</h2><p>'+esc(d.sub)+(pl&&pl.sh?'<br><button class="shl" data-act="shsheet" data-id="'+pl.id+'" id="shLine">'+esc(shWith(pl))+'</button>':'')+'</p></div></div>'+
       '<div class="bar"><button class="btn pri" data-act="playall"><svg class="ic"><use href="#i-play"/></svg>Play</button><button class="btn" data-act="shuffleall" aria-label="Shuffle"><svg class="ic"><use href="#i-shuffle"/></svg>'+(pl?'':'Shuffle')+'</button><button class="btn rep" data-act="repeat"></button><span class="sp"></span>'+
       (d.list.length&&!sel?'<button class="btn" data-act="selstart">Select</button>':'')+(pl&&!sel?(d.list.length>1?'<button class="btn" data-act="ordstart" aria-label="Change order"><svg class="ic"><use href="#i-grip"/></svg></button>':'')+'<button class="btn" data-act="listmenu" data-id="'+pl.id+'" aria-label="Playlist options"><svg class="ic"><use href="#i-more"/></svg></button>':'')+'</div>'+
-      (d.list.length?d.list.map(rowHTML).join(''):pl?'<div class="empty"><h2>No songs yet</h2><p>Pick from all the songs in your Crate.</p><button class="addbtn" data-act="pickopen" data-id="'+pl.id+'"><svg class="ic"><use href="#i-plus"/></svg>Add songs</button></div>':'<div class="empty"><h2>No favourites yet</h2><p>Tap the heart on Now Playing to add a song here.</p></div>');
+      (d.list.length||pl&&pl.sh&&shWait(pl).length?d.list.map(rowHTML).join('')+(pl&&pl.sh&&!sel?shRows(pl):''):pl?'<div class="empty"><h2>No songs yet</h2><p>Pick from all the songs in your Crate.</p><button class="addbtn" data-act="pickopen" data-id="'+pl.id+'"><svg class="ic"><use href="#i-plus"/></svg>Add songs</button></div>':'<div class="empty"><h2>No favourites yet</h2><p>Tap the heart on Now Playing to add a song here.</p></div>');
   }else if(!tracks.size&&ui.tab!=='lists'){
     h=emptyHTML();
   }else if(ui.tab==='songs'){
@@ -997,7 +998,7 @@ function render(){
   }else if(ui.tab==='albums'){
     h+='<div class="grid">'+group(albumOf).map(g=>'<button class="card" data-act="detail" data-kind="album" data-key="'+esc(g[0])+'"><img src="'+esc(groupArt(g[1]))+'" alt="" loading="lazy"><b>'+esc(g[0])+'</b><span>'+(uniq(g[1].map(artistOf)).length>1?'Various artists':esc(artistOf(g[1][0])))+'</span></button>').join('')+'</div>';
   }else{
-    h+='<div class="bar"><button class="btn pri" data-act="newlist"><svg class="ic"><use href="#i-plus"/></svg>New playlist</button><button class="btn" data-act="plopen">Open shared</button></div><div class="grid">'+favRow()+lists.map(l=>{const n=l.ids.filter(id=>tracks.has(id)).length;return '<button class="card" data-act="detail" data-kind="list" data-key="'+l.id+'">'+coverHTML(l)+'<b>'+esc(l.name)+'</b><span>'+plural(n)+'</span></button>'}).join('')+'</div>';
+    h+='<div class="bar"><button class="btn pri" data-act="newlist"><svg class="ic"><use href="#i-plus"/></svg>New playlist</button><button class="btn" data-act="plopen">Open shared</button></div><div class="grid">'+favRow()+lists.map(l=>{const n=l.ids.filter(id=>tracks.has(id)).length;return '<button class="card" data-act="detail" data-kind="list" data-key="'+l.id+'">'+coverHTML(l)+'<b>'+esc(l.name)+'</b><span>'+plural(n)+(l.sh?' \u00b7 '+(shOthers(l).length?'with '+esc(shAnd(shOthers(l))):'shared'):'')+'</span></button>'}).join('')+'</div>';
   }
   const top=v.scrollTop;v.innerHTML=h;v.scrollTop=top;setHeader();selBar();
   if(!ui.detail&&ui.tab==='songs')storageLine();
@@ -1281,7 +1282,7 @@ function pcNew(l){
   pc.ondatachannel=e=>e.channel.label==='songs'?ltTake(l,e.channel):dcUse(l,pc,e.channel);
   pc.onconnectionstatechange=()=>{if(l===lt&&pc===l.pc&&/failed|closed/.test(pc.connectionState)&&l.open&&!l.ws)ltEnd('The other phone dropped out. You can connect again.')};
   return pc}
-function dcUse(l,pc,dc){dc.onopen=()=>{if(l!==lt)return;l.pc=pc;l.dc=dc;l.pings=[];l.direct=true;ltOpen();ltJobShow()};dc.onmessage=e=>ltRecv(l,e.data);
+function dcUse(l,pc,dc){dc.onopen=()=>{if(l!==lt)return;l.pc=pc;l.dc=dc;l.pings=[];l.direct=true;ltOpen();ltJobShow();shHello()};dc.onmessage=e=>ltRecv(l,e.data);
   dc.onclose=()=>{if(l!==lt||l.dc!==dc)return;l.dc=null;l.direct=false;l.pings=[];if(l.open&&ltBusy())ltHalt('The direct link dropped, so the rest wasn\u2019t sent.');if(!l.ws)ltEnd('The other phone dropped out. You can connect again.')}}
 const pcReady=pc=>new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,2500);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}})});
 function pack(kind,sdp){
@@ -1334,7 +1335,7 @@ function ltNew(host){ltEnd('',true);lt={host,open:false,pcs:[],bits:{},out:Promi
 function ltOpen(){const l=lt;if(!l||l.open)return;l.open=true;l.seen=Date.now();camStop();
   if(compare)endCompare();loopA=loopB=null;clearInterval(loopTimer);
   l.tick=setInterval(ltTick,100);l.off=null;l.sig=null;if(l.host)ltPush();else for(let i=0;i<8;i++)setTimeout(ltPing,i*90);
-  updateTools();ltBar();ltSheet();
+  updateTools();ltBar();ltSheet();shHello();
   if(l.host&&l.ws)pcOffer(l).then(o=>{l.offer=o.pc;ltSend({t:'o',d:o.text})}).catch(()=>{})}
 function ltEnd(msg,quiet){const l=lt;camStop();if(!l){return}
   if(l.open&&!quiet)ltSend({t:'bye'});l.run++;if(l.wake)l.wake();lt=null;
@@ -1520,7 +1521,7 @@ function ltTake(l,ch){if(l!==lt||!l.open||l.rc){ch.close();return}
     q=q.then(async()=>{let t=null;try{if(c.n!==c.h.size)throw 0;const buf=await new Blob(c.parts).arrayBuffer();c.parts=[];
         t=await matchSong(c.h,false)||await songKeep(c.h,buf,l.xin.n,c.s.fix);if(!t.art){const g=await readTags(new File([buf],t.file));if(g.picture){t.art=await makeArt(g.picture);dbPutTrack(t,null).catch(()=>{})}}}catch(e){}
       if(!live()){if(t)render();return}
-      end(c.s.id,!!t);if(t){if(l.host)ltLanded(t.id,c.s.id);else if(l.list&&l.names.has(c.s.id))ltUse(new Map(l.map).set(c.s.id,t.id),l.list,l.qv)}})}}
+      end(c.s.id,!!t);if(t){shLand(c.s.id,t.id);if(l.host)ltLanded(t.id,c.s.id);else if(l.list&&l.names.has(c.s.id))ltUse(new Map(l.map).set(c.s.id,t.id),l.list,l.qv)}})}}
 function ltJobMsg(l,m){const ids=(Array.isArray(m.ids)?m.ids:[]).slice(0,5000).map(String);
   switch(m.t){
     case 'chk':if(!l.host)return ltLook(l,m);break;
@@ -1545,7 +1546,7 @@ function ltJobShow(open){const l=lt;if(!l||!l.open||!(open||$('#modal .ltjob')))
   const why=ask&&!can?'You\u2019re connected through the internet, and songs only go straight from phone to phone. To send '+them(ask)+', get on the same Wi-Fi or hotspot and connect by scanning, or use Share playlist.':
     need.length&&l.full?'There isn\u2019t enough room on this phone for '+them(need.length)+'. Free up some space, or carry on without '+them(need.length)+'.':
     (need.length?'The other phone can send you '+(need.length===1?'this':'these')+', '+big(need)+' in all. ':'')+(give.length?(need.length?'It needs some from you too, and gets':'The other phone gets')+' '+them(give.length)+' by tapping Get there. ':'')+
-    (busy?'Keep Crate open on both phones. Each song plays as soon as its turn comes or it has landed.':'Songs you both have start straight away, and the rest join in as they arrive.');
+    (busy?'Keep Crate open on both phones. Each song plays as soon as its turn comes or it has landed.':ask&&[...need,...give].every(s=>SHK.test(s.id))?'They go into the playlist you share.':'Songs you both have start straight away, and the rest join in as they arrive.');
   ltShow('Songs to share','<div class="sub ltjob" id="ltJob" role="status">'+esc(ltJobText())+'</div>'+(busy?'<div class="ltp"><i id="ltP" style="width:'+ltPc()+'%"></i></div>':'')+'<div class="note">'+why+'</div>'+
     (l.need.size&&rows(l.need)?'<h4>Not on this phone</h4>'+rows(l.need,'on its way'):'')+(l.give.size&&rows(l.give)?'<h4>Not on the other phone</h4>'+rows(l.give,'being sent'):''),
     (ask?'<button class="btn" data-act="ltskip">'+(l.wait?'Play without '+them(ask):'Not now')+'</button>':'<button class="btn warn" data-act="lthalt">Stop sending</button>')+
@@ -1583,6 +1584,7 @@ async function ltGot(l,m){
     case 'do':if(l.host)await ltDo(m);break;
     case 'm':if(l.host){l.gap=+m.n||0;l.all=+m.of||0;ltRefresh()}break;
     case 'chk':case 'ck':case 'pk':case 'lack':case 'wait':case 'ask':case 'get':case 'got':case 'skip':case 'halt':await ltJobMsg(l,m);break;
+    case 'st':case 'sd':case 'sn':case 'sg':await shGot(l,m);break;
     case 'say':toast(String(m.m).slice(0,200),false,4000);break;
     case 'f':{const sha={};for(const id of (Array.isArray(m.ids)?m.ids:[]).slice(0,5000)){const t=tracks.get(id);if(t&&!t.missing)sha[id]=await songHash(t).catch(()=>'')}ltSend({t:'g',k:m.k,sha});break}
     case 'g':if(l.ask[m.k]){l.ask[m.k](m.sha||{});delete l.ask[m.k]}break;
@@ -1657,6 +1659,148 @@ function ltSheet(){const l=lt;
     '<button class="btn warn" data-act="ltleave">Stop playing together</button><button class="btn pri" data-act="closemodal">Done</button>')}
 function ltRefresh(){if(together()&&$('#modal .ltn')){const y=$('#modal .sheet').scrollTop;ltSheet();$('#modal .sheet').scrollTop=y}}
 function ltNudge(d){const l=lt;if(!together())return;l.nudge=Math.max(-1,Math.min(1,Math.round((l.nudge+d)*1000)/1000));l.E=[];l.cool=0;if(l.host){l.z++;ltPush()}$('#ltMs').textContent=ltMs()}
+
+/* ---------- a playlist two people keep adding to ----------
+   Each phone has the playlist as usual, with sh beside it: k the secret in the invite, me who this phone is, doc what's shared, map
+   which of this phone's songs each shared one is, v the online version doc was last matched with, dirty if doc has news to send.
+   doc holds the name, the people and, under a key each, the songs by title, artist, length and size: no audio and no artwork.
+   Everything in it has a time, and the later one wins, so two phones that changed it apart always end up the same.
+   The changes are found by comparing the playlist with doc whenever playlists are saved, so nothing else needs to know about sharing.
+   It's kept online locked with a key made from the invite, by the functions in supabase/crate_shared_lists.sql. When the phones play
+   together they also swap it directly, and send each other the songs over the direct link, as any other missing songs. */
+const SHK=/^k[0-9a-f]{16}$/,SHP=/^p[0-9a-f]{16}$/,SHS=/^[\w-]{22}$/,SHMAX=7e5;
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n)),shSec=()=>b64(rnd(16)),shHas=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const shMem=new Map(),shBusy=new Set(),shSt=new Map(),shT=new Map();
+let shNm='';try{shNm=localStorage.getItem('crate-name')||''}catch(e){}
+function shKeys(k){if(!shMem.has(k))shMem.set(k,(async()=>{const h=w=>crypto.subtle.digest('SHA-256',new TextEncoder().encode('crate list '+w+' '+k));
+  return {id:hex(await h('id')),tag:hex(await h('tag')).slice(0,32),key:await crypto.subtle.importKey('raw',await h('key'),'AES-GCM',false,['encrypt','decrypt'])}})());return shMem.get(k)}
+async function shLock(k,o){const iv=rnd(12),d=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},(await shKeys(k)).key,new TextEncoder().encode(JSON.stringify(o)))),u=new Uint8Array(12+d.length);u.set(iv);u.set(d,12);return bigB64(u)}
+async function shOpen(k,s){const u=Uint8Array.from(atob(s),c=>c.charCodeAt(0));return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},(await shKeys(k)).key,u.subarray(12))))}
+async function shCall(fn,body){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
+  try{const r=await fetch(LTS.url.replace(/^wss/,'https').replace(/\/realtime.*/,'/rest/v1/rpc/')+fn,{method:'POST',headers:{'content-type':'application/json',apikey:LTS.key},body:JSON.stringify(body),signal:c.signal});
+    if(!r.ok)throw new Error('http '+r.status);const x=await r.text();return x?JSON.parse(x):null}finally{clearTimeout(t)}}
+
+/* what came from the other phone: only what we know, in sensible sizes, and always in the same order so two copies can be compared */
+const shAt=x=>Math.min(num(x),Date.now()+864e5),shSong=(s,by,at)=>{const x=songIn(s);return {at,by,title:x.title,artist:x.artist,album:x.album,dur:x.dur,size:x.size,sha:x.sha,file:x.file}},shGone=(by,at)=>({at,by,x:1});
+function shClean(d){const o={v:1,n:{t:'',at:0},who:{},s:{}};if(!d||typeof d!=='object')throw 0;if(d.v>1)throw new Error('newer');
+  if(d.n)o.n={t:str(d.n.t,60),at:shAt(d.n.at)};
+  Object.keys(d.who||{}).slice(0,50).forEach(k=>{const w=d.who[k];if(SHP.test(k)&&w)o.who[k]={n:str(w.n,20),at:shAt(w.at),x:w.x?1:0}});
+  Object.keys(d.s||{}).slice(0,6000).forEach(k=>{const s=d.s[k];if(!SHK.test(k)||!s)return;const by=SHP.test(s.by)?s.by:'';o.s[k]=s.x?shGone(by,shAt(s.at)):shSong(s,by,shAt(s.at))});return o}
+/* puts b's news into a, and says whether a has news for b */
+function shMerge(a,b){let ahead=false;const one=(x,y,put)=>{const p=JSON.stringify(x),q=JSON.stringify(y);if(p===q)return;if(!x||(y&&(y.at>x.at||(y.at===x.at&&q>p))))put(y);else ahead=true};
+  one(a.n,b.n,y=>{a.n=y});['who','s'].forEach(m=>uniq(Object.keys(a[m]).concat(Object.keys(b[m]))).forEach(k=>one(a[m][k],b[m][k],y=>{a[m][k]=y})));return ahead}
+const shLive=l=>Object.keys(l.sh.doc.s).filter(k=>!l.sh.doc.s[k].x),shNow=x=>Math.max(Date.now(),(x?x.at:0)+1);
+const shLack=l=>shLive(l).filter(k=>{const t=tracks.get(l.sh.map[k]);return !t||t.missing}),shWait=l=>shLive(l).filter(k=>!tracks.has(l.sh.map[k])).sort((a,b)=>l.sh.doc.s[a].at-l.sh.doc.s[b].at);
+
+/* this phone's changes, found when playlists are saved */
+function shDiff(l){const h=l.sh,d=h.doc,ids=new Set(l.ids);let ch=false;
+  for(const k of Object.keys(h.map)){const t=h.map[k];
+    if(!shHas(d.s,k)||d.s[k].x||!tracks.has(t))delete h.map[k]; /* deleted from this phone altogether: the other person keeps it */
+    else if(!ids.has(t)){d.s[k]=shGone(h.me,shNow(d.s[k]));delete h.map[k];ch=true}}
+  const got=new Set(Object.values(h.map)),near=(t,s)=>(s.size===t.size&&s.file===t.file)||(plain(s.title)&&plain(s.title)===plain(t.title||'')&&plain(s.artist)===plain(t.artist||'')&&Math.abs(s.dur-(t.dur||0))<=2);
+  let open=null;for(const id of l.ids){const t=tracks.get(id);if(!t||got.has(id))continue;
+    open=open||shLive(l).filter(k=>!h.map[k]);let k=open.find(k=>!h.map[k]&&near(t,d.s[k]));
+    if(!k){k='k'+hex(rnd(8));d.s[k]=shSong(t,h.me,Date.now()+(got.size%1000)/1000);ch=true}h.map[k]=id;got.add(id)}
+  if(l.name!==d.n.t){d.n={t:l.name.slice(0,60),at:shNow(d.n)};ch=true}
+  if(ch){h.dirty=true;shSoon(l)}}
+function shSoon(l){clearTimeout(shT.get(l.id));shT.set(l.id,setTimeout(()=>{shT.delete(l.id);if(!lists.includes(l)||!l.sh)return;shTell(l);shSync(l)},700))}
+/* the other person's changes */
+async function shApply(l,quiet){const h=l.sh,d=h.doc,was=l.ids.length;
+  const gone=new Set();for(const k of Object.keys(h.map))if(d.s[k].x){gone.add(h.map[k]);delete h.map[k]}
+  if(gone.size){const kept=new Set(Object.values(h.map));l.ids=l.ids.filter(id=>!gone.has(id)||kept.has(id))}
+  if(d.n.t)l.name=d.n.t;
+  const said=new Set(h.told||[]),news=shLive(l).filter(k=>!said.has(k)&&d.s[k].by!==h.me);h.told=shLive(l);
+  await shMatch(l);await dbSaveLists();if(!sel&&!ord&&!pickTo)render();
+  if(news.length&&!quiet)toast(shBy(l,news[0])+' added '+(news.length===1?'\u201c'+d.s[news[0]].title+'\u201d':plural(news.length))+' to '+l.name,false,4000);return was!==l.ids.length}
+/* shared songs that this phone turns out to have already */
+async function shMatch(l){const h=l.sh,open=()=>shLive(l).filter(k=>!tracks.has(h.map[k])),a=open();if(!a.length)return false;
+  const m=await ltMatch(a.map(k=>Object.assign(songIn(h.doc.s[k]),{id:k,x:!h.doc.s[k].sha})));let n=0;if(l.sh!==h)return false;
+  open().forEach(k=>{const id=m.get(k);if(id&&tracks.has(id)){h.map[k]=id;n++;if(!l.ids.includes(id))l.ids.push(id)}});return n>0}
+async function shScan(){let ch=false;for(const l of lists.filter(l=>l.sh))if(await shMatch(l))ch=true;if(ch){await dbSaveLists();if(!sel&&!ord&&!pickTo)render()}}
+/* a shared song has come from the other phone */
+function shLand(k,id){if(!SHK.test(k))return;let ch=false;lists.forEach(l=>{if(l.sh&&shHas(l.sh.doc.s,k)&&!l.sh.doc.s[k].x){l.sh.map[k]=id;if(!l.ids.includes(id))l.ids.push(id);ch=true}});if(ch){dbSaveLists();if(!sel&&!ord&&!pickTo)render()}}
+
+/* online. A change is only taken if it was made on the newest version; if not, the newer one comes back, is merged in and sent again. */
+async function shSync(l,quiet){
+  if(!l.sh||shBusy.has(l.id))return;shBusy.add(l.id);const h=l.sh,on=()=>lists.includes(l)&&l.sh===h;let st='ok',again=false;
+  try{const K=await shKeys(h.k);let done=false;
+    for(let i=0;i<6&&on()&&!done;i++){
+      const put=h.dirty,body={p_id:K.id,p_have:h.v||0};if(put){body.p_d=await shLock(h.k,h.doc);if(body.p_d.length>SHMAX){st='big';break}h.dirty=false}
+      let r;try{r=await shCall('crate_list_sync',body)}catch(e){if(put)h.dirty=true;throw e}
+      if(!on())return;
+      if(r.ok){h.v=r.v;done=!h.dirty}
+      else if(typeof r.d==='string'){let d;try{d=shClean(await shOpen(h.k,r.d))}catch(e){if(put)h.dirty=true;throw e}h.dirty=shMerge(h.doc,d);h.v=r.v;await shApply(l,quiet);shTell(l);done=!h.dirty}
+      else if(!r.v){h.v=0;h.dirty=true} /* not there any more, so put it back */
+      else done=!h.dirty}
+    again=h.dirty;if(st==='ok'){h.seen=Date.now();if(on())dbSaveLists()}}
+  catch(e){st=e&&e.message==='newer'?'new':'off'}
+  finally{shBusy.delete(l.id)}
+  if(!on())return;shSt.set(l.id,st);if(again&&st==='ok')shSoon(l);shShow(l)}
+function shAll(){if(!document.hidden)lists.forEach(l=>{if(l.sh)shSync(l)})}
+document.addEventListener('visibilitychange',shAll);addEventListener('online',shAll);setInterval(shAll,6e4);
+
+/* phone to phone, while playing together: tags say which playlists both have, without giving anything away to anyone else */
+async function shHello(){const l=lt,i=[];for(const x of lists)if(x.sh)i.push((await shKeys(x.sh.k)).tag);if(l===lt&&together()&&i.length)ltSend({t:'st',i})}
+async function shTell(l){const c=lt;if(!together()||!c.sh||!c.sh.has(l.id))return;const i=(await shKeys(l.sh.k)).tag;if(c===lt)ltSend({t:'sd',i,d:l.sh.doc})}
+async function shFind(tag){for(const l of lists)if(l.sh&&(await shKeys(l.sh.k)).tag===tag)return l}
+async function shGot(c,m){
+  if(m.t==='st'){for(const i of (Array.isArray(m.i)?m.i:[]).slice(0,500)){const l=await shFind(i);if(l&&c===lt){(c.sh=c.sh||new Set()).add(l.id);await shTell(l)}}return}
+  const l=await shFind(m.i);if(!l||c!==lt)return;(c.sh=c.sh||new Set()).add(l.id);const ks=(Array.isArray(m.k)?m.k:[]).slice(0,6000);
+  if(m.t==='sd'){let d;try{d=shClean(m.d)}catch(e){return}const was=JSON.stringify(l.sh.doc),ahead=shMerge(l.sh.doc,d);
+    if(JSON.stringify(l.sh.doc)!==was){l.sh.dirty=true;await shApply(l);shSoon(l)}else if(ahead)await shTell(l);
+    if(c===lt&&ltDirect()){const k=shLack(l);if(k.length)ltSend({t:'sn',i:m.i,k})}}
+  else if(m.t==='sn'){const have=ks.filter(k=>shHas(l.sh.map,k)).map(k=>[k,tracks.get(l.sh.map[k])]).filter(x=>x[1]&&!x[1].missing);if(!have.length)return;
+    ltAdd(c.give,have.map(([k,t])=>Object.assign(songFor(t),{id:k,own:t.id})));ltSend({t:'sg',i:m.i,k:have.map(([k,t])=>[k,t.size||0])});ltShown()}
+  else if(m.t==='sg'){const lack=new Set(shLack(l)),a=ks.filter(x=>Array.isArray(x)&&lack.has(x[0]));if(!a.length)return;
+    ltAdd(c.need,a.map(([k,z])=>Object.assign(songIn(l.sh.doc.s[k]),{id:k,size:num(z)},l.sh.map[k]?{fix:l.sh.map[k]}:{})));ltShown()}}
+
+/* words and screens */
+const shOthers=(l,x)=>Object.keys(l.sh.doc.who).filter(p=>p!==l.sh.me&&!l.sh.doc.who[p].x===!x).map(p=>l.sh.doc.who[p].n||'Someone');
+const shBy=(l,k)=>{const p=l.sh.doc.s[k].by,w=l.sh.doc.who[p];return p===l.sh.me?'You':w&&w.n||'Someone'};
+const shAnd=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0];
+const shWith=l=>{const a=shOthers(l),g=shOthers(l,true);return a.length?'Shared with '+shAnd(a):g.length?shAnd(g)+' stopped sharing':'Waiting for someone to join'};
+const shState=l=>{const s=shSt.get(l.id);return s==='off'?'Couldn\u2019t check for changes. Crate will try again.':s==='new'?'Update Crate in Settings to keep sharing this.':s==='big'?'This playlist is too long to share.':l.sh.seen?'Up to date':'Checking\u2026'};
+const shTagOf=id=>{const l=curList();if(!l||!l.sh)return '';const k=Object.keys(l.sh.map).find(k=>l.sh.map[k]===id);return k&&shHas(l.sh.doc.s,k)?shTag(l,k):''};
+const shTag=(l,k)=>{const b=shBy(l,k);return '<i class="tag'+(b==='You'?'':' st')+'">'+esc(b.toUpperCase().slice(0,10))+'</i>'};
+/* songs in it that aren't on this phone yet */
+function shRows(l){return shWait(l).map(k=>{const s=l.sh.doc.s[k],by=shBy(l,k);return '<div class="row miss" data-act="shwait" data-id="'+k+'" role="button" tabindex="0"><img src="'+esc(ph(s.album||s.title))+'" alt=""><div class="t"><b>'+esc(s.title)+'</b><span>'+shTag(l,k)+esc(s.artist||'Unknown artist')+'</span><div class="m"><span>'+(by==='You'?'Not on this phone':'Still on '+esc(by)+'\u2019s phone')+'</span></div></div></div>'}).join('')}
+const shList=()=>{const m=$('#modal .shs');return m&&lists.find(l=>l.id===m.dataset.id&&l.sh)};
+function shShow(l){if(shList()===l)shSheet(l.id);const p=$('#shLine');if(p&&curList()===l&&l.sh)p.textContent=shWith(l)}
+function shSheet(id){const l=lists.find(x=>x.id===id);if(!l||!l.sh)return;const n=shLack(l).length,joined=shOthers(l).length;
+  openModal('<h3>'+esc(l.name)+'</h3><div class="sub shs" data-id="'+id+'">'+esc(shWith(l))+'</div><div class="note" style="font-size:14px" role="status">'+esc(shState(l))+'</div>'+
+    '<div class="note" style="font-size:14px">You can both add songs, take them out and rename it, and the other phone sees it wherever they are. The songs themselves go across when you connect by scanning, on the same Wi-Fi or hotspot.</div>'+
+    '<div class="acts">'+(navigator.share?'<button class="btn" data-act="shcopy" data-id="'+id+'">Copy invite</button><button class="btn'+(joined?'':' pri')+'" data-act="shinvite" data-id="'+id+'">Send invite</button>':'<button class="btn'+(joined?'':' pri')+'" data-act="shcopy" data-id="'+id+'">Copy invite</button>')+'</div>'+
+    '<div class="note">Anyone with the invite can see the playlist and add to it, so only send it to people you trust.</div>'+
+    '<button class="item" data-act="together"><span>Swap songs now</span><small>'+(n?plural(n)+' to get':'Play together')+'</small></button><button class="item" data-act="shname" data-id="'+id+'"><span>Your name</span><small>'+esc(shNm)+'</small></button>'+
+    '<button class="item warn" data-act="shstop" data-id="'+id+'">Stop sharing</button><div class="acts"><button class="btn" data-act="closemodal">Done</button></div>')}
+function shAskName(then){if(shNm){then();return}askName('Your first name',shNm,n=>{shSetName(n);then()},'Next');$('#nameIn').maxLength=20;$('#nameIn').closest('label').insertAdjacentHTML('afterend','<div class="note" style="font-size:14px">It goes next to the songs you add, so you can both see who added what.</div>')}
+function shSetName(n){shNm=n.slice(0,20);try{localStorage.setItem('crate-name',shNm)}catch(e){}
+  lists.forEach(l=>{if(l.sh){const w=l.sh.doc.who;w[l.sh.me]={n:shNm,at:shNow(w[l.sh.me]),x:0};l.sh.dirty=true;shSoon(l)}});dbSaveLists()}
+const shNew=(k,doc)=>{const me='p'+hex(rnd(8));doc.who[me]={n:shNm,at:Date.now(),x:0};return {k,me,v:0,doc,map:{},dirty:true,told:[],seen:0}};
+function shStart(id){const l=lists.find(x=>x.id===id);if(!l||l.sh)return;shAskName(()=>{l.sh=shNew(shSec(),{v:1,n:{t:l.name.slice(0,60),at:Date.now()},who:{},s:{}});dbSaveLists();render();shSheet(id);shSync(l)})}
+const shText=l=>'Let\u2019s both add songs to \u201c'+l.name+'\u201d in Crate. Copy this whole message, then in Crate tap Playlists, Open shared, then Paste invite.\n\ncrate:'+l.sh.k;
+const shCode=t=>(/crate:([\w-]{22})(?![\w-])/.exec(String(t))||[])[1]||'';
+async function shCopy(l){try{await navigator.clipboard.writeText(shText(l));toast('Invite copied. Send it to one person.')}catch(e){toast('Couldn\u2019t copy the invite.')}}
+function shOpenSheet(){openModal('<h3>Open shared</h3><h4>To add songs together</h4><div class="note" style="font-size:14px">Copy the whole invite they sent you, then paste it here.</div><input type="text" id="shIn" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Invite" placeholder="Paste it here">'+
+  '<div class="note" id="shSay" role="status"></div><div class="acts" style="margin-top:0">'+(navigator.clipboard&&navigator.clipboard.readText?'<button class="btn" data-act="shpaste">Paste invite</button>':'')+'<button class="btn pri" data-act="shjoin">Join</button></div>'+
+  '<h4>A playlist file</h4><button class="item" data-act="plfile"><span>Open a playlist file</span><small>.zip</small></button><div class="acts"><button class="btn" data-act="closemodal">Close</button></div>')}
+const shSay=m=>{const e=$('#shSay');if(e)e.textContent=m;else toast(m,false,6000)};
+async function shPaste(){let t;try{t=await navigator.clipboard.readText()}catch(e){shSay('Press and hold the box, then tap Paste.');const i=$('#shIn');if(i)i.focus();return}const i=$('#shIn');if(!i)return;i.value=t.replace(/\s+/g,' ');shSay(shCode(t)?'Now tap Join.':'There\u2019s no invite in what you copied.')}
+async function shJoin(k){
+  if(!k){shSay('That isn\u2019t a whole invite. Copy the full message and try again.');return}
+  const go=l=>{closeModal();sel=null;ord=false;ui.tab='lists';ui.detail={kind:'list',key:l.id};$('#view').scrollTop=0;render()},have=lists.find(l=>l.sh&&l.sh.k===k);if(have){go(have);toast('You\u2019re already in this one');return}
+  shSay('Looking for it\u2026');let r,d;
+  try{r=await shCall('crate_list_sync',{p_id:(await shKeys(k)).id,p_have:0})}catch(e){shSay('Couldn\u2019t reach it. Check your connection and try again.');return}
+  if(!r||!r.d){shSay('That playlist isn\u2019t there. Ask them to open it in Crate, then try again.');return}
+  try{d=shClean(await shOpen(k,r.d))}catch(e){shSay(e&&e.message==='newer'?'That playlist is from a newer Crate. Update yours in Settings first.':'That playlist couldn\u2019t be opened.');return}
+  shAskName(async()=>{if(lists.some(l=>l.sh&&l.sh.k===k))return;const l={id:uid(),name:d.n.t||'Shared playlist',ids:[],created:Date.now(),sh:shNew(k,d)};l.sh.v=r.v;lists.push(l);await shApply(l,true);go(l);const n=shWait(l).length;toast('You\u2019re in. Songs you add go to '+(shAnd(shOthers(l))||'everyone')+' too'+(n?'. '+plural(n)+' will come across when you connect':'')+'.',false,6000);shSoon(l);if(together())shHello()})}
+/* leaving: everyone keeps their own copy, and the last one out takes the online one away */
+async function shLeave(l){const h=l.sh;if(!h)return;clearTimeout(shT.get(l.id));const last=!shOthers(l).length;h.doc.who[h.me]={n:shNm,at:shNow(h.doc.who[h.me]),x:1};delete l.sh;
+  try{const id=(await shKeys(h.k)).id;if(last){await shCall('crate_list_drop',{p_id:id});return}
+    for(let i=0;i<4;i++){const r=await shCall('crate_list_sync',{p_id:id,p_have:h.v||0,p_d:await shLock(h.k,h.doc)});if(r.ok||!r.d)return;shMerge(h.doc,shClean(await shOpen(h.k,r.d)));h.v=r.v}}catch(e){}}
+function shWaitSheet(k){const l=curList();if(!l||!l.sh||!shHas(l.sh.doc.s,k))return;const s=l.sh.doc.s[k],by=shBy(l,k);
+  openModal('<h3>'+esc(s.title)+'</h3><div class="sub">'+esc(s.artist||'Unknown artist')+(s.size?' \u00b7 '+fmtSize(s.size):'')+'</div><div class="note" style="font-size:14px">'+(by==='You'?'You added this, but it isn\u2019t on this phone now. Add the file again, or get it back from someone who has it.':esc(by)+' added this. It comes across when you connect your phones by scanning, on the same Wi-Fi or hotspot. If you have the file yourself, add it and Crate will match it up.')+'</div>'+
+    '<button class="item" data-act="together">Connect the phones</button><button class="item warn" data-act="shdrop" data-id="'+k+'">Take it out for everyone</button><div class="acts"><button class="btn" data-act="closemodal">Close</button></div>')}
 
 /* ---------- visualiser ----------
    The movement comes from reading each song's audio once, then following the playhead. Playback itself is never routed through it, so it can't interrupt the sound. */
@@ -1793,7 +1937,7 @@ document.addEventListener('click',e=>{
     case 'selnewlist':{const mv=el.dataset.v==='move';askName('New playlist','',n=>{const l={id:uid(),name:n,ids:[],created:Date.now()};lists.push(l);selAddTo(l.id,mv)},mv?'Create and move':'Create and add');break}
     case 'selstatus':selEach(t=>{t.status=el.dataset.v},el.dataset.v?'Marked '+el.dataset.v:'Status cleared');break;
     case 'seldel':{const ids=selIds();closeModal();sel=null;deleteTracks(ids);break}
-    case 'listmenu':{const l=lists.find(x=>x.id===id);if(l)openModal('<h3>'+esc(l.name)+'</h3><button class="item" data-act="renamelist" data-id="'+id+'">Rename playlist</button>'+(plSongs(l).length?'<button class="item" data-act="plshare" data-id="'+id+'">Share playlist</button>':'')+'<button class="item" data-act="cover" data-id="'+id+'">Change cover</button><button class="item warn" data-act="dellist" data-id="'+id+'">Delete playlist</button><div class="note">Deleting a playlist keeps its songs in Crate.</div>');break}
+    case 'listmenu':{const l=lists.find(x=>x.id===id);if(l)openModal('<h3>'+esc(l.name)+'</h3><button class="item" data-act="renamelist" data-id="'+id+'">Rename playlist</button><button class="item" data-act="'+(l.sh?'shsheet':'shstart')+'" data-id="'+id+'"><span>'+(l.sh?'Sharing':'Add songs with someone')+'</span>'+(l.sh?'<small>'+esc(shAnd(shOthers(l))||'no one yet')+'</small>':'')+'</button>'+(plSongs(l).length?'<button class="item" data-act="plshare" data-id="'+id+'">Share playlist</button>':'')+'<button class="item" data-act="cover" data-id="'+id+'">Change cover</button><button class="item warn" data-act="dellist" data-id="'+id+'">Delete playlist</button><div class="note">Deleting a playlist keeps its songs in Crate.'+(l.sh?' Anyone you share it with keeps theirs.':'')+'</div>');break}
     case 'viscycle':setVis(VIS[(VIS.findIndex(v=>v[0]===vis)+1)%VIS.length][0]);break;
     case 'setintro':try{localStorage.setItem('crate-intro',id)}catch(x){}settingsSheet();break;
     case 'setvis':setVis(id);settingsSheet();break;
@@ -1827,14 +1971,25 @@ document.addEventListener('click',e=>{
     case 'plshare':plShare(id);break;
     case 'plsend':plSend(false);break;
     case 'pllist':plSend(true);break;
-    case 'plopen':$('#pickShared').click();break;
+    case 'plopen':shOpenSheet();break;
+    case 'plfile':$('#pickShared').click();break;
+    case 'shstart':shStart(id);break;
+    case 'shsheet':{shSheet(id);const l=lists.find(x=>x.id===id);if(l)shSync(l);break}
+    case 'shcopy':case 'shinvite':{const l=lists.find(x=>x.id===id);if(l&&l.sh){if(el.dataset.act==='shcopy')shCopy(l);else navigator.share({text:shText(l)}).catch(e=>{if(e&&e.name!=='AbortError')shCopy(l)})}break}
+    case 'shname':askName('Your first name',shNm,n=>{shSetName(n);shSheet(id)});$('#nameIn').maxLength=20;break;
+    case 'shstop':{const l=lists.find(x=>x.id===id);if(!l||!l.sh)break;if(delArm!==id){delArm=id;el.textContent='Tap again to stop sharing';setTimeout(()=>{delArm=null;if(el.isConnected)el.textContent='Stop sharing'},3000);break}
+      delArm=null;shLeave(l);dbSaveLists();closeModal();render();toast('Stopped sharing. You both keep the playlist as it is.',false,5000);break}
+    case 'shpaste':shPaste();break;
+    case 'shjoin':shJoin(shCode($('#shIn').value));break;
+    case 'shwait':shWaitSheet(id);break;
+    case 'shdrop':{const l=curList();if(l&&l.sh&&shHas(l.sh.doc.s,id)){l.sh.doc.s[id]=shGone(l.sh.me,shNow(l.sh.doc.s[id]));l.sh.dirty=true;shSoon(l);dbSaveLists();closeModal();render();toast('Taken out')}break}
     case 'pnext':{closeModal();if(ltAsk('after',guest()&&{s:ltRef(id)}))break;if(!cur){startQueue([id],id);break}queue.splice(qi+1,0,id);origQueue.push(id);preloadNext();updateTools();toast('Playing next');break}
     case 'addlist':if(!lists.length){askName('New playlist','',n=>createList(n,id),'Create and add')}else listPicker(id);break;
     case 'addto':{const l=lists.find(x=>x.id===el.dataset.list);if(l){if(!l.ids.includes(id))l.ids.push(id);dbSaveLists();closeModal();render();toast('Added to '+l.name)}break}
     case 'newlist-add':askName('New playlist','',n=>createList(n,id),'Create and add');break;
     case 'newlist':askName('New playlist','',n=>createList(n));break;
     case 'renamelist':{const l=lists.find(x=>x.id===id);if(l)askName('Rename playlist',l.name,n=>{l.name=n;dbSaveLists();render()})}break;
-    case 'dellist':{if(delArm!==id){delArm=id;el.textContent='Tap again to delete';setTimeout(()=>{delArm=null;if(el.isConnected)el.textContent='Delete'},3000)}else{delArm=null;lists=lists.filter(x=>x.id!==id);dbSaveLists();ui.detail=null;closeModal();render();toast('Playlist deleted')}break}
+    case 'dellist':{if(delArm!==id){delArm=id;el.textContent='Tap again to delete';setTimeout(()=>{delArm=null;if(el.isConnected)el.textContent='Delete'},3000)}else{delArm=null;{const l=lists.find(x=>x.id===id);if(l&&l.sh)shLeave(l)}lists=lists.filter(x=>x.id!==id);dbSaveLists();ui.detail=null;closeModal();render();toast('Playlist deleted')}break}
     case 'rmlist':{const l=lists.find(x=>ui.detail&&x.id===ui.detail.key);if(l){l.ids=l.ids.filter(x=>x!==id);dbSaveLists();closeModal();render()}break}
     case 'filter':ui.filter=id;render();break;
     case 'together':ltOpenSheet();break;
@@ -2171,7 +2326,8 @@ async function doRestore(file){
     const ex=tracks.get(r.id)||[...tracks.values()].find(t=>!t.missing&&t.file===r.file&&t.size===r.size);
     if(ex){map.set(r.id,ex.id);['fav','notes','status','markers'].forEach(k=>{if(r[k]!=null&&ex[k]==null)ex[k]=r[k]});tracks.set(ex.id,ex);await dbPutTrack(ex,null).catch(()=>{});merged++}
     else{const t=Object.assign({},r,{missing:true});map.set(r.id,r.id);tracks.set(t.id,t);await dbPutTrack(t,null).catch(()=>{});added++}}
-  (j.lists||[]).forEach(l=>{if(!l||!l.id||lists.some(x=>x.id===l.id))return;lists.push({id:l.id,name:l.name,created:l.created||Date.now(),ids:(l.ids||[]).map(x=>map.get(x)||x),cover:l.cover&&l.cover.k==='song'?{k:'song',id:map.get(l.cover.id)||l.cover.id}:l.cover})});
+  (j.lists||[]).forEach(l=>{if(!l||!l.id||lists.some(x=>x.id===l.id))return;lists.push({id:l.id,name:l.name,created:l.created||Date.now(),ids:(l.ids||[]).map(x=>map.get(x)||x),cover:l.cover&&l.cover.k==='song'?{k:'song',id:map.get(l.cover.id)||l.cover.id}:l.cover});
+    const h=l.sh;if(h&&SHS.test(h.k)&&SHP.test(h.me)&&!lists.some(x=>x.sh&&x.sh.k===h.k))try{const m={};Object.keys(h.map||{}).forEach(k=>{if(SHK.test(k))m[k]=map.get(h.map[k])||h.map[k]});lists[lists.length-1].sh={k:h.k,me:h.me,v:0,doc:shClean(h.doc),map:m,dirty:false,told:Array.isArray(h.told)?h.told:[],seen:0}}catch(e){}});
   await dbSaveLists();
   const st=j.settings||{};if(st.skip){skipAmt=st.skip;try{localStorage.setItem('crate-skip',skipAmt)}catch(e){}}
   closeModal();render();updateModes();
@@ -2322,7 +2478,13 @@ const STEP={
   plmenu:{t:'#view [data-act=listmenu]',when:()=>curList()&&plSongs(curList()).length,say:'Tap the three dots.'},
   plshare:{t:'#modal [data-act=plshare]',say:'Tap Share playlist.'},
   plsend:{t:'#modal [data-act=plsend]',say:'Tap Send with the songs. Then pick AirDrop, Messages or anywhere else. A big playlist goes in parts, so send each one.',end:1},
-  plopen:{t:'#view [data-act=plopen]',say:'Tap Open shared. Then pick the Crate playlist file you were sent.',end:1},
+  plopen:{t:'#view [data-act=plopen]',say:'Tap Open shared.'},
+  plfile:{t:'#modal [data-act=plfile]',say:'Tap Open a playlist file. Then pick the Crate playlist file you were sent.',end:1},
+  shstart:{t:'#modal [data-act=shstart],#modal [data-act=shsheet]',say:'Tap Add songs with someone. If you already share this one, it says Sharing.'},
+  shname:{pre:1,t:'#nameIn',when:()=>!$('#nameIn').value.trim(),say:'Type your first name. It goes next to the songs you add.'},
+  shnamed:{pre:1,t:'#nameOk',when:()=>$('#nameIn').value.trim(),say:'Tap Next.'},
+  shinvite:{t:'#modal [data-act=shinvite],#modal [data-act=shcopy]',say:'Tap to send the invite. The other person copies the whole message.',end:1},
+  shjoin:{t:'#shIn',hole:'#modal .sheet',say:'Paste the invite here. Copy the whole message they sent you first, then tap Join.',look:1},
   rename:{t:'#modal [data-act=renamelist]',say:'Tap Rename.'},
   renamed:{t:'#nameOk',hole:'#modal .sheet',when:()=>/^Rename/.test($('#modal h3').textContent),say:'Tap Save. Type the new name first.',end:()=>lists.map(l=>l.name).join('\n')},
   dellist:{t:'#modal [data-act=dellist]',say:'Tap Delete twice. Press Stop if you’re only looking.',end:()=>lists.length},
@@ -2383,7 +2545,10 @@ const GUIDE=[
     ['Rename a playlist','name title change',LIST+' listmenu rename renamed',''],
     ['Take a song out of a playlist','remove delete','addfirst '+LIST+' '+FILL+' plmore plremove','The song stays in Crate.'],
     ['Share a playlist','send airdrop messages email whatsapp friend songs export','addfirst '+LIST+' pickany picksong pickadd plmenu plshare plsend','Send the list only is quicker, for someone who already has the songs. Your notes and markers aren’t sent.'],
-    ['Open a playlist someone sent you','receive shared import get friend zip file airdrop','lists plopen','Save the file to your phone first. If it came in parts, open every part. Songs you already have aren’t added twice.'],
+    ['Share a playlist you both add to','together friend collaborate collaborative shared invite partner both keep adding joint','lists listfirst name namesave list listmenu shstart shname shnamed shinvite','You both see each other\u2019s songs in the list wherever you are. The songs themselves go across when you connect by scanning, on the same Wi-Fi or hotspot. Until then they\u2019re faded.'],
+    ['Join a playlist you were invited to','accept invite paste friend shared together collaborate','lists plopen shjoin','Copy the whole message they sent you, then paste it. Songs you already have are matched up for you.'],
+    ['Stop sharing a playlist','leave end unshare invite',['Open the playlist, then tap Shared with, under its name.','Tap Stop sharing twice.'],'You both keep the playlist as it is, but changes no longer go across.'],
+    ['Open a playlist someone sent you','receive shared import get friend zip file airdrop','lists plopen plfile','Save the file to your phone first. If it came in parts, open every part. Songs you already have aren’t added twice.'],
     ['Delete a playlist','remove bin',LIST+' listmenu dellist','Its songs stay in Crate.'],
     ['Do something to several songs at once','select multiple bulk many batch move delete','addfirst songs clearq clearf select tick selbar','']]],
   ['Working on your tracks',[
@@ -2561,7 +2726,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname
 (async function(){
   await loadAll();restorePlace();
   visLabel();render();updateModes();updatePlayState();
-  upgradeSaved();
+  upgradeSaved();shAll();
   setTimeout(()=>{[...tracks.values()].filter(t=>!t.missing&&t.av!==AV).slice(0,40).forEach(t=>analyseQueue(t))},1500);
   introDone.then(updBoot);
   if(storageWarn)toast("Crate can't save files in this browser, so tracks last until you close it.");
