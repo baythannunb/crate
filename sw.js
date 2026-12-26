@@ -1,6 +1,6 @@
 /* Crate offline copy. The saved page opens straight away; the page itself checks version.json and swaps in a new one
    when the person taps Restart. Raise V when a file listed below, other than the page, changes. */
-const V=2,CACHE='crate-v'+V,FILES=['./', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'lib/jsmediatags.min.js', 'fonts/barlow-condensed-600-ext.woff2', 'fonts/barlow-condensed-600.woff2', 'fonts/barlow-condensed-700-ext.woff2', 'fonts/barlow-condensed-700.woff2', 'fonts/ibm-plex-mono-400-ext.woff2', 'fonts/ibm-plex-mono-400.woff2', 'fonts/ibm-plex-mono-500-ext.woff2', 'fonts/ibm-plex-mono-500.woff2', 'fonts/ibm-plex-sans-ext.woff2', 'fonts/ibm-plex-sans.woff2', 'fonts/permanent-marker.woff2'];
+const V=3,CACHE='crate-v'+V,FILES=['./', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'lib/jsmediatags.min.js', 'lib/jsqr.min.js', 'lib/qrcode.min.js', 'fonts/barlow-condensed-600-ext.woff2', 'fonts/barlow-condensed-600.woff2', 'fonts/barlow-condensed-700-ext.woff2', 'fonts/barlow-condensed-700.woff2', 'fonts/ibm-plex-mono-400-ext.woff2', 'fonts/ibm-plex-mono-400.woff2', 'fonts/ibm-plex-mono-500-ext.woff2', 'fonts/ibm-plex-mono-500.woff2', 'fonts/ibm-plex-sans-ext.woff2', 'fonts/ibm-plex-sans.woff2', 'fonts/permanent-marker.woff2'];
 const OK='__started';
 self.addEventListener('message',e=>{if(e.data==='started')e.waitUntil(caches.open(CACHE).then(c=>c.put(OK,new Response('1'))))});
 const fill=c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})));
