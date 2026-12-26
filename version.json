@@ -1,6 +1,13 @@
 {
- "v": "1.6.0",
+ "v": "1.7.0",
  "log": [
+  {
+   "v": "1.7.0",
+   "new": [
+    "Play and skip buttons on every song, in Songs, playlists, albums and artists. Skip moves on from the song that's playing",
+    "The song's length and its three dots are now next to the BPM"
+   ]
+  },
   {
    "v": "1.6.0",
    "new": [
