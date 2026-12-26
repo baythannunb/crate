@@ -530,14 +530,14 @@ svg.ic.sk{width:34px;height:34px}
 /* ---------- DJ mode ----------
    Two songs side by side. Always dark, green on the left and orange on the right. data-view picks round decks or big waveforms. */
 #dj{--bg:#0a0a0b;--panel:#151516;--line:#2c2c2f;--text:#f2f1ef;--mute:#a2a2a8;position:fixed;inset:0;z-index:30;background:var(--bg);color:var(--text);color-scheme:dark;display:grid;gap:10px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow:hidden;
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto auto;grid-template-areas:"m m" "h0 h0" "h1 h1" "s s" "c0 c1" "x x";padding:max(10px,var(--clr)) 14px calc(14px + env(safe-area-inset-bottom))}
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto;grid-template-areas:"m m" "h0 h0" "h1 h1" "s s" "e e" "c0 c1" "x x";padding:max(10px,var(--clr)) 14px calc(14px + env(safe-area-inset-bottom))}
 #dj[hidden]{display:none}#dj [data-d="0"]{--c:#45b878}#dj [data-d="1"]{--c:#ff7a3d}
 .djm{grid-area:m;justify-self:center;display:flex;border:1px solid #3a3a3e}.djm button{width:52px;height:44px;display:grid;place-items:center}.djm button.on{background:var(--text);color:var(--bg)}
 .djh{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;min-width:0}.djh[data-d="0"]{grid-area:h0}.djh[data-d="1"]{grid-area:h1}
 .djh .pic{width:52px;height:52px;background:var(--panel);border:1px dashed #55555b;display:grid;place-items:center;color:var(--c)}.djh .pic:has(img){border:0}.djh img{width:52px;height:52px;object-fit:cover;display:block}
 .djh .l{display:flex;align-items:baseline;gap:8px;width:100%;min-height:26px;text-align:left}.djh .l b{flex:1;min-width:0;font:700 21px/1.1 var(--display);text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.djh .l span{font:500 12px var(--mono);color:var(--mute);white-space:nowrap}
 .djo{position:relative;height:26px}.djo canvas{position:absolute;inset:0;width:100%;height:100%}.djo i{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff}.djo::after{content:"";position:absolute;inset:-4px 0 -8px}.djh.none .djo{visibility:hidden}
-.djs{grid-area:s;position:relative;display:grid;gap:10px;min-height:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(90px,1fr) auto;grid-template-areas:"w w" "d0 d1"}
+.djs{grid-area:s;position:relative;display:grid;gap:10px;min-height:0;grid-template-columns:minmax(0,1fr) 36px 36px minmax(0,1fr);grid-template-rows:minmax(84px,1fr) auto;grid-template-areas:"w w w w" "d0 v0 v1 d1"}
 .djw{grid-area:w;position:relative;min-height:0;min-width:0}.djw canvas{position:absolute;inset:0;width:100%;height:100%}
 .djd{position:relative;aspect-ratio:1;width:100%;max-width:260px;justify-self:center;align-self:center;min-height:0}.djd[data-d="0"]{grid-area:d0}.djd[data-d="1"]{grid-area:d1}
 .djd svg{width:100%;height:100%;display:block;border-radius:50%;background:var(--panel)}.djd svg .p{stroke:var(--c)}.djd svg .n{fill:var(--c)}
@@ -547,9 +547,16 @@ svg.ic.sk{width:34px;height:34px}
 .djw .djsy{position:absolute}.djw .djsy[data-d="0"]{left:8px;top:8px}.djw .djsy[data-d="1"]{right:8px;bottom:8px}
 .djr{display:none;background:var(--panel);border-left:4px solid var(--c);flex-direction:column;align-items:center;justify-content:center;gap:8px}.djr .djb b{font-size:26px}
 #dj[data-view=waves] .djd,#dj[data-view=waves] .djw>.djsy{display:none}#dj[data-view=waves] .djr{display:flex}
-#dj[data-view=waves] .djs{gap:8px;grid-template-columns:78px minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"r0 w" "r1 w"}.djr[data-d="0"]{grid-area:r0}.djr[data-d="1"]{grid-area:r1}
-.djc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.djc[data-d="0"]{grid-area:c0}.djc[data-d="1"]{grid-area:c1}
-.djc button{height:52px;border:1px solid #3a3a3e;background:var(--panel);font-weight:600;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}.djc button small{font:500 11px var(--mono);color:var(--mute)}.djc .pl{grid-column:1/-1;background:var(--c);border-color:var(--c);color:var(--bg)}
+#dj[data-view=waves] .djs{gap:8px;grid-template-columns:78px minmax(0,1fr) 36px;grid-template-rows:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"r0 w v0" "r1 w v1"}.djr[data-d="0"]{grid-area:r0}.djr[data-d="1"]{grid-area:r1}
+/* volume, tone and loop */
+.djv{position:relative;min-height:0;background:var(--panel)}.djv[data-d="0"]{grid-area:v0}.djv[data-d="1"]{grid-area:v1}.djv::before{content:"";position:absolute;left:50%;top:13px;bottom:13px;width:4px;margin-left:-2px;background:linear-gradient(0deg,var(--c) calc(var(--v)*100%),#3a3a3e 0)}
+.djv i{position:absolute;left:4px;right:4px;height:20px;bottom:calc(3px + var(--v)*(100% - 26px));background:var(--text)}.djv i::after{content:"";position:absolute;left:4px;right:4px;top:9px;height:2px;background:var(--bg)}
+.djes{grid-area:e;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.dje{display:grid;gap:8px;min-width:0}.djq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.djk{position:relative;display:flex;flex-direction:column;align-items:center;font:500 11px/1 var(--mono);color:var(--mute)}.djk svg{width:40px;height:36px;fill:none;stroke:#3a3a3e;stroke-width:4}.djk .v{stroke:var(--c)}.djk .n{stroke:var(--text)}
+.djo2{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:4px}.djo2 button{height:44px;border:1px solid #3a3a3e;background:var(--panel);font-weight:600;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;white-space:nowrap}.djo2 small{font:500 11px var(--mono);color:var(--mute)}.djo2 button:not(.lp){font-size:20px}.djo2 .on{background:var(--c);border-color:var(--c);color:var(--bg)}.djo2 .on small{color:inherit}
+:is(.djv,.djk):focus-visible{outline:2px solid var(--text)}.gridding .djes,#dj.gridding .djv{display:none}
+.djc{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:6px}.djc[data-d="0"]{grid-area:c0}.djc[data-d="1"]{grid-area:c1}
+.djc button{height:52px;border:1px solid #3a3a3e;background:var(--panel);font-weight:600;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}.djc button small{font:500 11px var(--mono);color:var(--mute)}.djc .pl{background:var(--c);border-color:var(--c);color:var(--bg)}
 .djc button:active,.djsy:active{filter:brightness(1.3)}.none:is(.djc,.djr) button,.none.djd .djb{opacity:.35}
 .djx{grid-area:x;position:relative;height:52px;margin:0 16px;touch-action:none}.djx::before{content:"";position:absolute;left:0;right:0;top:24px;height:4px;background:linear-gradient(90deg,#45b878,#2c2c2f 50%,#ff7a3d)}.djx::after{content:"";position:absolute;left:50%;top:17px;height:18px;width:2px;margin-left:-1px;background:#55555b}
 .djx i{position:absolute;z-index:1;top:2px;width:30px;height:48px;margin-left:-15px;background:var(--text)}.djx i::after{content:"";position:absolute;left:14px;top:8px;width:2px;height:32px;background:var(--bg)}.djx:focus-visible{outline:2px solid var(--text)}
@@ -565,14 +572,17 @@ svg.ic.sk{width:34px;height:34px}
 .djl{display:flex;flex-direction:column;border:1px solid var(--line)}.djl button{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:7px 10px;min-height:58px}.djl button+button{border-top:1px solid var(--line)}.djl img{width:44px;height:44px;object-fit:cover}.djl b,.djl span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.djl b{font-weight:600}.djl span{color:var(--mute);font-size:13px}.djl small{font-family:var(--mono);font-size:12px;color:var(--mute);text-align:right}
 .sheet:has(.djl) .chips{padding:0 0 4px;flex:none}
 @media (orientation:landscape){
-  #dj{column-gap:10px;row-gap:12px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) 52px;grid-template-areas:"h0 m h1" "s s s" "c0 x c1";padding:calc(10px + var(--st)) calc(14px + max(var(--sl),var(--sr))) calc(12px + env(safe-area-inset-bottom))}
+  #dj{column-gap:10px;row-gap:8px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto 52px;grid-template-areas:"h0 m h1" "s s s" "e e e" "c0 x c1";padding:calc(10px + var(--st)) calc(14px + max(var(--sl),var(--sr))) calc(12px + env(safe-area-inset-bottom))}
   .djh{--in:calc((102px - min(34vw,420px))/2)}.djh[data-d="0"]{margin-right:var(--in)}.djh[data-d="1"]{margin-left:var(--in)} /* the crossfader sets the middle column's width; the names can use some of it */
   .djm button{width:44px}.djh[data-d="1"]{grid-template-columns:minmax(0,1fr) 52px}.djh[data-d="1"] .pic{order:1}.djh[data-d="1"] .l{flex-direction:row-reverse}.djh[data-d="1"] .l b{text-align:right}
-  .djs{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);grid-template-areas:"d0 w d1"}.djd{width:auto;height:100%;max-width:33vw;max-height:33vw}
+  .djs{grid-template-columns:auto 36px minmax(0,1fr) 36px auto;grid-template-rows:minmax(0,1fr);grid-template-areas:"d0 v0 w v1 d1"}
+  /* the tone knobs meet in the middle, like a mixer's */
+  .djes{gap:18px}.dje{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.dje[data-d="0"] .djq{order:1}.djk svg{width:38px;height:33px}.djk span{font-size:10px}.djd{width:auto;height:100%;max-width:33vw;max-height:33vw}
   #dj.gridding .djs{grid-template-columns:minmax(0,1fr) min(264px,36vw);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"w g" "w p"}.gridding .djgp{align-content:start}.djgp button{min-height:0;height:clamp(34px,11vh,46px)}
-  .djc{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr)}.djc .pl{grid-column:auto}.djc[data-d="1"]{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr)}.djc[data-d="1"] .pl{order:3}.djc[data-d="1"] .cu{order:2}.djx{width:min(34vw,420px)}
+  .djc{gap:8px}.djc[data-d="1"]{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr)}.djc[data-d="1"] .pl{order:3}.djc[data-d="1"] .cu{order:2}.djx{width:min(34vw,420px)}
 }
-@media (orientation:portrait) and (max-height:700px){.djd{max-width:130px}.djb b{font-size:26px}}
+@media (orientation:landscape) and (max-height:500px){#dj[data-view=waves]:not(.gridding) .djs{grid-template-columns:132px minmax(0,1fr) 36px}.djr{flex-direction:row;gap:6px}.djd .djb b{font-size:27px}}
+@media (orientation:portrait) and (max-height:700px){#dj{gap:7px}.djd{max-width:130px}.djb b{font-size:26px}}
 /* ---------- screens of other shapes ----------
    Upright phones are what everything above is drawn for. Wider screens use their whole width. Sideways, the tabs, Settings and Add files
    move to a strip on the left, and Now Playing puts the artwork beside the controls. The last part squeezes things for a phone on its side. */
@@ -2354,6 +2364,7 @@ document.addEventListener('click',e=>{
     case 'fsclose':fsClose();break;
     case 'dj':djOpen(id);break;
     case 'djclose':djClose();break;
+    case 'djloop':djLoop(+el.dataset.d,+el.dataset.v);break;
     case 'djgrid':djGrid(+el.dataset.d);break;
     case 'djgridby':if(el.dataset.v==='done')djGrid(-1);else djGridBy(el.dataset.v);break;
     case 'djview':dj.grid=null;dj.view=el.dataset.v;try{localStorage.setItem('crate-dj',dj.view)}catch(x){}djUI(true);break;
@@ -3022,6 +3033,9 @@ const GUIDE=[
     ['Swap between decks and waveforms','dj view waveform vinyl record platter','dj djview','Turn a round deck like a record. Drag a big waveform to slide its beats against the other song’s.'],
     ['Line up the beats by hand','dj beatmatch tempo bpm speed pitch nudge offbeat out of time',['In DJ mode, tap a song’s BPM and use plus and minus until both numbers match.','Tap the waveform button at the top, and play both songs.','Drag one waveform left or right until its beats sit under the other’s.'],'Sync does this for you when both songs have a steady beat. Live drums and songs that change speed are better by hand. A song’s pitch goes up or down a little with its speed.'],
     ['Line the grid up with the beats','dj beat grid align bpm lines wrong off waveform adjust',['In DJ mode, tap Grid on the song’s waveform.','Drag the waveform until the beats start on the lines. Or tap a beat, and it jumps to the nearest line.','Go to a later part of the song. If the lines have drifted, change the BPM a little until they fit there too.','Tap Done.'],'Sync goes by these lines. Crate finds them by itself, so you only need this when they look wrong or a song has none. It remembers them for each song, and Reset goes back to what Crate found.'],
+    ['Change the bass, mids and treble','dj eq equaliser equalizer tone low mid high knob kill',['In DJ mode, hold Low, Mid or High on that song’s side.','Slide up for more of it, or down for less.','Tap it twice to put it back.'],'Two songs with heavy bass can sound muddy together. Turn Low down on one, then swap them over as you mix.'],
+    ['Set each song’s volume','dj fader level loud quiet gain',['In DJ mode, find the tall slider beside that song’s deck or waveform.','Slide it up or down.','Tap it twice for full volume.'],'It works along with the slider at the bottom, which fades from one song to the other.'],
+    ['Loop part of a song','dj repeat beats bars round again extend',['In DJ mode, tap Loop when the part you want starts. It goes round from the beat it’s on.','Tap minus or plus to make the loop shorter or longer, even while it’s going.','Tap Loop again to carry on with the song.'],'+4 moves the loop on by four beats. The loop follows the song’s grid, so if it sounds uneven, line the grid up first.'],
     ['Set a cue point','dj cue marker start drop jump come back',['In DJ mode, move to the spot you want and tap Set cue.','Tap Cue to jump back to it.','Hold Cue to move it to where the song is now.'],'Crate remembers it, and the song starts there next time you load it in DJ mode.']]],
   ['Finding songs',[
     ['Search for a song','find look type','addfirst songs find',''],
@@ -3291,20 +3305,30 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(coach){if(
    16-bit sound takes half the memory of what a browser unpacks to. WAVs are read a piece at a time and never unpacked whole.
    Positions are counted in samples of the song itself. per and off say where its beats are: off + any whole number of per. */
 function djCore(rate){
-  const D=[0,1].map(()=>({L:null,R:null,n:0,sr:44100,per:0,off:0,pos:0,rate:1,play:false,sync:false,grab:false,to:0,v:0,slip:0,env:0,g:0,gt:0,old:0,oi:0,of:0})),FADE=Math.round(rate*.006);
+  const D=[0,1].map(()=>({L:null,R:null,n:0,sr:44100,per:0,off:0,pos:0,rate:1,play:false,sync:false,grab:false,to:0,v:0,slip:0,env:0,g:0,gt:0,old:0,oi:0,of:0,la:0,lb:0,eq:[0,0,0],et:[0,0,0],ec:null,es:new Float64Array(12)})),FADE=Math.round(rate*.006);
   let lim=1;const fold=r=>{while(r>1.42)r/=2;while(r<.705)r*=2;return r}; /* half or double time counts as the same tempo */
   const eff=d=>{const o=D[1-D.indexOf(d)];return d.sync&&d.per&&o.per&&o.n?fold(o.rate*(d.per/d.sr)/(o.per/o.sr)):d.rate};
   const jump=(d,p)=>{d.old=d.pos;d.of=FADE;d.pos=Math.max(0,Math.min(d.n,p));d.slip=0}; /* the old place fades out under the new one, so there's no click */
   const align=(d,o)=>{if(!d.per||!o.per||!o.play||!d.n)return;const k=eff(d)*d.sr/d.per/(eff(o)*o.sr/o.per),a=k*(o.pos-o.off)/o.per,b=(d.pos-d.off)/d.per;let e=a-b;e-=Math.round(e);let p=d.pos+e*d.per;if(p<0)p+=d.per;jump(d,p)};
+  /* tone: bass, middle and treble, each from 26 dB down to 6 dB up. At nought they do nothing at all */
+  const band=(k,db)=>{const A=Math.pow(10,db/40),w=2*Math.PI*[200,1000,3500][k]/rate,c=Math.cos(w),s=Math.sin(w);let b0,b1,b2,a0,a1,a2;
+    if(k===1){const q=s/1.2;b0=1+q*A;b1=a1=-2*c;b2=1-q*A;a0=1+q/A;a2=1-q/A}
+    else{const z=k?-1:1,q=Math.sqrt(2*A)*s,m=(A-1)*c*z;b0=A*(A+1-m+q);b1=2*A*z*(A-1-(A+1)*c*z);b2=A*(A+1-m-q);a0=A+1+m+q;a1=-2*z*(A-1+(A+1)*c*z);a2=A+1+m-q}
+    return [b0/a0,b1/a0,b2/a0,a1/a0,a2/a0]};
+  const tone=(d,x,o)=>{const S=d.es;for(let k=0;k<3;k++){const c=d.ec[k];if(!c)continue;const i=o+k*2,y=c[0]*x+S[i];S[i]=c[1]*x-c[3]*y+S[i+1];S[i+1]=c[2]*x-c[4]*y;x=y}return x};
   const locked=()=>D[0].sync||D[1].sync;
   const at=(a,n,p)=>{const i=Math.floor(p),f=p-i;if(i<1||i+2>=n)return i>=0&&i<n?a[i]:0;const x=a[i-1],y=a[i],z=a[i+1],w=a[i+2],c=(z-x)*.5,t=x-2.5*y+2*z-.5*w,u=(w-x)*.5+1.5*(y-z);return ((u*f+t)*f+c)*f+y};
   return {
     msg(m){const d=D[m.d],o=D[1-m.d];switch(m.t){
-      case 'load':Object.assign(d,{L:m.L,R:m.R||m.L,n:m.L.length,sr:m.sr,per:m.per,off:m.off,pos:m.pos||0,rate:m.rate||1,play:false,grab:false,slip:0,env:0,of:0});break;
-      case 'free':{const old=d.L?[d.L.buffer].concat(d.R!==d.L?d.R.buffer:[]):[];Object.assign(d,{L:null,R:null,n:0,per:0,play:false,grab:false});return old} /* handed back, to be used for the next song */
+      case 'load':Object.assign(d,{la:0,lb:0,L:m.L,R:m.R||m.L,n:m.L.length,sr:m.sr,per:m.per,off:m.off,pos:m.pos||0,rate:m.rate||1,play:false,grab:false,slip:0,env:0,of:0});break;
+      case 'free':{const old=d.L?[d.L.buffer].concat(d.R!==d.L?d.R.buffer:[]):[];Object.assign(d,{L:null,R:null,n:0,per:0,la:0,lb:0,play:false,grab:false});return old} /* handed back, to be used for the next song */
       case 'play':if(m.on&&!d.play&&locked())align(d,o);d.play=m.on&&d.n>0;break;
-      case 'seek':jump(d,m.pos);if(d.play&&locked())align(d,o);break;
-      case 'by':jump(d,d.pos+m.by);break;
+      case 'seek':if(d.lb&&(m.pos<d.la||m.pos>=d.lb))d.la=d.lb=0;jump(d,m.pos);if(d.play&&locked())align(d,o);break;
+      case 'by':if(d.lb){if(d.lb+m.by>d.n)break;d.la+=m.by;d.lb+=m.by}jump(d,d.pos+m.by);break; /* a loop goes along */
+      case 'eq':d.et=m.v;break;
+      case 'loop':{ /* so many beats, from the beat it's on. A new length keeps the same start. A part of a beat can leave it out of step with the other song, so that's put right on the way out */
+        if(!d.n)break;const u=d.per||d.sr/2,part=d.lb&&Math.abs((d.lb-d.la)/u%1)>.01;if(!m.beats){d.la=d.lb=0;if(part&&d.play&&locked())align(d,o);break}
+        const len=m.beats*u,q=Math.min(u,len);if(!d.lb){d.la=d.per?d.off+Math.floor((d.pos-d.off)/q+.12)*q:d.pos;while(d.la<0)d.la+=q;while(d.la+len>d.n&&d.la>=q)d.la-=q}d.lb=Math.min(d.n,d.la+len);break}
       case 'rate':d.rate=m.rate;break;
       case 'sync':if(m.on){const r=eff(o);o.sync=false;o.rate=r;d.sync=true;if(d.play)align(d,o)}else if(d.sync){d.rate=eff(d);d.sync=false}break;
       case 'grab':d.grab=m.on;d.to=d.pos;d.v=0;break;
@@ -3320,21 +3344,24 @@ function djCore(rate){
         else if(d.play){inc=base;want=1;if(d.slip){let s=Math.max(-base*.7,Math.min(base*.7,d.slip/(rate*.05)));if(Math.abs(d.slip)<1)s=d.slip/N;d.slip-=s*N;inc+=s}}
         else inc=d.env>.001?base:0;
         const st=1/FADE,dg=(d.gt-d.g)/N;
+        for(let k=0;k<3;k++)if(d.eq[k]!==d.et[k]||!d.ec){const e=d.et[k]-d.eq[k];d.eq[k]=Math.abs(e)<.05?d.et[k]:d.eq[k]+e*.25;if(!d.ec)d.ec=[null,null,null];d.ec[k]=band(k,d.eq[k])}
+        const on=d.eq.some(Boolean);if(!on||d.env<1e-6)d.es.fill(0);
         for(let i=0;i<N;i++){
-          d.env+=Math.max(-st,Math.min(st,want-d.env));d.g+=dg;const a=d.env*d.g/32768;
+          d.env+=Math.max(-st,Math.min(st,want-d.env));d.g+=dg;const a=d.env/32768;
           if(a>1e-9){let l=at(d.L,d.n,d.pos),r=d.R===d.L?l:at(d.R,d.n,d.pos);
             if(d.of>0){const f=d.of/FADE;l=l*(1-f)+at(d.L,d.n,d.old)*f;r=r*(1-f)+at(d.R,d.n,d.old)*f}
-            L[i]+=l*a;R[i]+=r*a}
+            l*=a;r*=a;if(on){l=tone(d,l,0);r=tone(d,r,6)}
+            L[i]+=l*d.g;R[i]+=r*d.g}
           if(d.of>0){d.of--;d.old+=inc}
-          d.pos+=inc}
+          d.pos+=inc;if(d.lb&&d.play&&!d.grab&&d.pos>=d.lb){d.old=d.pos;d.of=FADE;d.pos=d.la+(d.pos-d.la)%(d.lb-d.la)}}
         if(d.pos<0)d.pos=0;if(d.pos>=d.n){d.pos=d.n;if(!d.grab)d.play=false}}
       /* two loud songs together can go over the top: turn down at once, come back slowly */
       for(let i=0;i<N;i++){const p=Math.max(Math.abs(L[i]),Math.abs(R[i]));lim=Math.min(1,lim+.4/rate);if(p*lim>.98)lim=.98/p;L[i]*=lim;if(R!==L)R[i]*=lim}},
-    say:()=>D.map(d=>({pos:d.pos,rate:eff(d),play:d.play,sync:d.sync,hold:d.grab}))}}
+    say:()=>D.map(d=>({pos:d.pos,rate:eff(d),play:d.play,sync:d.sync,hold:d.grab,la:d.la,lb:d.lb}))}}
 const DJW=()=>'const core=('+djCore+')(sampleRate);registerProcessor("crate-dj",class extends AudioWorkletProcessor{constructor(){super();this.k=0;this.port.onmessage=e=>{const o=core.msg(e.data);if(o)this.port.postMessage({old:o},o);this.k=0}}process(i,o){const c=o[0];core.run(c[0],c[1]||c[0]);if(this.k--<=0){this.k=7;this.port.postMessage({at:currentTime,d:core.say()})}return true}})';
-const djDeck=()=>({t:null,busy:0,tok:0,n:0,sr:44100,per:0,off:0,pos:0,at:0,rate:1,play:false,sync:false,hold:false,hi:null,lo:null,cue:null,fix:0});
+const djDeck=()=>({t:null,busy:0,tok:0,n:0,sr:44100,per:0,off:0,pos:0,at:0,rate:1,play:false,sync:false,hold:false,hi:null,lo:null,cue:null,fix:0,la:0,lb:0});
 const DJPS=400; /* waveform points a second: fine enough to see where a beat starts */
-let dj={on:false,spare:[],back:null,ctx:null,send:null,x:0,view:'decks',d:[djDeck(),djDeck()],list:'all',lag:0,raf:0,lock:null,leave:0,tempo:-1,grid:null};
+let dj={on:false,spare:[],back:null,mix:[],ctx:null,send:null,x:0,view:'decks',d:[djDeck(),djDeck()],list:'all',lag:0,raf:0,lock:null,leave:0,tempo:-1,grid:null};
 try{if(localStorage.getItem('crate-dj')==='waves')dj.view='waves'}catch(e){}
 const djAny=()=>dj.d.some(d=>d.play);
 
@@ -3401,7 +3428,7 @@ async function djStart(){
   if(dj.ctx){dj.ctx.resume().catch(()=>{});return !!dj.send}
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
   const c=dj.ctx=new AC({latencyHint:'interactive'});c.resume().catch(()=>{});
-  const heard=m=>{if(m.old){if(dj.back)dj.back(m.old);else m.old.forEach(djDrop);return}const now=performance.now()/1000,l=m.at-now;dj.lag=dj.lag&&Math.abs(l-dj.lag)<.15?dj.lag+(l-dj.lag)*.05:l;m.d.forEach((s,i)=>{const d=dj.d[i];if(!d.n)return;const ch=d.play!==s.play||d.sync!==s.sync||Math.abs(d.rate-s.rate)>1e-5;Object.assign(d,s,{at:m.at},performance.now()<d.fix?{pos:d.pos}:null);if(ch)djUI()})};
+  const heard=m=>{if(m.old){if(dj.back)dj.back(m.old);else m.old.forEach(djDrop);return}const now=performance.now()/1000,l=m.at-now;dj.lag=dj.lag&&Math.abs(l-dj.lag)<.15?dj.lag+(l-dj.lag)*.05:l;m.d.forEach((s,i)=>{const d=dj.d[i];if(!d.n)return;const ch=d.play!==s.play||d.lb!==s.lb||d.la!==s.la||d.sync!==s.sync||Math.abs(d.rate-s.rate)>1e-5;Object.assign(d,s,{at:m.at},performance.now()<d.fix?{pos:d.pos}:null);if(ch)djUI()})};
   c.onstatechange=()=>{if(dj.on&&c.state!=='running'&&!document.hidden)c.resume().catch(()=>{});djUI()};
   try{
     if(!c.audioWorklet)throw 0;const u=URL.createObjectURL(new Blob([DJW()],{type:'text/javascript'}));try{await c.audioWorklet.addModule(u)}finally{URL.revokeObjectURL(u)}
@@ -3409,10 +3436,18 @@ async function djStart(){
   catch(e){ /* no audio thread to run on: do it here instead */
     if(!c.createScriptProcessor){c.close().catch(()=>{});dj.ctx=null;return false}
     const core=djCore(c.sampleRate),n=dj.keep=c.createScriptProcessor(2048,0,2);n.onaudioprocess=e=>{const o=e.outputBuffer;core.run(o.getChannelData(0),o.getChannelData(1));heard({at:e.playbackTime,d:core.say()})};n.connect(c.destination);dj.send=m=>{const old=core.msg(m);if(old)heard({old})}}
-  djMix();return true}
-const djNow=i=>{const d=dj.d[i];if(!d.play||d.hold||!dj.ctx||dj.ctx.state!=='running')return d.pos;const t=performance.now()/1000+dj.lag-(dj.ctx.outputLatency||0)-d.at;return Math.max(0,Math.min(d.n,d.pos+Math.max(-.3,Math.min(.3,t))*d.rate*d.sr))};
+  djMix();djTone(0);djTone(1);return true}
+const djNow=i=>{const d=dj.d[i];if(!d.play||d.hold||!dj.ctx||dj.ctx.state!=='running')return d.pos;const t=performance.now()/1000+dj.lag-(dj.ctx.outputLatency||0)-d.at,p=d.pos+Math.max(-.3,Math.min(.3,t))*d.rate*d.sr;return Math.max(0,Math.min(d.n,d.lb&&p>=d.lb&&d.pos<d.lb?p-d.lb+d.la:p))};
 const djGain=i=>i?Math.sin(dj.x*Math.PI/2):Math.cos(dj.x*Math.PI/2);
-function djMix(){if(dj.send)dj.send({t:'mix',d:0,a:djGain(0),b:djGain(1)});const x=$('.djx');if(x){x.firstChild.style.left=dj.x*100+'%';x.setAttribute('aria-valuenow',Math.round(dj.x*100))}}
+/* each side's own volume, tone and loop length. They belong to the side, so they stay when its song changes */
+const djSide=()=>({vol:1,eq:[0,0,0],beats:4}),DJLOOP=[.25,.5,1,2,4,8,16,32],djBeats=b=>b<1?'1/'+1/b:''+b;
+function djTone(i){
+  const m=dj.mix[i];if(dj.send)dj.send({t:'eq',d:i,v:m.eq.map(v=>v<0?v*26:v*6)});
+  $$('.djk[data-d="'+i+'"]').forEach((k,b)=>{const v=m.eq[b],q=k.querySelector('.v');q.setAttribute('stroke-dasharray','0 '+(.5+Math.min(0,v)/2).toFixed(3)+' '+(Math.abs(v)/2).toFixed(3)+' 2');q.style.opacity=v?1:0;k.querySelector('.n').setAttribute('transform','rotate('+(v*135).toFixed(1)+' 20 20)');k.setAttribute('aria-valuenow',Math.round(v*100))})}
+function djLoop(i,step){
+  const d=dj.d[i],m=dj.mix[i];if(step)m.beats=DJLOOP[Math.max(0,Math.min(DJLOOP.length-1,DJLOOP.indexOf(m.beats)+step))];
+  if(d.n&&(!step||d.lb))dj.send({t:'loop',d:i,beats:!step&&d.lb?0:m.beats});djUI()}
+function djMix(){if(dj.send)dj.send({t:'mix',d:0,a:djGain(0)*dj.mix[0].vol**2,b:djGain(1)*dj.mix[1].vol**2});dj.mix.forEach((m,i)=>{const f=$('.djv[data-d="'+i+'"]');if(f){f.style.setProperty('--v',m.vol);f.setAttribute('aria-valuenow',Math.round(m.vol*100))}});const x=$('.djx');if(x){x.firstChild.style.left=dj.x*100+'%';x.setAttribute('aria-valuenow',Math.round(dj.x*100))}}
 async function djLoad(i,id,at){
   const t=tracks.get(id),d=dj.d[i],o=dj.d[1-i];if(!t)return;
   const tok=d.tok+1,follow=o.sync; /* the other song was following this one: it keeps its speed, and the new song follows it */
@@ -3486,7 +3521,8 @@ function djHTML(){
     two(i=>'<div class="djh" data-d="'+i+'"><button class="pic" data-act="djpick" data-d="'+i+'" aria-label="Pick the '+side[i]+' song"></button><div><button class="l" data-act="djpick" data-d="'+i+'"><b></b><span></span></button><div class="djo"><canvas></canvas><canvas></canvas><i></i></div></div></div>')+
     '<div class="djs"><div class="djw"><canvas></canvas>'+two(sync)+two(i=>'<button class="djsy djg" data-act="djgrid" data-d="'+i+'" aria-label="Line up the beat grid, '+side[i]+' song">GRID</button>')+'</div><div class="djgh"><b></b><span>Drag the beats onto the lines, or tap a beat</span></div>'+
     '<div class="djgp">'+[['b-.1','\u22120.1'],['b-.01','\u22120.01'],['b.01','+0.01'],['b.1','+0.1'],['m4','\u25c0','Move the waveform left'],['m-4','\u25b6','Move the waveform right'],['half','\u00f72','Half the BPM'],['twice','\u00d72','Double the BPM'],['reset','Reset'],['done','Done']].map(x=>'<button data-act="djgridby" data-v="'+x[0]+'"'+(x[2]?' aria-label="'+x[2]+'"':/^b/.test(x[0])?' aria-label="'+x[1]+' BPM"':'')+'>'+x[1]+'</button>').join('')+'</div>'+
-    two(i=>'<div class="djd" data-d="'+i+'"><svg viewBox="0 0 218 218" aria-hidden="true"><circle cx="109" cy="109" r="103" fill="none" stroke="#2c2c2f" stroke-width="7"/><circle class="p" cx="109" cy="109" r="103" fill="none" stroke-width="7" pathLength="1" stroke-dasharray="0 2" transform="rotate(-90 109 109)"/><g><circle cx="109" cy="109" r="84" fill="none" stroke="#222224"/><circle cx="109" cy="109" r="70" fill="none" stroke="#222224"/><rect class="n" x="105" y="14" width="8" height="42"/></g><circle cx="109" cy="109" r="48" fill="#0a0a0b"/></svg>'+bpm(i)+'</div><div class="djr" data-d="'+i+'">'+bpm(i)+sync(i)+'</div>')+'</div>'+
+    two(i=>'<div class="djd" data-d="'+i+'"><svg viewBox="0 0 218 218" aria-hidden="true"><circle cx="109" cy="109" r="103" fill="none" stroke="#2c2c2f" stroke-width="7"/><circle class="p" cx="109" cy="109" r="103" fill="none" stroke-width="7" pathLength="1" stroke-dasharray="0 2" transform="rotate(-90 109 109)"/><g><circle cx="109" cy="109" r="84" fill="none" stroke="#222224"/><circle cx="109" cy="109" r="70" fill="none" stroke="#222224"/><rect class="n" x="105" y="14" width="8" height="42"/></g><circle cx="109" cy="109" r="48" fill="#0a0a0b"/></svg>'+bpm(i)+'</div><div class="djr" data-d="'+i+'">'+bpm(i)+sync(i)+'</div>')+two(i=>'<div class="djv" data-d="'+i+'" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Volume, '+side[i]+' song" aria-valuemin="0" aria-valuemax="100"><i></i></div>')+'</div>'+
+    '<div class="djes">'+two(i=>'<div class="dje" data-d="'+i+'"><div class="djq">'+['Low','Mid','High'].map((n,b)=>'<div class="djk" data-d="'+i+'" data-b="'+b+'" role="slider" tabindex="0" aria-label="'+['Bass','Mids','Treble'][b]+', '+side[i]+' song" aria-valuemin="-100" aria-valuemax="100"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 32A17 17 0 1 1 32 32"/><path class="v" pathLength="1" d="M8 32A17 17 0 1 1 32 32"/><path class="n" d="M20 8V17"/></svg><span>'+n+'</span></div>').join('')+'</div><div class="djo2"><button data-act="djloop" data-v="-1" data-d="'+i+'" aria-label="Shorter loop">\u2212</button><button class="lp" data-act="djloop" data-v="0" data-d="'+i+'"></button><button data-act="djloop" data-v="1" data-d="'+i+'" aria-label="Longer loop">+</button></div></div>')+'</div>'+
     two(i=>'<div class="djc" data-d="'+i+'"><button class="pl" data-act="djplay" data-d="'+i+'"></button><button class="cu" data-act="djcue" data-d="'+i+'"></button><button data-act="djjump" data-d="'+i+'" aria-label="Jump on 4 beats">+4<small>beats</small></button></div>')+
     '<div class="djx" role="slider" tabindex="0" aria-label="Crossfader" aria-valuemin="0" aria-valuemax="100"><i></i></div>'+
     '<div id="djt" hidden><div class="djb"><b></b><span></span></div>'+[[-1,'\u22121'],[-.1,'\u22120.1'],[.1,'+0.1'],[1,'+1']].map(x=>'<button data-act="djrate" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'<button class="w" data-act="djrate" data-v="0">Normal speed</button><button class="w" data-act="djtempo" data-d="-1">Done</button></div>'}
@@ -3499,6 +3535,7 @@ function djUI(all){
     q('.djb').forEach(b=>{b.firstChild.textContent=d.n?d.per?djBpm(d).toFixed(1):Math.round(d.rate*100)+'%':'\u2013';b.children[2].textContent=d.n?djKey(d.t.key):'';b.children[1].textContent=!d.n?'BPM':!d.per?'no beat':Math.abs(pc)<.05?'BPM':(pc>0?'+':'\u2212')+Math.abs(pc).toFixed(1)+'%'});
     q('.djg').forEach(b=>b.hidden=!d.n);q('.djsy:not(.djg)').forEach(b=>{b.classList.toggle('on',d.sync);b.setAttribute('aria-pressed',d.sync)});
     const pl=q('.djc')[0];pl.children[0].innerHTML=playSvg(d.play);pl.children[0].setAttribute('aria-label',(d.play?'Pause':'Play')+' the '+(i?'right':'left')+' song');pl.children[1].innerHTML=d.cue===null?'Set cue':'Cue<small>'+fmt(d.cue/d.sr)+'</small>';
+    const lp=q('.lp')[0],be=dj.mix[i].beats;lp.innerHTML='Loop<small>'+djBeats(be)+(be>1?' beats':' beat')+'</small>';lp.classList.toggle('on',!!d.lb);lp.setAttribute('aria-pressed',!!d.lb);
     if(all){const h=q('.djh')[0],p=h.querySelector('.pic');p.innerHTML=d.t?'<img src="'+esc(artOf(d.t))+'" alt="">':'<svg class="ic"><use href="#i-plus"/></svg>';h.querySelector('b').textContent=d.t?d.t.title:'Pick a song';h.querySelector('.l span').textContent=d.busy?'getting it ready\u2026':'';djOver(i)}});
   const t=$('#djt'),d=dj.d[dj.tempo];t.hidden=!d||!d.n;if(!t.hidden){t.style.setProperty('--c',dj.tempo?'#ff7a3d':'#45b878');const b=$('.djb[data-d="'+dj.tempo+'"]').children;t.firstChild.children[0].textContent=b[0].textContent;t.firstChild.children[1].textContent=b[1].textContent}
   djWake()}
@@ -3519,6 +3556,7 @@ function djFrame(){
     if(!d.n){g.fillStyle='#a2a2a8';g.font='500 14px "IBM Plex Sans",sans-serif';g.textAlign='center';if(!d.busy||wv)g.fillText(d.busy?'Getting it ready\u2026':wv?'Tap + at the top to pick a song':'Pick a song',W/2,cy+5);return}
     const px=pps/d.rate/d.sr; /* drawn at the speed it plays, so songs in time have their beats the same distance apart */
     const lines=(q,w)=>{for(let k=Math.ceil((p-mid/px-q.off)/q.per);;k++){const x=mid+(q.off+k*q.per-p)*px;if(x>W)break;if(q.off+k*q.per>=0)w(x)}};
+    if(d.lb){const x=Math.max(0,mid+(d.la-p)*px),e=Math.min(W,mid+(d.lb-p)*px);if(e>x){g.fillStyle=col[i];g.globalAlpha=.22;g.fillRect(x,top,e-x,h);g.globalAlpha=1;for(const q of [d.la,d.lb])g.fillRect(mid+(q-p)*px-1,top,2,h)}}
     if(d.per&&!gr){g.fillStyle='#46464c';lines(d,x=>g.fillRect(x-.5,top,1,h))}
     const f=d.sr/DJPS,w=f*px,st=Math.max(1,Math.round(2.4/w)),a0=Math.max(0,Math.floor((p-mid/px)/f/st)*st),a1=Math.min(d.hi.length,(p+(W-mid)/px)/f+1),bw=Math.max(1,w*st*.62);g.fillStyle=col[i];
     for(const [arr,al,sc] of [[d.hi,.45,.94],[d.lo,1,.94]])for(let a=a0;a<a1;a+=st){let v=0;for(let q=0;q<st;q++)v=Math.max(v,arr[a+q]||0);const x=mid+(a*f-p)*px,y=Math.max(1,v/255*h/2*sc);g.globalAlpha=al*(x<mid?.55:1);g.fillRect(x,cy-y,bw,y*2)}
@@ -3537,6 +3575,10 @@ function djFrame(){
 $('#dj').addEventListener('pointerdown',e=>{
   if(!dj.on)return;const el=e.target,i=el.closest('[data-d]')?+el.closest('[data-d]').dataset.d:-1;let move=null,end=null;
   if(el.closest('.djx')){const x=el.closest('.djx'),b=x.getBoundingClientRect();move=q=>{dj.x=Math.max(0,Math.min(1,(q.clientX-b.left)/b.width));if(Math.abs(dj.x-.5)<.015)dj.x=.5;djMix()};move(e)}
+  else if(el.closest('.djv,.djk')){ /* these move from where they are, so a touch alone never makes the sound jump. Two quick taps put them back */
+    const c=el.closest('.djv,.djk'),m=dj.mix[i],b=+c.dataset.b,k=c.classList.contains('djk'),two=dj.tapped&&dj.tapped.c===c&&Date.now()-dj.tapped.t<350,x=e.clientX,y=e.clientY,v0=k?m.eq[b]:m.vol,len=k?70:Math.max(60,c.clientHeight-26);let went=false;
+    const set=v=>{if(k){m.eq[b]=Math.abs(v)<.06?0:Math.max(-1,Math.min(1,v));djTone(i)}else{m.vol=Math.max(0,Math.min(1,v));djMix()}};
+    dj.tapped=null;if(two)set(k?0:1);move=q=>{const by=(y-q.clientY+(k?q.clientX-x:0));if(!went&&Math.abs(by)<4)return;went=true;if(!two)set(v0+by/len)};end=()=>{if(!went&&!two)dj.tapped={c,t:Date.now()}}}
   else if(el.closest('.djo')){const d=dj.d[i],b=el.closest('.djo').getBoundingClientRect();if(!d.n)return;move=q=>{dj.send({t:'seek',d:i,pos:Math.max(0,Math.min(.999,(q.clientX-b.left)/b.width))*d.n})};move(e)}
   else if(el.closest('.djd')&&!el.closest('button')){const d=dj.d[i],b=el.closest('.djd').getBoundingClientRect(),an=q=>Math.atan2(q.clientY-b.top-b.height/2,q.clientX-b.left-b.width/2);if(!d.n)return;let a=an(e);
     dj.send({t:'grab',d:i,on:true});move=q=>{let z=an(q),y=z-a;a=z;if(y>Math.PI)y-=2*Math.PI;if(y<-Math.PI)y+=2*Math.PI;dj.send({t:'drag',d:i,by:y/2/Math.PI*1.8*d.sr})};end=()=>dj.send({t:'grab',d:i,on:false})}
@@ -3551,7 +3593,8 @@ $('#dj').addEventListener('pointerdown',e=>{
   if(!move)return;const id=e.pointerId,m=q=>{if(q.pointerId===id)move(q)},u=q=>{if(q.pointerId!==id)return;['pointermove','pointerup','pointercancel'].forEach(n=>document.removeEventListener(n,n==='pointermove'?m:u));if(end)end(q)};
   document.addEventListener('pointermove',m);document.addEventListener('pointerup',u);document.addEventListener('pointercancel',u)});
 $('#dj').addEventListener('contextmenu',e=>e.preventDefault());
-$('#dj').addEventListener('keydown',e=>{if(e.target.closest('.djx')&&/^Arrow(Left|Right)$/.test(e.key)){dj.x=Math.max(0,Math.min(1,dj.x+(e.key==='ArrowLeft'?-.05:.05)));djMix()}});
+$('#dj').addEventListener('keydown',e=>{if(e.target.closest('.djx')&&/^Arrow(Left|Right)$/.test(e.key)){dj.x=Math.max(0,Math.min(1,dj.x+(e.key==='ArrowLeft'?-.05:.05)));djMix()}
+  const c=e.target.closest('.djv,.djk'),by={ArrowUp:.1,ArrowRight:.1,ArrowDown:-.1,ArrowLeft:-.1}[e.key];if(c&&by){const i=+c.dataset.d,m=dj.mix[i];if(c.dataset.b){const b=+c.dataset.b;m.eq[b]=Math.max(-1,Math.min(1,Math.round((m.eq[b]+by)*10)/10));djTone(i)}else{m.vol=Math.max(0,Math.min(1,m.vol+by));djMix()}e.preventDefault()}});
 
 /* ---- picking a song ---- */
 function djPick(i,from){
@@ -3566,8 +3609,8 @@ function djOpen(list){
   if(together()){toast('Leave Play together first, then open DJ mode.');return}
   closeModal();dj.list=list||'all';cards('dj')}
 async function djShow(){
-  closeModal();if(dj.on)return;const c=cur&&!cur.missing?{id:cur.id,at:posNow()}:null;halt();endCompare(true);if(!await djStart()){toast('DJ mode isn\u2019t supported on this phone.');return}
-  dj.on=true;dj.x=0;dj.tempo=-1;dj.grid=null;dj.leave=0;const s=$('#dj');s.innerHTML=djHTML();s.hidden=false;djUI(true);djMix();djAwake();
+  closeModal();if(dj.on)return;const c=cur&&!cur.missing?{id:cur.id,at:posNow()}:null;halt();endCompare(true);dj.mix=[djSide(),djSide()];if(!await djStart()){toast('DJ mode isn\u2019t supported on this phone.');return}
+  dj.on=true;dj.x=0;dj.tempo=-1;dj.grid=null;dj.leave=0;const s=$('#dj');s.innerHTML=djHTML();s.hidden=false;djUI(true);djMix();djTone(0);djTone(1);djAwake();
   if(c)djLoad(0,c.id,c.at)}
 function djClose(sure){
   if(!dj.on)return;if(!sure&&djAny()&&Date.now()-dj.leave>3000){dj.leave=Date.now();toast('Tap again to stop the music and leave.',false,3000);return}
