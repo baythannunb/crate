@@ -3448,9 +3448,11 @@ async function djStart(){
     if(!c.createScriptProcessor){c.close().catch(()=>{});dj.ctx=null;return false}
     const core=djCore(c.sampleRate),n=dj.keep=c.createScriptProcessor(2048,0,2);n.onaudioprocess=e=>{const o=e.outputBuffer;core.run(o.getChannelData(0),o.getChannelData(1));heard({at:e.playbackTime,d:core.say()})};n.connect(c.destination);dj.send=m=>{const old=core.msg(m);if(old)heard({old})}}
   djMix();djTone(0);djTone(1);return true}
-/* where each song is, as heard. Bluetooth can be a quarter of a second behind, so the picture waits for the sound. go is where it last started or
+/* where each song is, as heard: the picture waits for the sound's delay. An iPhone reported about 0.26 s on wired headphones while its own recording
+   had the sound with no such delay, which put the waveform and Set cue well behind the music. So there, believe only what a wire could take. go is where it last started or
    jumped to: until that's heard the picture stays there, or it would slide back to before the cue point */
-const djNow=i=>{const d=dj.d[i];if(!d.play||d.hold||!dj.ctx||dj.ctx.state!=='running')return d.pos;const t=performance.now()/1000+dj.lag-(dj.ctx.outputLatency||0)-d.at,p=d.pos+Math.max(-.3,Math.min(.3,t))*d.rate*d.sr;return Math.max(d.pos>=d.go?d.go:0,Math.min(d.n,d.lb&&p>=d.lb&&d.pos<d.lb?p-d.lb+d.la:p))};
+const djLate=()=>{const l=dj.ctx.outputLatency||0;return IOS?Math.min(l,.04):l};
+const djNow=i=>{const d=dj.d[i];if(!d.play||d.hold||!dj.ctx||dj.ctx.state!=='running')return d.pos;const t=performance.now()/1000+dj.lag-djLate()-d.at,p=d.pos+Math.max(-.3,Math.min(.3,t))*d.rate*d.sr;return Math.max(d.pos>=d.go?d.go:0,Math.min(d.n,d.lb&&p>=d.lb&&d.pos<d.lb?p-d.lb+d.la:p))};
 const djGain=i=>i?Math.sin(dj.x*Math.PI/2):Math.cos(dj.x*Math.PI/2);
 /* each side's own volume, tone and loop length. eq is bass, middle, treble and then the filter. They belong to the side, so they stay when its song changes */
 const djSide=()=>({vol:1,eq:[0,0,0,0],beats:4}),DJLOOP=[.25,.5,1,2,4,8,16,32],djBeats=b=>b<1?'1/'+1/b:''+b;
