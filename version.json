@@ -1,6 +1,14 @@
 {
- "v": "1.12.1",
+ "v": "1.13.0",
  "log": [
+  {
+   "v": "1.13.0",
+   "new": [
+    "The step-by-step start now has a card for each step: choose a username, create your folders, import your music, play a song, make a playlist, back up, and find Play together",
+    "One button opens the Files app so you can make the folders, and another imports your music",
+    "To see it again: Settings, How to use Crate, then Set up Crate, step by step"
+   ]
+  },
   {
    "v": "1.12.1",
    "new": [
