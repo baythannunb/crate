@@ -1,6 +1,28 @@
 {
- "v": "1.9.0",
+ "v": "1.12.0",
  "log": [
+  {
+   "v": "1.12.0",
+   "new": [
+    "Vote on what plays next: while you're playing together, both add songs and give them a thumbs up or down. The favourite plays next, and ties take turns",
+    "To start, tap the line near the top that starts with Playing, then Vote on what's next. Both phones need this update"
+   ]
+  },
+  {
+   "v": "1.11.0",
+   "new": [
+    "Pick a username: tap Settings, then Your username. There's nothing to sign up for",
+    "See who you're playing with in Play together, and who added each song in shared playlists, with a little Crate logo beside each name"
+   ]
+  },
+  {
+   "v": "1.10.0",
+   "new": [
+    "A step-by-step start for new people: make folders for your music and backups, add songs, play one, back up, and pick your settings",
+    "Already using Crate? You see it once too, and your songs stay as they are. To see it again: Settings, then How to use Crate",
+    "A clear Back button on Settings, and on the pages it opens"
+   ]
+  },
   {
    "v": "1.9.0",
    "new": [

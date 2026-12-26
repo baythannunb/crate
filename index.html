@@ -192,7 +192,7 @@ window.introDone=new Promise(done=>{
 <input type="file" id="pickCover" class="sr" accept="image/*">
 <div id="modal" hidden></div>
 <section id="help" hidden aria-label="Help">
-  <div class="hp-top"><button class="ibtn" data-h="back" id="hpBack" aria-label="Back to all topics" style="margin-left:-12px" hidden><svg class="ic"><use href="#i-back"/></svg></button><h1 tabindex="-1" id="hpTitle">Help</h1><button class="btn" data-h="close">Close</button></div>
+  <div class="hp-top"><button class="backbtn" data-h="back" id="hpBack" hidden><svg class="ic"><use href="#i-back"/></svg>Back</button><h1 tabindex="-1" id="hpTitle">Help</h1><button class="btn" data-h="close">Close</button></div>
   <div id="hpBody"></div>
 </section>
 <div id="spot" hidden aria-hidden="true"></div>
@@ -354,7 +354,10 @@ svg.ic.sk{width:34px;height:34px}
 #upd[hidden],.selecting #upd{display:none}
 #upd div{flex:1;min-width:0;font-size:13px;color:var(--mute)}#upd b{display:block;color:var(--text);font-size:15px;font-weight:600}
 .themebtn{position:relative}.hasupd .themebtn::after{content:"";position:absolute;right:-4px;top:-4px;width:12px;height:12px;background:var(--accent);border:2px solid var(--bg)}
-.seth{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.seth small{font-family:var(--mono,monospace);font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--mute)}
+.bbar{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:14px;margin:0 -16px 6px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.sheet:has(.bbar){padding-top:0}.bbar h3{white-space:nowrap}
+.backbtn{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:0 16px 0 10px;border:2px solid var(--accent);color:var(--accent);background:none;font-weight:600;font-size:16px}.backbtn[hidden]{display:none}.backbtn .ic{width:22px;height:22px}
+.sheet .bbar h3{margin:0}.bbar small{text-align:right;font-family:var(--mono,monospace);font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--mute)}
 .sheet ul.news{margin:4px 0 14px;padding-left:18px;font-size:14px;line-height:1.5}
 #intro{position:fixed;inset:0;z-index:100;background:#0a0a0b;transition:opacity .35s ease-in,transform .35s ease-in}#intro[hidden]{display:none}#intro svg{display:block;width:100%;height:100%;overflow:visible}#intro.go{opacity:0;transform:scale(1.2);pointer-events:none}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(134px + env(safe-area-inset-bottom));z-index:60;background:var(--text);color:var(--bg);padding:11px 14px;font-size:14px;text-align:center;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s;max-width:480px;margin:0 auto}
@@ -448,9 +451,10 @@ svg.ic.sk{width:34px;height:34px}
 /* help guide */
 #help{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;padding-top:calc(8px + var(--st))}#help[hidden]{display:none}
 .hp-top{display:flex;align-items:center;gap:4px;min-height:52px;padding:0 10px 0 16px;border-bottom:1px solid var(--line);flex:none}
-.hp-top h1{flex:1;min-width:0;margin:0;font-family:var(--display);font-size:26px;letter-spacing:.06em;text-transform:uppercase;outline:0}
+.hp-top .backbtn{margin-right:12px}.hp-top h1{flex:1;min-width:0;margin:0;font-family:var(--display);font-size:26px;letter-spacing:.06em;text-transform:uppercase;outline:0}
 #hpBody{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 #hpBack[hidden]{display:none}
+.hp-setup{display:block;width:calc(100% - 32px);margin:14px 16px 2px;border-color:var(--accent)}
 .hp-find{position:sticky;top:0;z-index:2;background:var(--bg);padding:12px 16px;border-bottom:1px solid var(--line)}
 .hp-find input{width:100%;background:var(--panel);border:1px solid var(--line);padding:12px;font-size:16px;border-radius:0;-webkit-appearance:none;appearance:none}
 #help h2{margin:22px 16px 6px;font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
@@ -488,7 +492,7 @@ svg.ic.sk{width:34px;height:34px}
 .cards b{font-family:'Permanent Marker','Marker Felt',cursive;font-weight:400;font-size:32px;line-height:1.1;color:#ffe600;text-wrap:balance}
 .cards b span{display:inline-block;transform:rotate(-2deg)}
 .cards p{margin:0 auto;max-width:32ch;font-size:16px;line-height:1.45;text-wrap:pretty}
-.cards ul{list-style:none;margin:0;padding:0;text-align:left;display:flex;flex-direction:column;gap:11px}
+.cards :is(ul,ol){list-style:none;margin:0;padding:0;text-align:left;display:flex;flex-direction:column;gap:11px}
 .cards li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:1px 12px;align-items:center}.cards li::before{content:'';width:11px;height:11px;border-radius:46% 54% 50% 50%;background:#ffe600;grid-row:1}
 .cards li b{font-size:21px;grid-column:2;grid-row:1}.cards li b span{transform:rotate(-1deg)}.cards li em{grid-column:2;grid-row:2;font-style:normal;font-size:14px;line-height:1.35;color:#d0d0d4}
 .cards li>:nth-child(2){grid-column:3;grid-row:1/3}.cards li svg{width:38px;height:38px}.cards li kbd{white-space:nowrap;font-family:'Permanent Marker','Marker Felt',cursive;font-size:17px;letter-spacing:.08em;color:#fff;border:2px dashed #fff;padding:4px 8px}
@@ -496,7 +500,9 @@ svg.ic.sk{width:34px;height:34px}
 .cards svg.mark{stroke-linecap:butt;stroke-linejoin:miter}.cards svg.mark :is(.bgr,.wv){stroke:none}.cards .art text{fill:#ffe600;stroke:none;font:400 10.5px 'Permanent Marker','Marker Felt',cursive;text-anchor:middle}
 .cards .duo{height:auto;width:100%}.cards .duo text.by{font-weight:400;font-size:5px;fill:#c4c4ca}.cards .duo :is(rect,circle,text,.f){stroke:none}.cards .duo .bar{fill:#ffe600;transform-box:fill-box;transform-origin:center;animation:duo .5s calc(var(--d)*.07s) ease-in-out infinite alternate}
 .cards .duo .ph{fill:#0a0a0b;stroke:#fff;stroke-width:3.5}.cards .duo text{fill:#fff;font:600 7px var(--sans,sans-serif);text-anchor:middle}
-.cards .end{margin-inline:auto}@media (max-height:700px){.cards section{gap:10px;padding-top:14px}.cards ul{gap:7px}.cards li b{font-size:18px}.cards li em{font-size:13px}.cards .hero svg.mark{width:36px;height:36px}.cards .hero b{font-size:25px}}.cards .end b{font-size:25px}
+.cards ol{counter-reset:n}.cards :is(ol) li::before{counter-increment:n;content:counter(n);width:auto;height:auto;background:none;color:#fff;font:400 21px/1 'Permanent Marker','Marker Felt',cursive;text-align:center}
+.cards li:not(:has(em)) b{align-self:center}.cards .art.tree{height:min(150px,20vh)}.cards .art.tree text{font-size:12px;fill:#fff}
+.cards .end{margin-inline:auto}@media (max-height:700px){.cards section{gap:10px;padding-top:14px}.cards :is(ul,ol){gap:7px}.cards li b{font-size:18px}.cards li em{font-size:13px}.cards .hero svg.mark{width:36px;height:36px}.cards .hero b{font-size:25px}}@media (max-height:600px){.cards .art.tree{display:none}}.cards .end b{font-size:25px}
 @keyframes duo{from{transform:scaleY(.72)}}
 .cards svg{fill:none;stroke:#ffe600;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;overflow:visible}.cards li svg{width:34px;height:26px}.cards .art{height:min(120px,18vh);width:100%;flex:none}
 .cards .w{stroke:#fff}.cards path[pathLength]{stroke-dasharray:1 2}
@@ -645,7 +651,7 @@ async function importFiles(fl){
     try{await dbPutTrack(t,f)}catch(e){memBlobs.set(t.id,f);storageWarn=true}
     tracks.set(t.id,t);tick(t.id);n++;analyseIfNeeded(t,f);
   }
-  if(!bkGet('from'))bkSet('from');render();shScan().catch(()=>{});
+  if(n||back||dup)addRuns++;if(!bkGet('from'))bkSet('from');render();shScan().catch(()=>{});
   toast((n||back)?('Added '+n+(n===1?' track':' tracks')+(back?', reconnected '+back:'')+(dup?', refreshed '+dup+' already in Crate':'')+(bad?'. '+bad+' could not be read: download '+(bad===1?'it':'them')+' to your phone first, then add again':'')+(storageWarn?'. Not saved: storage is full or blocked, so these stay only until you close Crate.':'')):bad?'Could not read '+(bad===1?'that file':bad+' files')+'. If stored in iCloud or another cloud, download to your phone first, then add again.':'Already in Crate, so the saved audio was refreshed. Try playing again.',false,bad||dup?7000:0);
 }
 
@@ -653,8 +659,11 @@ async function importFiles(fl){
 let toastT=0;
 function toast(m,sticky,ms){const e=$('#toast');e.textContent=m;e.classList.add('show');clearTimeout(toastT);if(!sticky)toastT=setTimeout(()=>e.classList.remove('show'),ms||(storageWarn&&/Not saved/.test(m)?6000:2600))}
 function openModal(html){if(!/^Adding/.test($('#toast').textContent))$('#toast').classList.remove('show');const m=$('#modal');m.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+html+'</div>';m.hidden=false}
+/* a page's title with a Back button that stays in view. fromSet: this page was opened from Settings, so Back returns there */
+let addRuns=0,fromSet=false;const inSet=()=>!!$('#modal .bbar[data-p=settings]');
+const backBar=(title,act,note,p)=>'<div class="bbar"'+(p?' data-p="'+p+'"':'')+'><button class="backbtn" data-act="'+act+'"><svg class="ic"><use href="#i-back"/></svg>Back</button><h3>'+title+'</h3>'+(note?'<small>'+note+'</small>':'')+'</div>';
 function closeModal(){camStop();if(lt&&!lt.open)ltEnd('',true);const m=$('#modal');m.hidden=true;m.innerHTML='';shr=pls=null}
-$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'){if($('.cards')&&CARDS[cardKey].skip)tourOff();else closeModal()}});
 
 /* ---------- player ---------- */
 const els=[new Audio(),new Audio()];els.forEach(e=>{e.preload='auto';e.setAttribute('playsinline','')});
@@ -926,7 +935,7 @@ seek.addEventListener('change',()=>{if(cur&&isFinite(+seek.value))userSeek(+seek
 seek.addEventListener('pointerup',()=>{setTimeout(()=>{dragging=false},50)});
 
 /* ---------- library ---------- */
-const VER='1.9.0';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.12.0';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -954,7 +963,7 @@ function rowHTML(t){
       '<div class="rc"><button class="ibtn" data-act="rowplay" data-id="'+t.id+'" aria-label="'+(on?'Pause ':'Play ')+esc(t.title)+'">'+playSvg(on)+'</button><button class="ibtn" data-act="rowskip" data-id="'+t.id+'" aria-label="Next track"><svg class="ic"><use href="#i-next"/></svg></button></div>')+'</div>'}
 function emptyHTML(){
   return '<div class="empty">'+MARK+'<h2>Your crate is empty</h2><p>Add MP3, WAV or M4A files from your phone. Artwork and tags come with them when the file has any.</p>'+
-    '<label class="addbtn" for="pick" tabindex="0"><svg class="ic"><use href="#i-plus"/></svg>Add files</label>'+(pickTo?'':'<p style="margin:18px 0 0"><button class="btn" data-h="open">How to use Crate</button></p>')+'</div>'+
+    '<label class="addbtn" for="pick" tabindex="0"><svg class="ic"><use href="#i-plus"/></svg>Add files</label>'+(pickTo?'':'<p style="margin:18px 0 0"><button class="btn" data-h="tour">Set up, step by step</button> <button class="btn" data-h="open">How to use Crate</button></p>')+'</div>'+
     (pickTo?'':'<div class="empty"><h2 style="font-size:24px">Got a backup?</h2><p>Bring back your playlists, covers and notes, then add the same song files again.</p><button class="btn" data-act="restore">Restore from backup</button></div>')+
     (/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone?'<div class="empty"><h2 style="font-size:24px">Put it on your Home Screen first</h2><p>In Safari, tap Share, then Add to Home Screen, and open Crate from its icon before adding songs. Songs added here in the browser don\u2019t carry over.</p></div>':'')}
 const MARK=(function(){const hs=[10,18,30,44,26,54,72,48,62,38,24,34,16,22,10],w=3.6,st=(84-w)/(hs.length-1);
@@ -1634,7 +1643,7 @@ async function camScan(kind,found){
 async function qrSVG(text){await libOf('lib/qrcode.min.js','qrcode');const q=qrcode(0,'L');q.addData(text);q.make();const n=q.getModuleCount();let d='';
   for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+='M'+x+' '+y+'h1v1h-1z';
   return '<svg viewBox="-4 -4 '+(n+8)+' '+(n+8)+'" role="img" aria-label="Code for the other phone to scan" shape-rendering="crispEdges"><path fill="#fff" d="M-4-4h'+(n+8)+'v'+(n+8)+'h-'+(n+8)+'z"/><path fill="#000" d="'+d+'"/></svg>'}
-const ltShow=(title,body,acts)=>openModal('<h3 class="lt">'+title+'</h3>'+body+'<div class="acts">'+(acts||'<button class="btn" data-act="ltback">Back</button>')+'</div>');
+const ltShow=(title,body,acts)=>openModal((/^Play(ing)? together$/.test(title)?backBar(title,fromSet?'settings':'closemodal'):'<h3 class="lt">'+title+'</h3>')+body+'<div class="acts">'+(acts||'<button class="btn" data-act="ltback">Back</button>')+'</div>');
 function ltHome(msg){
   ltShow('Play together',(msg?'<div class="ltmsg" role="alert">'+esc(msg)+'</div>':'')+'<div class="note">Hear the same songs at the same time on two phones. You each play your own copy, and Crate can send over songs that one of you is missing.</div>'+
     '<button class="item" data-act="username" data-v="home"><span>Your username</span>'+meTag()+'</button><h4>Start it on this phone</h4><button class="item" data-act="lthost"><span>Scan each other\u2019s screens</span><small>same Wi-Fi or hotspot</small></button><button class="item" data-act="ltcode"><span>Get a short code</span><small>works on mobile data</small></button>'+
@@ -1893,9 +1902,12 @@ function shSheet(id){const l=lists.find(x=>x.id===id);if(!l||!l.sh)return;const 
    What comes in from another phone goes through nameOf too: no line breaks, hidden characters or marks that turn text around. */
 const nameOf=x=>[...str(x,200).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu,c=>c==='\u200d'?c:' ').replace(/\s+/g,' ').trim()].slice(0,20).join('').trim();
 const meTag=()=>shNm?user(shNm):'<small>choose one</small>';
-function askUser(then,btn){askName('Your username',shNm,n=>{if(nameOf(n)){shSetName(n);then()}},btn);
+/* back: where it was opened from, for the Back button. Without one, it's a step on the way to something else */
+let userBack=null;
+function askUser(then,btn,back){askName('Your username',shNm,n=>{if(nameOf(n)){shSetName(n);then()}},btn);
   const i=$('#nameIn'),b=i.closest('label'),w=document.createElement('div');i.maxLength=20;i.autocapitalize='off';i.spellcheck=false;i.setAttribute('autocorrect','off');b.firstChild.textContent='Username';
-  w.className='namein';w.innerHTML=MARK;b.append(w);w.append(i);b.insertAdjacentHTML('afterend','<div class="note" style="font-size:14px">People see it when you play together, and next to the songs you add to shared playlists. There\u2019s nothing to sign up for.</div>')}
+  w.className='namein';w.innerHTML=MARK;b.append(w);w.append(i);b.insertAdjacentHTML('afterend','<div class="note" style="font-size:14px">People see it when you play together, and next to the songs you add to shared playlists. There\u2019s nothing to sign up for.</div>');
+  userBack=back||null;if(back){$('#modal h3').outerHTML=backBar('Your username','userback');$('#modal .acts [data-act=closemodal]').dataset.act='userback'}}
 function shAskName(then){if(shNm)then();else askUser(then,'Next')}
 function shSetName(n){shNm=nameOf(n);try{localStorage.setItem('crate-name',shNm)}catch(e){}
   lists.forEach(l=>{if(l.sh){const w=l.sh.doc.who;w[l.sh.me]={n:shNm,at:shNow(w[l.sh.me]),x:0};l.sh.dirty=true;shSoon(l)}});dbSaveLists();ltMe();ltRefresh()}
@@ -2099,7 +2111,8 @@ document.addEventListener('click',e=>{
     case 'shstart':shStart(id);break;
     case 'shsheet':{shSheet(id);const l=lists.find(x=>x.id===id);if(l)shSync(l);break}
     case 'shcopy':case 'shinvite':{const l=lists.find(x=>x.id===id);if(l&&l.sh){if(el.dataset.act==='shcopy')shCopy(l);else navigator.share({text:shText(l)}).catch(e=>{if(e&&e.name!=='AbortError')shCopy(l)})}break}
-    case 'username':{const v=el.dataset.v;askUser(()=>v==='list'?shSheet(id):v==='home'?ltHome():v==='sheet'?together()&&ltSheet():settingsSheet());break}
+    case 'username':{const v=el.dataset.v;const back=()=>v==='list'?shSheet(id):v==='home'?ltHome():v==='sheet'?together()?ltSheet():closeModal():settingsSheet();askUser(back,'',back);break}
+    case 'userback':if(userBack)userBack();break;
     case 'shstop':{const l=lists.find(x=>x.id===id);if(!l||!l.sh)break;if(delArm!==id){delArm=id;el.textContent='Tap again to stop sharing';setTimeout(()=>{delArm=null;if(el.isConnected)el.textContent='Stop sharing'},3000);break}
       delArm=null;shLeave(l);dbSaveLists();closeModal();render();toast('Stopped sharing. You both keep the playlist as it is.',false,5000);break}
     case 'shpaste':shPaste();break;
@@ -2115,7 +2128,7 @@ document.addEventListener('click',e=>{
     case 'dellist':{if(delArm!==id){delArm=id;el.textContent='Tap again to delete';setTimeout(()=>{delArm=null;if(el.isConnected)el.textContent='Delete'},3000)}else{delArm=null;{const l=lists.find(x=>x.id===id);if(l&&l.sh)shLeave(l)}lists=lists.filter(x=>x.id!==id);dbSaveLists();ui.detail=null;closeModal();render();toast('Playlist deleted')}break}
     case 'rmlist':{const l=lists.find(x=>ui.detail&&x.id===ui.detail.key);if(l){l.ids=l.ids.filter(x=>x!==id);dbSaveLists();closeModal();render()}break}
     case 'filter':ui.filter=id;render();break;
-    case 'together':ltOpenSheet();break;
+    case 'together':fromSet=inSet();ltOpenSheet();break;
     case 'vqsheet':vqSheet();break;
     case 'vqadd':closeModal();vqAdd([id]);break;
     case 'vqvote':vqVote(el.dataset.k,+el.dataset.v);break;
@@ -2429,7 +2442,7 @@ function saveBlob(f){const u=URL.createObjectURL(f),a=document.createElement('a'
 function settingsSheet(){
   const seg=(act,opts,curV)=>'<div class="seg">'+opts.map(o=>'<button class="'+(curV===o[0]?'on':'')+'" data-act="'+act+'" data-id="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>';
   const upd=newVer?'<button class="item" data-act="updnow"><span>Restart to update to '+esc(newVer.v)+'</span><small>ready</small></button>':'<button class="item" data-act="updcheck"><span>Check for updates</span><small id="updSt"></small></button>';
-  openModal('<h3 class="seth">Settings<small>Version '+VER+'</small></h3><button class="item" data-h="open"><span>How to use Crate</span><small>help</small></button><button class="item" data-act="username"><span>Your username</span>'+meTag()+'</button><button class="item" data-act="together"><span>Play together</span><small>'+(together()?'connected':'two phones')+'</small></button><h4>Theme</h4>'+seg('settheme',[['system','Phone'],['light','Light'],['dark','Dark']],themePref)+
+  openModal(backBar('Settings','closemodal','Version '+VER,'settings')+'<button class="item" data-h="open"><span>How to use Crate</span><small>help</small></button><button class="item" data-act="username"><span>Your username</span>'+meTag()+'</button><button class="item" data-act="together"><span>Play together</span><small>'+(together()?'connected':'two phones')+'</small></button><h4>Theme</h4>'+seg('settheme',[['system','Phone'],['light','Light'],['dark','Dark']],themePref)+
     '<h4>Now Playing colours</h4>'+seg('settint',[['art','From artwork'],['red','Crate red']],tint)+
     '<h4>Visualiser</h4>'+seg('setvis',VIS,vis)+'<div class="note">Shows behind the artwork on Now Playing. The first time you play a song it takes a moment to start moving.</div>'+
     '<h4>Opening intro</h4>'+seg('setintro',[['on','On'],['off','Off']],(()=>{try{return localStorage.getItem('crate-intro')||'on'}catch(e){return 'on'}})())+
@@ -2483,7 +2496,7 @@ function updBar(){const b=$('#upd');$('#app').classList.toggle('hasupd',!!newVer
   if(bk){b.innerHTML='<div><b>Time for a backup</b>Saves playlists and notes</div><button class="btn" data-act="bklater">Later</button><button class="btn pri" data-act="backup">Back up</button>';return}
   b.innerHTML='<div><b>Crate '+esc(newVer.v)+' is ready</b>'+(cur&&!au.paused?'Restarting stops the music':'Restart Crate to get it')+'</div><button class="btn" data-act="updlater">Later</button><button class="btn pri" data-act="updnow">Restart</button>'}
 /* a pop-up when nothing else is going on; otherwise the bar at the top does the telling */
-function updAsk(){if(!newVer||updLater===newVer.v||!$('#modal').hidden||sel||ord||fsOn||$('#np').classList.contains('open')||(cur&&!au.paused))return;
+function updAsk(){if(!newVer||coach||updLater===newVer.v||!$('#modal').hidden||sel||ord||fsOn||$('#np').classList.contains('open')||(cur&&!au.paused))return;
   const g=(newVer.log||[]).find(x=>x.v===newVer.v);
   openModal('<h3>Update ready</h3><div class="note">Crate '+esc(newVer.v)+' is ready. Restart Crate to get it. Your songs, playlists and notes stay as they are.</div>'+(g&&Array.isArray(g.new)?'<ul class="news">'+g.new.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'')+'<div class="acts"><button class="btn" data-act="updlater">Later</button><button class="btn pri" data-act="updnow">Restart Crate</button></div>')}
 async function updNow(){
@@ -2495,7 +2508,7 @@ async function updNow(){
     location.reload()}
   catch(e){updBusy=false;toast('Couldn\u2019t update. Check your connection and try again.')}}
 async function newsSheet(){let j=null;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});j=await r.json()}catch(e){}
-  openModal('<h3>What\u2019s new</h3>'+(j&&Array.isArray(j.log)?j.log.map(g=>'<h4>'+esc(g.v)+(g.v===VER?' \u00b7 this version':'')+'</h4><ul class="news">'+g.new.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>').join(''):'<div class="note">Connect to the internet to see what changed.</div>')+'<div class="acts"><button class="btn pri" data-act="closemodal">Done</button></div>')}
+  openModal(backBar('What\u2019s new','settings')+(j&&Array.isArray(j.log)?j.log.map(g=>'<h4>'+esc(g.v)+(g.v===VER?' \u00b7 this version':'')+'</h4><ul class="news">'+g.new.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>').join(''):'<div class="note">Connect to the internet to see what changed.</div>')+'<div class="acts"><button class="btn pri" data-act="closemodal">Done</button></div>')}
 document.addEventListener('visibilitychange',()=>{updCheck();if(!document.hidden)updBar()});setInterval(()=>updCheck(),6e4);
 async function updBoot(){let was=null;try{was=localStorage.getItem('crate-ver');localStorage.setItem('crate-ver',VER)}catch(e){}
   if(was&&was!==VER){let n=0;try{n=await safeCheck()}catch(e){}if(n)render();
@@ -2638,6 +2651,7 @@ const SONG='addfirst songs clearq clearf song np',MENU='addfirst songs clearq cl
 const GUIDE=[
   ['Getting started',[
     ['Add songs','import upload files mp3 wav m4a music load get tracks','songs add','Crate keeps its own copy on your phone. If a file is in iCloud, download it to your phone first.'],
+    ['Set up your Crate folders','folder files make create music backup backups organise organize start tutorial setup',['Open your phone’s Files app and make a folder called Crate.','Open it, and make two more inside: Crate Music and Crate Backups.','Put your song files in Crate Music, and add them to Crate from there.','When you back up, save the file in Crate Backups.'],'Your phone doesn’t let Crate make these for you. To be taken through it, tap Set up Crate at the top of this help.'],
     ['Put Crate on your Home Screen','install app icon iphone safari shortcut',['Open Crate in Safari.','Tap Share, then Add to Home Screen.','Open Crate from its new icon, then add your songs there.'],'Songs added in the browser don’t carry over to the Home Screen app, so do this first.'],
     ['Fix a song marked MISSING','lost gone broken reconnect wont play not playing file error','songs add','Add the same file again. Crate matches it by name and size, and its playlists and notes come back with it.']]],
   ['Playing music',[
@@ -2746,29 +2760,74 @@ const CARDS={together:{name:'Play together',open:()=>ltHome(),cards:[
   {h:'Join the other phone',p:'Have they started already? Tap Scan their screen or Type their code, whichever matches what they picked.',
     art:[penPhone(150),'M168 58C172 64 176 68 178 74C184 60 190 50 198 42','M40 62C66 46 96 46 132 58M118 44L134 59L115 69']}]}};
 let cardKey='';
-function cards(k,again){
+function cards(k,again,at){
   const c=CARDS[k];let seen={};try{seen=JSON.parse(localStorage.getItem('crate-cards'))||{}}catch(e){}
   if(!again&&(seen[k]||coach)){c.open();return}
   seen[k]=1;try{localStorage.setItem('crate-cards',JSON.stringify(seen))}catch(e){}cardKey=k;
   const word=(t,d)=>'<b><span style="--d:'+d+'">'+esc(t)+'</span></b>',n=c.cards.length;
   openModal('<div class="cards" tabindex="0" aria-label="How '+esc(c.name)+' works">'+c.cards.map((x,i)=>'<section aria-label="Card '+(i+1)+' of '+n+'">'+(i?'<small>'+esc(c.name)+'</small>':'')+
-    (x.hero?'<div class="hero"><div>'+MARK+word(x.hero,1)+'</div>'+DUO+'</div>':'')+(x.art?'<svg class="art" viewBox="0 0 240 118" aria-hidden="true">'+pen(x.art)+'</svg>':'')+(x.h?word(x.h,2):'')+(x.p?'<p>'+esc(x.p)+'</p>':'')+
- (x.list?'<ul>'+x.list.map((y,j)=>'<li>'+word(y[0],j*3+4)+(y[2]||'<i></i>')+'<em>'+esc(y[1])+'</em></li>').join('')+'</ul>':'')+(x.end?'<div class="end">'+word(x.end,17)+'</div>':'')+'</section>').join('')+'</div>'+
+    (x.hero?'<div class="hero"><div>'+MARK+word(x.hero,1)+'</div>'+(x.pic||DUO)+'</div>':'')+(x.art?'<svg class="art'+(x.tree?' tree':'')+'" viewBox="0 0 240 118" aria-hidden="true">'+pen(x.art)+'</svg>':'')+(x.h?word(x.h,2):'')+(x.p?'<p>'+esc(x.p)+'</p>':'')+
+ (x.list?(x.num?'<ol>':'<ul>')+x.list.map((y,j)=>'<li>'+word(y[0],j*3+4)+(y[2]||'<i></i>')+(y[1]?'<em>'+esc(y[1])+'</em>':'')+'</li>').join('')+(x.num?'</ol>':'</ul>'):'')+(x.end?'<div class="end">'+word(x.end,17)+'</div>':'')+'</section>').join('')+'</div>'+
     '<div class="cardnav"><button data-h="cardend">Skip</button><div aria-hidden="true">'+'<i></i>'.repeat(n)+'</div><button class="p" data-h="cardnext">Next</button></div>');
-  $('.cards').addEventListener('scroll',cardAt,{passive:true});cardAt()}
-function cardAt(){const b=$('.cards');if(!b)return;const i=Math.round(b.scrollLeft/(b.clientWidth||1)),all=[...b.children];if(+b.dataset.at===i)return;b.dataset.at=i;all[i].classList.add('on');
-  $$('.cardnav i').forEach((d,j)=>d.classList.toggle('on',j===i));const last=i===all.length-1;$('.cardnav .p').textContent=last?'Got it':'Next';$('.cardnav [data-h=cardend]').style.visibility=last?'hidden':''}
+  const b=$('.cards');b.addEventListener('scroll',cardAt,{passive:true});if(at)b.scrollLeft=at*b.clientWidth;cardAt()}
+function cardAt(){const b=$('.cards');if(!b)return;const i=Math.round(b.scrollLeft/(b.clientWidth||1)),all=[...b.children];if(+b.dataset.at===i)return;b.dataset.at=i;all[i].classList.add('on');if(cardKey==='start')tourSet({s:0,c:i});
+  $$('.cardnav i').forEach((d,j)=>d.classList.toggle('on',j===i));const last=i===all.length-1;$('.cardnav .p').textContent=last?CARDS[cardKey].last||'Got it':'Next';$('.cardnav [data-h=cardend]').style.visibility=last&&!CARDS[cardKey].skip?'hidden':''}
 function cardGo(i){const b=$('.cards');if(!b)return;if(i>=b.children.length){CARDS[cardKey].open();return}b.scrollTo({left:i*b.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 
-let hpQ='',hpAt=0;
+/* ---------- setting up, the first time ----------
+   Folders in the phone's own Files app, then adding songs, playing one and making a backup, each done for real. A web app can't make
+   folders in Files, so the cards say how, and the names are fixed so that later steps can say where to go.
+   It starts by itself once on each phone, also after the update that brought it, and never touches what's in Crate. crate-tour keeps the part (s) and the card (c), because a phone may restart Crate while
+   the person is away in Files. off: they stopped, so it waits to be asked. */
+const penFolder=(x,y,w,h)=>'M'+x+' '+(y+h)+'C'+(x-2)+' '+(y+h*.6)+' '+(x+1)+' '+(y+h*.3)+' '+x+' '+y+'L'+(x+w*.34)+' '+(y-1)+'L'+(x+w*.44)+' '+(y+h*.17)+'L'+(x+w)+' '+(y+h*.15)+'C'+(x+w+2)+' '+(y+h*.5)+' '+(x+w-1)+' '+(y+h*.8)+' '+(x+w)+' '+(y+h)+'C'+(x+w*.6)+' '+(y+h+2)+' '+(x+w*.3)+' '+(y+h-2)+' '+(x-1)+' '+(y+h);
+const kb=t=>'<kbd>'+t+'</kbd>',TREE=[penFolder(94,8,52,38),'<text x="120" y="34">Crate</text>','wM120 50C119 58 120 62 120 68M52 80C52 70 54 68 66 68C100 67 150 68 176 68C187 68 188 71 188 80',penFolder(18,86,68,42),'<text x="52" y="116">Music</text>',penFolder(154,86,68,42),'<text x="188" y="116">Backups</text>'];
+const FOLDERPIC='<svg class="duo" viewBox="0 0 240 140" aria-hidden="true">'+[30,54,44,72,48,62,38,54,30].map((h,i)=>'<rect class="bar" style="--d:'+(i*4%7)+'" x="'+(58+i*14.300).toFixed(1)+'" y="'+(76-h*.95).toFixed(1)+'" width="9" height="'+(h*1.100).toFixed(1)+'"/>').join('')+
+  '<path class="ph" pathLength="1" d="M44 132C42 104 45 84 44 62L86 61L98 73L196 71C198 94 195 114 196 132C150 134 90 131 43 133"/><g transform="translate(94 76) scale(.52)"><path d="M72 28H32V72H72" stroke="#f2f1ef" stroke-width="11" stroke-linecap="butt" stroke-linejoin="miter"/><path class="f" d="M48 39V61L66 50Z" fill="#ff4538"/></g></svg>';
+Object.assign(CARDS,{
+  home:{name:'Getting started',open:()=>closeModal(),cards:[{h:'Put Crate on your Home Screen',num:1,list:[['Tap Share','In Safari. It can be under the three dots.'],['Add to Home Screen','Scroll down the list to find it.'],['Open Crate from its icon','Then it helps you set up.']],p:'Songs you add here in the browser don\u2019t carry over, so do this first.'}]},
+  start:{name:'Getting started',open:()=>tourGo(1),skip:()=>tourOff(),last:'I\u2019ve done it',cards:[
+    {hero:'Welcome to Crate',pic:FOLDERPIC,num:1,list:[['Make your folders','One for music, one for backups.'],['Add some songs','From your new music folder.'],['Play one','And see what\u2019s on Now Playing.'],['Back it up','Into your new backups folder.'],['Make it yours','Visualisers, colours and updates.']],end:'You only do this once'},
+    {h:'Make a folder',num:1,list:IOS?[['Open the Files app','It\u2019s already on your iPhone.'],['Open iCloud Drive','Tap Browse to find it. It\u2019s safe there if you lose your phone. If iCloud is full, use On My iPhone.'],['Tap the three dots','Then New Folder.'],['Name it','',kb('Crate')]]:
+      [['Open your files app','Files, My Files or whatever yours is called.'],['Pick a place for it','Documents is a good one.'],['Make a new folder'],['Name it','',kb('Crate')]]},
+    {h:'Now two inside it',art:TREE,tree:1,num:1,list:[['Open your Crate folder'],['Make one for songs','',kb('Crate Music')],['And one for backups','',kb('Crate Backups')]],p:'Make them the same way. Use these names, so Crate can tell you where to go.'},
+    {h:'Put some music in',num:1,list:IOS?[['Find a song in Files','Downloads is a good place to look.'],['Hold it, then tap Move'],['Pick Crate Music','It\u2019s inside Crate. Then tap Move or Copy.']]:[['Find a song in your files'],['Move it','Hold it or tick it, then choose Move.'],['Into Crate Music','It\u2019s inside Crate.']],p:'A few songs will do for now. You can add more any time.'}]},
+  addsongs:{name:'Getting started',open:()=>tourCoach('add'),skip:()=>tourOff(),last:'Show me',cards:[
+    {h:'Add your songs',num:1,list:[['Tap Add files','Crate shows you where. If it asks, tap Choose Files.'],['Open Crate','Tap Browse first if you can\u2019t see it.'],['Open Crate Music'],['Pick your songs','Then tap Open.']],p:'Crate keeps its own copy, so your originals stay where they are.'}]},
+  backup:{name:'Getting started',open:()=>tourCoach('backup'),skip:()=>tourOff(),last:'Show me',cards:[
+    {h:'Back it up',num:1,list:IOS?[['Tap Back up library','It\u2019s in Settings. Crate shows you.'],['Tap Save to Files'],['Open Crate','Then Crate Backups.'],['Tap Save']]:[['Tap Back up library','It\u2019s in Settings. Crate shows you.'],['Save the file','It may go to your downloads.'],['Move it into','',kb('Crate Backups')]],
+      p:'It saves playlists, covers, favourites and notes. Songs aren\u2019t in it, so keep them in Crate Music.'}]},
+  prefs:{name:'Getting started',open:()=>tourCoach('prefs'),skip:()=>tourOff(),last:'Show me',cards:[
+    {h:'Make it yours',list:[['Visualiser','What moves behind the artwork while a song plays.'],['Theme and colours','Light or dark, and Now Playing in your artwork\u2019s colours.'],['Crossfade','Blends one song into the next.'],['Opening intro','Turn it on or off.']],p:'They\u2019re all in Settings.'},
+    {h:'Keep it up to date',list:[['Crate tells you','A message comes up when there\u2019s a new version.'],['Tap Restart Crate','Your songs, playlists and notes stay as they are.'],['Check any time','Check for updates and What\u2019s new are in Settings.']]}]},
+  allset:{name:'Getting started',open:()=>{tourSet({done:1});closeModal()},cards:[
+    {hero:'You\u2019re all set',list:[['Need a hand?','Settings, then How to use Crate. Tap Show me and it points at the buttons.'],['Make a playlist','Tap Playlists to start one.'],['Keep backing up','Crate reminds you every two weeks. Save it in Crate Backups again.']],end:'Enjoy your music'}]}});
+const TOUR={
+  add:{tour:'Songs added!',note:'They\u2019re in Crate now. Next, play one.',steps:['tosongs','songs'].map(k=>STEP[k]).concat({k:'add',t:'#dock label[for=pick]',say:'Tap Add files. Then Crate, then Crate Music, and pick your songs.',end:()=>addRuns,wait:500})},
+  play:{tour:'That\u2019s playing!',note:'Next, save a backup into your folder.',steps:['addfirst','songs','clearq','clearf','song','np'].map(k=>STEP[k]).concat({k:'play',t:'#bPlay',say:'This is Now Playing. Pause, skip, repeat, speed and the sleep timer are all on this screen.',look:1})},
+  backup:{tour:'Backed up!',note:'If you lose anything, Settings has Restore from backup. Next, make Crate look how you like.',steps:[STEP.settings,{k:'backup',t:'#modal [data-act=backup]',say:IOS?'Tap Back up library. Then Save to Files, Crate, Crate Backups, and Save.':'Tap Back up library. Then put the file in Crate Backups.',end:()=>bkGet('last')}]},
+  prefs:{tour:'Nice choice!',note:'Play a song and open Now Playing to see it. Nearly done.',steps:[STEP.settings,{k:'setvis',t:segOf('setvis'),say:'Tap a visualiser. Theme, colours and crossfade are on this screen too.',end:1}]},
+  name:{tour:'That\u2019s usernames!',note:'Yours is in Settings if you want to change it. Last one, updates.',steps:[STEP.settings,{k:'username',t:'#modal [data-act=username]',say:'Tap Your username. Friends see it when you play together or share a playlist. Not now? Tap Got it.',look:1},STEP.usersave]},
+  update:{tour:'That\u2019s how!',note:'If there\u2019s a new version, tap Restart when you\u2019re done here.',steps:[STEP.settings,{k:'updcheck',t:'#modal [data-act=updcheck],#modal [data-act=updnow]',say:'Tap Check for updates. Crate looks by itself too, each time you open it.',end:'[data-act=updcheck]'}]}};
+const tourAt=()=>{try{return JSON.parse(localStorage.getItem('crate-tour'))||null}catch(e){return null}},tourSet=o=>{try{localStorage.setItem('crate-tour',JSON.stringify(o))}catch(e){}};
+function tourCoach(k){closeModal();if($('#np').classList.contains('open')&&k!=='play')closeNP();coachStart(TOUR[k])}
+function tourGo(s,c){tourSet({s,c:c||0});[()=>cards('start',true,c),()=>cards('addsongs',true),()=>tourCoach('play'),()=>cards('backup',true),()=>cards('prefs',true),()=>shNm?tourGo(6):tourCoach('name'),()=>tourCoach('update'),()=>cards('allset',true)][s]()}
+function tourOff(){const t=tourAt()||{s:0};coachStop();closeModal();tourSet(Object.assign(t,{off:1}));toast('Carry on any time: Settings, then How to use Crate.',false,6000)}
+function tourStart(){if(IOS&&!navigator.standalone){cards('home',true);return}const t=tourAt();if(!t||t.done)tourGo(0);else tourGo(t.s,t.c)}
+/* at opening: carry on if it was under way, or start if this phone hasn't had it */
+function tourBoot(){if(!$('#modal').hidden||coach||!$('#help').hidden)return;const t=tourAt();
+  if(t){if(!t.off&&!t.done)tourGo(t.s,t.c);return}
+  if(IOS&&!navigator.standalone&&!tracks.size&&!lists.length){let seen={};try{seen=JSON.parse(localStorage.getItem('crate-cards'))||{}}catch(e){}if(!seen.home)cards('home',true)}else tourGo(0)}
+
+let hpQ='',hpAt=0,hpIn=false,hpSet=false;
+function helpBack(){if(hpIn)helpHome();else{const s=hpSet;helpClose();if(s)settingsSheet()}}
 const hpRow=t=>'<div class="hp-row"><button data-h="topic" data-i="'+t.i+'">'+esc(t.title)+'</button>'+(t.steps?'<button class="hp-show" data-h="show" data-i="'+t.i+'" aria-label="Show me: '+esc(t.title)+'">Show me</button>':'')+'</div>';
 function hpList(){const r=hpQ.trim()?helpFind(hpQ):null;
   return r?r.length?r.map(hpRow).join(''):'<div class="hp-none"><b>Nothing matches that</b>Try one word, like playlist, repeat or backup.</div>':GUIDE.map(g=>'<h2>'+esc(g[0])+'</h2>'+TOPICS.filter(t=>t.group===g[0]).map(hpRow).join('')).join('')}
-function helpHome(){$('#hpBack').hidden=true;$('#hpBody').innerHTML='<div class="hp-find"><input type="search" id="hpQ" placeholder="What do you want to do?" aria-label="Search help" value="'+esc(hpQ)+'" autocomplete="off"></div><div id="hpList" aria-live="polite">'+hpList()+'</div>';$('#hpBody').scrollTop=hpAt}
-function helpOpen(){coachStop();closeModal();$('#help').hidden=false;helpHome();$('#hpTitle').focus({preventScroll:true})}
+function helpHome(){hpIn=false;$('#hpBack').hidden=!hpSet;$('#hpBody').innerHTML='<button class="btn hp-setup" data-h="tour">'+((t=>t&&t.off&&(t.s||t.c)?'Carry on setting up':'Set up Crate, step by step')(tourAt()))+'</button><div class="hp-find"><input type="search" id="hpQ" placeholder="What do you want to do?" aria-label="Search help" value="'+esc(hpQ)+'" autocomplete="off"></div><div id="hpList" aria-live="polite">'+hpList()+'</div>';$('#hpBody').scrollTop=hpAt}
+function helpOpen(){hpSet=inSet();coachStop();closeModal();$('#help').hidden=false;helpHome();$('#hpTitle').focus({preventScroll:true})}
 function helpClose(){$('#help').hidden=true;hpQ='';hpAt=0}
 function helpTopic(t){
-  hpAt=$('#hpBody').scrollTop;$('#hpBack').hidden=false;
+  hpAt=$('#hpBody').scrollTop;hpIn=true;$('#hpBack').hidden=false;
   $('#hpBody').innerHTML='<div class="hp-topic"><h3>'+esc(t.title)+'</h3>'+(t.note?'<p>'+esc(t.note)+'</p>':'')+(t.steps?'<button class="btn pri" data-h="show" data-i="'+t.i+'">Show me in Crate</button>':'')+
     '<ol>'+(t.read?t.read.map(s=>'<li><span>'+esc(s)+'</span></li>'):t.page.map(s=>'<li><span>'+esc(s.say)+'</span><img src="help/'+s.k+'.webp?v='+VER+'" alt="" width="780" height="640"></li>')).join('')+'</ol></div>';
   $$('#hpBody img').forEach(i=>i.addEventListener('error',()=>i.remove()));$('#hpBody').scrollTop=0}
@@ -2790,6 +2849,7 @@ function coachStart(t){helpClose();coachStop();coach={t,mem:{},ends:new Map(),st
 function coachStop(){if(coach)cancelAnimationFrame(coach.raf);coach=null;['spot','ink','tip'].forEach(k=>{$('#'+k).toggleAttribute('hidden',true)})}
 function coachDone(){const c=coach;if(!c||c.done)return;c.done=true;c.els=[];$('#spot').className='off';
   $('#ink').innerHTML='';$('#tip').className='end';
+  if(c.t.tour){$('#tip').innerHTML='<b>'+INKTICK+esc(c.t.tour)+'</b><p>'+esc(c.t.note)+'</p><div class="acts"><button data-h="stop">Stop here</button><button class="p" data-h="tournext">Next</button></div>';return}
   $('#tip').innerHTML='<b>'+INKTICK+'That’s it!</b>'+(c.t.note?'<p>'+esc(c.t.note)+'</p>':'')+'<div class="acts"><button data-h="open">More help</button><button class="p" data-h="stop">Done</button></div>'}
 function coachLook(){
   const c=coach,st=c.t.steps;
@@ -2844,15 +2904,15 @@ function coachFrame(now){
   tip.style.transform='translate('+Math.round(x)+'px,'+Math.round(Math.max(safe,y))+'px)'}
 document.addEventListener('click',e=>{ /* before the app acts on it, while the pressed button is still there */
   const c=coach;if(!c||e.target.closest('#tip,#help'))return;
-  if(c.done){coachStop();return}
+  if(c.done){if(!c.t.tour)coachStop();return}
   const s=c.step;c.look=0;if(!s)return;
   if(s.end===1?c.els.some(x=>x.contains(e.target))&&(s.all||e.target.closest('button,label,[role=button]')):typeof s.end==='string'&&s.end!=='change'&&e.target.closest(s.end))setTimeout(coachDone,0)},true);
 document.addEventListener('change',e=>{const c=coach;if(c&&!c.done&&c.step&&c.step.end==='change'&&c.els.some(x=>x.contains(e.target)))setTimeout(coachDone,0)},true);
 ['touchmove','wheel'].forEach(n=>document.addEventListener(n,()=>{if(coach)coach.touch=Date.now()},{passive:true}));
 document.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const t=TOPICS[b.dataset.i];
-  switch(b.dataset.h){case 'open':helpOpen();break;case 'close':helpClose();break;case 'back':helpHome();break;case 'topic':helpTopic(t);break;case 'show':coachStart(t);break;case 'stop':coachStop();break;case 'done':coachDone();;break;case 'cardnext':cardGo(+$('.cards').dataset.at+1);break;case 'cardend':CARDS[cardKey].open();break;case 'cards':cards(b.dataset.k,true)}});
+  switch(b.dataset.h){case 'open':helpOpen();break;case 'close':helpClose();break;case 'back':helpBack();break;case 'topic':helpTopic(t);break;case 'show':coachStart(t);break;case 'stop':if(coach&&coach.t.tour)tourOff();else coachStop();break;case 'done':coachDone();;break;case 'cardnext':cardGo(+$('.cards').dataset.at+1);break;case 'cardend':(CARDS[cardKey].skip||CARDS[cardKey].open)();break;case 'tour':helpClose();coachStop();tourStart();break;case 'tournext':coachStop();tourGo(tourAt().s+1);break;case 'cards':cards(b.dataset.k,true)}});
 document.addEventListener('input',e=>{if(e.target.id==='hpQ'){hpQ=e.target.value;$('#hpList').innerHTML=hpList();$('#hpBody').scrollTop=0}});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(coach)coachStop();else if(!$('#help').hidden){if($('#hpBack').hidden)helpClose();else helpHome()}});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(coach){if(coach.t.tour)tourOff();else coachStop()}else if(!$('#help').hidden){helpBack()}});
 
 /* ---------- offline ---------- */
 if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -2862,7 +2922,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname
   visLabel();render();updateModes();updatePlayState();
   upgradeSaved();shAll();
   setTimeout(()=>{[...tracks.values()].filter(t=>!t.missing&&t.av!==AV).slice(0,40).forEach(t=>analyseQueue(t))},1500);
-  introDone.then(updBoot);
+  introDone.then(updBoot).then(tourBoot);
   if(storageWarn)toast("Crate can't save files in this browser, so tracks last until you close it.");
 })();
 })();

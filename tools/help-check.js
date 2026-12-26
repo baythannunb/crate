@@ -29,7 +29,7 @@ const dress=songs=>new Promise(done=>{const q=indexedDB.open('crate');q.onsucces
   await new Promise(r=>server.listen(0,r));const url='http://localhost:'+server.address().port+'/',browser=await chromium.launch(),got=new Set(),want=new Set(),bad=[];
   const open=async away=>{
     const ctx=await browser.newContext({viewport:{width:W,height:H},deviceScaleFactor:PICS?2:1,colorScheme:flag('light')?'light':'dark',hasTouch:true}),p=await ctx.newPage();await ctx.route(/supabase\.co/,r=>r.abort()); /* nothing made up goes online */
-    p.on('pageerror',e=>bad.push('page error: '+e.message));await p.addInitScript(()=>{localStorage.setItem('crate-intro','off');localStorage.setItem('crate-ver','')});
+    p.on('pageerror',e=>bad.push('page error: '+e.message));await p.addInitScript(()=>{localStorage.setItem('crate-intro','off');localStorage.setItem('crate-ver','');localStorage.setItem('crate-tour','{"done":1}')});
     await p.goto(url);await p.waitForTimeout(300);
     if(!EMPTY){await p.setInputFiles('#pick',files);await p.waitForFunction(()=>/Added 6/.test(document.querySelector('#toast').textContent),null,{timeout:30000});await p.evaluate(dress,SONGS);await p.reload();await p.waitForSelector('.row');
       await p.evaluate(()=>{document.querySelector('#toast').style.display='none'})}
