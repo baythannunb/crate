@@ -460,6 +460,32 @@ svg.ic.sk{width:34px;height:34px}
 #tip .acts{display:flex;justify-content:center;gap:8px;margin-top:11px}#tip .acts button{min-width:92px;min-height:44px;padding:0 16px;border:1px solid #77777d;background:#151516;color:#fff;font-weight:600;font-size:15px}#tip .acts .p{background:#ffe600;border-color:#ffe600;color:#121212}
 #tip.solid,#tip.end{background:#151516;border:2px solid #ffe600;padding:14px 16px}#tip.end{width:350px}#tip.end .acts button{flex:1}
 #tip svg{width:36px;height:31px;margin-right:10px;vertical-align:-3px;fill:none;stroke:#ffe600;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+/* first-time cards */
+.sheet:has(.cards){padding:0;gap:0;background:#151516;color:#fff;border-top:2px solid #ffe600;overflow:hidden}
+.cards{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;outline:0;height:min(600px,74vh)}.cards::-webkit-scrollbar{display:none}
+.cards section{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;gap:16px;padding:22px 24px 8px;text-align:center;overflow-y:auto}
+.cards section>:first-child{margin-top:auto}.cards section>:last-child{margin-bottom:auto}
+.cards small{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#a5a5ab}
+.cards b{font-family:'Permanent Marker','Marker Felt',cursive;font-weight:400;font-size:32px;line-height:1.1;color:#ffe600;text-wrap:balance}
+.cards b span{display:inline-block;transform:rotate(-2deg)}
+.cards p{margin:0 auto;max-width:32ch;font-size:16px;line-height:1.45;text-wrap:pretty}
+.cards ul{list-style:none;margin:0;padding:0;text-align:left;display:flex;flex-direction:column;gap:11px}
+.cards li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:1px 12px;align-items:center}.cards li::before{content:'';width:11px;height:11px;border-radius:46% 54% 50% 50%;background:#ffe600;grid-row:1}
+.cards li b{font-size:21px;grid-column:2;grid-row:1}.cards li b span{transform:rotate(-1deg)}.cards li em{grid-column:2;grid-row:2;font-style:normal;font-size:14px;line-height:1.35;color:#d0d0d4}
+.cards li>:nth-child(2){grid-column:3;grid-row:1/3}.cards li svg{width:38px;height:38px}.cards li kbd{font-family:'Permanent Marker','Marker Felt',cursive;font-size:17px;letter-spacing:.08em;color:#fff;border:2px dashed #fff;padding:4px 8px}
+.cards .hero{display:flex;flex-direction:column;align-items:center;gap:8px}.cards .hero>div{display:flex;flex-direction:column;align-items:center;gap:6px}.cards .hero svg.mark{width:52px;height:52px;overflow:hidden;border-color:#4a4a50;--mb:#0a0a0b;--mi:#f2f1ef;--mr:#ff4538}
+.cards svg.mark{stroke-linecap:butt;stroke-linejoin:miter}.cards svg.mark :is(.bgr,.wv){stroke:none}.cards .art text{fill:#ffe600;stroke:none;font:400 10.5px 'Permanent Marker','Marker Felt',cursive;text-anchor:middle}
+.cards .duo{height:min(150px,19vh);width:100%;flex:none}.cards .duo :is(rect,circle,text,.f){stroke:none}.cards .duo .bar{fill:#ffe600;transform-box:fill-box;transform-origin:center;animation:duo .5s calc(var(--d)*.07s) ease-in-out infinite alternate}
+.cards .duo .ph{fill:#0a0a0b;stroke:#fff;stroke-width:3.5}.cards .duo text{fill:#fff;font:600 7px var(--sans,sans-serif);text-anchor:middle}
+.cards .end{margin-inline:auto}@media (max-height:700px){.cards section{gap:10px;padding-top:14px}.cards ul{gap:7px}.cards li b{font-size:18px}.cards li em{font-size:13px}.cards .hero svg.mark{width:36px;height:36px}.cards .hero b{font-size:26px}}.cards .end b{font-size:25px}
+@keyframes duo{from{transform:scaleY(.72)}}
+.cards svg{fill:none;stroke:#ffe600;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;overflow:visible}.cards li svg{width:34px;height:26px}.cards .art{height:min(120px,18vh);width:100%;flex:none}
+.cards .w{stroke:#fff}.cards path[pathLength]{stroke-dasharray:1 2}
+.cards section:not(.on) :is(b span,svg,kbd){opacity:0}
+.cards .on path[pathLength]{animation:ink .45s calc(var(--d,0)*.13s + .1s) ease-out backwards}.cards .on b span{animation:write .45s calc(var(--d,0)*.13s + .15s) linear backwards}
+.cardnav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
+.cardnav button{min-height:48px;border:1px solid #77777d;font-weight:600;font-size:15px}.cardnav .p{background:#ffe600;border-color:#ffe600;color:#121212}
+.cardnav div{display:flex;gap:8px}.cardnav i{width:9px;height:9px;border:1.5px solid #ffe600}.cardnav i.on{background:#ffe600}
 @keyframes ink{from{stroke-dashoffset:1.02;opacity:0}1%{opacity:1}}
 @keyframes write{from{clip-path:inset(-20% 100% -20% 0)}to{clip-path:inset(-20% -5% -20% 0)}}
 @keyframes nudge{to{transform:translateY(var(--nudge,5px))}}
@@ -1575,9 +1601,9 @@ const ltShow=(title,body,acts)=>openModal('<h3 class="lt">'+title+'</h3>'+body+'
 function ltHome(msg){
   ltShow('Play together',(msg?'<div class="ltmsg" role="alert">'+esc(msg)+'</div>':'')+'<div class="note">Hear the same songs at the same time on two phones. You each play your own copy, and Crate can send over songs that one of you is missing.</div>'+
     '<h4>Start it on this phone</h4><button class="item" data-act="lthost"><span>Scan each other\u2019s screens</span><small>same Wi-Fi or hotspot</small></button><button class="item" data-act="ltcode"><span>Get a short code</span><small>works on mobile data</small></button>'+
-    '<h4>Join the other phone</h4><button class="item" data-act="ltscan"><span>Scan their screen</span><small>same Wi-Fi or hotspot</small></button><button class="item" data-act="lttype"><span>Type their code</span><small>6 letters or numbers</small></button>',
+    '<h4>Join the other phone</h4><button class="item" data-act="ltscan"><span>Scan their screen</span><small>same Wi-Fi or hotspot</small></button><button class="item" data-act="lttype"><span>Type their code</span><small>6 letters or numbers</small></button><button class="item" data-h="cards" data-k="together" style="margin-top:10px"><span>How it works</span><small>quick look</small></button>',
     '<button class="btn" data-act="closemodal">Close</button>')}
-function ltOpenSheet(){if(together()&&(ltBusy()||ltAsking()))ltJobShow(true);else if(together())ltSheet();else ltHome()}
+function ltOpenSheet(){if(together()&&(ltBusy()||ltAsking()))ltJobShow(true);else if(together())ltSheet();else cards('together')}
 async function ltHost(){const l=ltNew(true);ltShow('Step 1 of 2','<div class="note"><b>Both phones must be on the same Wi-Fi or hotspot.</b> On the other phone, open Play together and tap <b>Scan their screen</b>. Point it at this:</div><div class="qr" id="ltQr"></div>','<button class="btn" data-act="ltback">Back</button><button class="btn pri" data-act="lthost2">Next: scan theirs</button>');
   try{const o=await pcOffer(l),svg=await qrSVG(o.text);l.offer=o.pc;if(lt===l&&$('#ltQr'))$('#ltQr').innerHTML=svg}catch(e){if(lt===l)ltEnd('This phone couldn\u2019t set that up. Try a short code instead.')}}
 const CAMBOX='<div class="qr cam"><video id="ltCam" playsinline muted autoplay></video></div><div class="note" id="ltSay" role="status">';
@@ -2385,6 +2411,44 @@ function helpFind(q){
   const r=TOPICS.map(t=>{const s=w.map(x=>hit(x,plain(t.title))*5+hit(x,plain(t.words))*3+hit(x,plain(t.note+' '+t.group+' '+(t.read||t.page.map(p=>p.say)).join(' '))));return {t,n:s.filter(Boolean).length,s:s.reduce((a,b)=>a+b,0)}});
   const full=r.filter(x=>x.n===w.length);return (full.length?full:r.filter(x=>x.n)).sort((a,b)=>b.n-a.n||b.s-a.s).map(x=>x.t)}
 
+/* ---------- first-time cards ----------
+   A few cards to swipe through the first time a feature is opened, before its own screen. Each has h in marker, p in plain words and
+   art, a drawing whose paths draw themselves in, in order (w in front makes one white). The first can have hero, list and end instead.
+   To add some: put the cards here, and open the feature with cards('its name', the function that opens its own screen). */
+const pen=a=>a.map((d,i)=>d[0]==='<'?d:'<path pathLength="1" style="--d:'+i+'"'+(d[0]==='w'?' class="w" d="'+d.slice(1):' d="'+d)+'"/>').join('');
+const penPhone=x=>'wM'+(x+4)+' 8C'+(x+18)+' 5 '+(x+42)+' 6 '+(x+56)+' 9C'+(x+60)+' 40 '+(x+58)+' 74 '+(x+57)+' 109C'+(x+40)+' 112 '+(x+18)+' 112 '+(x+3)+' 110C'+(x+1)+' 76 '+x+' 40 '+(x+5)+' 6';
+/* two phones playing the same pretend song, with the logo's bars behind them */
+const duoPhone=t=>'<g transform="'+t+'"><path class="ph" pathLength="1" d="M4 3C18 0 42 1 56 4C60 35 58 69 57 104C40 107 18 107 3 105C1 71 0 35 5 1"/>'+
+  '<path d="M20 10H13V19H20" stroke="#f2f1ef" stroke-width="2.6" stroke-linecap="butt" stroke-linejoin="miter"/><path class="f" d="M16 12.2V16.8L20 14.5Z" fill="#ff4538"/><text x="36" y="17">Crate</text>'+
+  '<rect x="11" y="25" width="38" height="36" fill="#ff4538"/><circle cx="30" cy="43" r="13" fill="#0a0a0b"/><circle cx="30" cy="43" r="4" fill="#ffe600"/>'+
+  '<text x="30" y="71">Pretend Song</text><rect x="11" y="77" width="38" height="2" fill="#66666c"/><rect x="11" y="77" width="16" height="2" fill="#ff4538"/><circle cx="27" cy="78" r="2.4" fill="#ff4538"/>'+
+  '<rect x="26" y="86" width="3" height="11" fill="#fff"/><rect x="31.500" y="86" width="3" height="11" fill="#fff"/><path class="f" d="M43 87V96L49 91.500ZM17 87V96L11 91.500Z" fill="#fff"/></g>';
+const DUO='<svg class="duo" viewBox="0 0 240 140" aria-hidden="true">'+[10,18,30,44,26,54,72,48,62,38,24,34,16,22,10].map((h,i)=>'<rect class="bar" style="--d:'+(i*4%7)+'" x="'+(4+i*15.900).toFixed(1)+'" y="'+(70-h*.95).toFixed(1)+'" width="9.400" height="'+(h*1.900).toFixed(1)+'"/>').join('')+duoPhone('rotate(-4 88 70) translate(57 17)')+duoPhone('rotate(4 152 70) translate(123 17)')+'</svg>';
+const PENQR='<svg viewBox="0 0 38 38" aria-hidden="true">'+pen(['M3 4H15V15H4V3','M23 4H35V15H24V3','M3 24H15V35H4V23','M23 23V29H29','M35 23V26M35 33V35H29M23 35V35'])+'</svg>';
+const CARDS={together:{name:'Play together',open:()=>ltHome(),cards:[
+  {hero:'Play together',list:[['Be on the same Wi-Fi','Or a hotspot. You only need this to scan.'],['Scan a QR code','Each phone scans the other one once.',PENQR],
+    ['Or join by code','With a code like this. Works on mobile data too.','<kbd aria-label="for example, JOINME">JOINME</kbd>'],['Missing any songs?','If you scanned, Crate offers to send them across.']],end:'Play the playlist together'},
+  {h:'Scan each other\u2019s screens',p:'Both phones must be on the same Wi-Fi or hotspot. Crate can also send over songs that one of you is missing.',
+    art:[penPhone(20),penPhone(160),'M36 36h13v13h-13zM36 66h13v13h-13zM59 36h7v9M60 60v7h6M59 79h7','M176 36h13v13h-13zM176 66h13v13h-13zM199 36h7v9M200 60v7h6M199 79h7','M92 48C108 38 126 38 146 47M136 38L147 48L134 54','M148 74C130 84 112 84 94 76M104 68L93 76L106 84']},
+  {h:'Get a short code',p:'Tap Share code to send it, and they type or paste it in. It works on mobile data, but to send missing songs, scan instead.',
+    art:[penPhone(90),'<text x="119" y="64">JOINME</text>','M72 40C62 50 62 68 72 78M58 30C42 48 42 72 58 90','M168 40C178 50 178 68 168 78M182 30C198 48 198 72 182 90']},
+  {h:'Join the other phone',p:'Have they started already? Tap Scan their screen or Type their code, whichever matches what they picked.',
+    art:[penPhone(150),'M168 58C172 64 176 68 178 74C184 60 190 50 198 42','M40 62C66 46 96 46 132 58M118 44L134 59L115 69']}]}};
+let cardKey='';
+function cards(k,again){
+  const c=CARDS[k];let seen={};try{seen=JSON.parse(localStorage.getItem('crate-cards'))||{}}catch(e){}
+  if(!again&&(seen[k]||coach)){c.open();return}
+  seen[k]=1;try{localStorage.setItem('crate-cards',JSON.stringify(seen))}catch(e){}cardKey=k;
+  const word=(t,d)=>'<b><span style="--d:'+d+'">'+esc(t)+'</span></b>',n=c.cards.length;
+  openModal('<div class="cards" tabindex="0" aria-label="How '+esc(c.name)+' works">'+c.cards.map((x,i)=>'<section aria-label="Card '+(i+1)+' of '+n+'">'+(i?'<small>'+esc(c.name)+'</small>':'')+
+    (x.hero?'<div class="hero"><div>'+MARK+word(x.hero,1)+'</div>'+DUO+'</div>':'')+(x.art?'<svg class="art" viewBox="0 0 240 118" aria-hidden="true">'+pen(x.art)+'</svg>':'')+(x.h?word(x.h,2):'')+(x.p?'<p>'+esc(x.p)+'</p>':'')+
+ (x.list?'<ul>'+x.list.map((y,j)=>'<li>'+word(y[0],j*3+4)+(y[2]||'<i></i>')+'<em>'+esc(y[1])+'</em></li>').join('')+'</ul>':'')+(x.end?'<div class="end">'+word(x.end,17)+'</div>':'')+'</section>').join('')+'</div>'+
+    '<div class="cardnav"><button data-h="cardend">Skip</button><div aria-hidden="true">'+'<i></i>'.repeat(n)+'</div><button class="p" data-h="cardnext">Next</button></div>');
+  $('.cards').addEventListener('scroll',cardAt,{passive:true});cardAt()}
+function cardAt(){const b=$('.cards');if(!b)return;const i=Math.round(b.scrollLeft/(b.clientWidth||1)),all=[...b.children];if(+b.dataset.at===i)return;b.dataset.at=i;all[i].classList.add('on');
+  $$('.cardnav i').forEach((d,j)=>d.classList.toggle('on',j===i));const last=i===all.length-1;$('.cardnav .p').textContent=last?'Got it':'Next';$('.cardnav [data-h=cardend]').style.visibility=last?'hidden':''}
+function cardGo(i){const b=$('.cards');if(!b)return;if(i>=b.children.length){CARDS[cardKey].open();return}b.scrollTo({left:i*b.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+
 let hpQ='',hpAt=0;
 const hpRow=t=>'<div class="hp-row"><button data-h="topic" data-i="'+t.i+'">'+esc(t.title)+'</button>'+(t.steps?'<button class="hp-show" data-h="show" data-i="'+t.i+'" aria-label="Show me: '+esc(t.title)+'">Show me</button>':'')+'</div>';
 function hpList(){const r=hpQ.trim()?helpFind(hpQ):null;
@@ -2475,7 +2539,7 @@ document.addEventListener('click',e=>{ /* before the app acts on it, while the p
 document.addEventListener('change',e=>{const c=coach;if(c&&!c.done&&c.step&&c.step.end==='change'&&c.els.some(x=>x.contains(e.target)))setTimeout(coachDone,0)},true);
 ['touchmove','wheel'].forEach(n=>document.addEventListener(n,()=>{if(coach)coach.touch=Date.now()},{passive:true}));
 document.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const t=TOPICS[b.dataset.i];
-  switch(b.dataset.h){case 'open':helpOpen();break;case 'close':helpClose();break;case 'back':helpHome();break;case 'topic':helpTopic(t);break;case 'show':coachStart(t);break;case 'stop':coachStop();break;case 'done':coachDone()}});
+  switch(b.dataset.h){case 'open':helpOpen();break;case 'close':helpClose();break;case 'back':helpHome();break;case 'topic':helpTopic(t);break;case 'show':coachStart(t);break;case 'stop':coachStop();break;case 'done':coachDone();;break;case 'cardnext':cardGo(+$('.cards').dataset.at+1);break;case 'cardend':CARDS[cardKey].open();break;case 'cards':cards(b.dataset.k,true)}});
 document.addEventListener('input',e=>{if(e.target.id==='hpQ'){hpQ=e.target.value;$('#hpList').innerHTML=hpList();$('#hpBody').scrollTop=0}});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(coach)coachStop();else if(!$('#help').hidden){if($('#hpBack').hidden)helpClose();else helpHome()}});
 
