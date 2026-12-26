@@ -477,12 +477,12 @@ svg.ic.sk{width:34px;height:34px}
 .cards ul{list-style:none;margin:0;padding:0;text-align:left;display:flex;flex-direction:column;gap:11px}
 .cards li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:1px 12px;align-items:center}.cards li::before{content:'';width:11px;height:11px;border-radius:46% 54% 50% 50%;background:#ffe600;grid-row:1}
 .cards li b{font-size:21px;grid-column:2;grid-row:1}.cards li b span{transform:rotate(-1deg)}.cards li em{grid-column:2;grid-row:2;font-style:normal;font-size:14px;line-height:1.35;color:#d0d0d4}
-.cards li>:nth-child(2){grid-column:3;grid-row:1/3}.cards li svg{width:38px;height:38px}.cards li kbd{font-family:'Permanent Marker','Marker Felt',cursive;font-size:17px;letter-spacing:.08em;color:#fff;border:2px dashed #fff;padding:4px 8px}
-.cards .hero{display:flex;flex-direction:column;align-items:center;gap:8px}.cards .hero>div{display:flex;flex-direction:column;align-items:center;gap:6px}.cards .hero svg.mark{width:52px;height:52px;overflow:hidden;border-color:#4a4a50;--mb:#0a0a0b;--mi:#f2f1ef;--mr:#ff4538}
+.cards li>:nth-child(2){grid-column:3;grid-row:1/3}.cards li svg{width:38px;height:38px}.cards li kbd{white-space:nowrap;font-family:'Permanent Marker','Marker Felt',cursive;font-size:17px;letter-spacing:.08em;color:#fff;border:2px dashed #fff;padding:4px 8px}
+.cards .hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center;gap:6px;margin-inline:-10px}.cards .hero>div{display:flex;flex-direction:column;align-items:center;gap:10px}.cards .hero svg.mark{width:52px;height:52px;overflow:hidden;border-color:#4a4a50;--mb:#0a0a0b;--mi:#f2f1ef;--mr:#ff4538}
 .cards svg.mark{stroke-linecap:butt;stroke-linejoin:miter}.cards svg.mark :is(.bgr,.wv){stroke:none}.cards .art text{fill:#ffe600;stroke:none;font:400 10.5px 'Permanent Marker','Marker Felt',cursive;text-anchor:middle}
-.cards .duo{height:min(150px,19vh);width:100%;flex:none}.cards .duo :is(rect,circle,text,.f){stroke:none}.cards .duo .bar{fill:#ffe600;transform-box:fill-box;transform-origin:center;animation:duo .5s calc(var(--d)*.07s) ease-in-out infinite alternate}
+.cards .duo{height:auto;width:100%}.cards .duo text.by{font-weight:400;font-size:5px;fill:#c4c4ca}.cards .duo :is(rect,circle,text,.f){stroke:none}.cards .duo .bar{fill:#ffe600;transform-box:fill-box;transform-origin:center;animation:duo .5s calc(var(--d)*.07s) ease-in-out infinite alternate}
 .cards .duo .ph{fill:#0a0a0b;stroke:#fff;stroke-width:3.5}.cards .duo text{fill:#fff;font:600 7px var(--sans,sans-serif);text-anchor:middle}
-.cards .end{margin-inline:auto}@media (max-height:700px){.cards section{gap:10px;padding-top:14px}.cards ul{gap:7px}.cards li b{font-size:18px}.cards li em{font-size:13px}.cards .hero svg.mark{width:36px;height:36px}.cards .hero b{font-size:26px}}.cards .end b{font-size:25px}
+.cards .end{margin-inline:auto}@media (max-height:700px){.cards section{gap:10px;padding-top:14px}.cards ul{gap:7px}.cards li b{font-size:18px}.cards li em{font-size:13px}.cards .hero svg.mark{width:36px;height:36px}.cards .hero b{font-size:25px}}.cards .end b{font-size:25px}
 @keyframes duo{from{transform:scaleY(.72)}}
 .cards svg{fill:none;stroke:#ffe600;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;overflow:visible}.cards li svg{width:34px;height:26px}.cards .art{height:min(120px,18vh);width:100%;flex:none}
 .cards .w{stroke:#fff}.cards path[pathLength]{stroke-dasharray:1 2}
@@ -2433,17 +2433,17 @@ const penPhone=x=>'wM'+(x+4)+' 8C'+(x+18)+' 5 '+(x+42)+' 6 '+(x+56)+' 9C'+(x+60)
 const duoPhone=t=>'<g transform="'+t+'"><path class="ph" pathLength="1" d="M4 3C18 0 42 1 56 4C60 35 58 69 57 104C40 107 18 107 3 105C1 71 0 35 5 1"/>'+
   '<path d="M20 10H13V19H20" stroke="#f2f1ef" stroke-width="2.6" stroke-linecap="butt" stroke-linejoin="miter"/><path class="f" d="M16 12.2V16.8L20 14.5Z" fill="#ff4538"/><text x="36" y="17">Crate</text>'+
   '<rect x="11" y="25" width="38" height="36" fill="#ff4538"/><circle cx="30" cy="43" r="13" fill="#0a0a0b"/><circle cx="30" cy="43" r="4" fill="#ffe600"/>'+
-  '<text x="30" y="71">Pretend Song</text><rect x="11" y="77" width="38" height="2" fill="#66666c"/><rect x="11" y="77" width="16" height="2" fill="#ff4538"/><circle cx="27" cy="78" r="2.4" fill="#ff4538"/>'+
+  '<text x="30" y="69.500">Warm Static</text><text class="by" x="30" y="75.500">The Late Pressings</text><rect x="11" y="79" width="38" height="2" fill="#66666c"/><rect x="11" y="79" width="16" height="2" fill="#ff4538"/><circle cx="27" cy="80" r="2.4" fill="#ff4538"/>'+
   '<rect x="26" y="86" width="3" height="11" fill="#fff"/><rect x="31.500" y="86" width="3" height="11" fill="#fff"/><path class="f" d="M43 87V96L49 91.500ZM17 87V96L11 91.500Z" fill="#fff"/></g>';
 const DUO='<svg class="duo" viewBox="0 0 240 140" aria-hidden="true">'+[10,18,30,44,26,54,72,48,62,38,24,34,16,22,10].map((h,i)=>'<rect class="bar" style="--d:'+(i*4%7)+'" x="'+(4+i*15.900).toFixed(1)+'" y="'+(70-h*.95).toFixed(1)+'" width="9.400" height="'+(h*1.900).toFixed(1)+'"/>').join('')+duoPhone('rotate(-4 88 70) translate(57 17)')+duoPhone('rotate(4 152 70) translate(123 17)')+'</svg>';
 const PENQR='<svg viewBox="0 0 38 38" aria-hidden="true">'+pen(['M3 4H15V15H4V3','M23 4H35V15H24V3','M3 24H15V35H4V23','M23 23V29H29','M35 23V26M35 33V35H29M23 35V35'])+'</svg>';
 const CARDS={together:{name:'Play together',open:()=>ltHome(),cards:[
   {hero:'Play together',list:[['Be on the same Wi-Fi','Or a hotspot. You only need this to scan.'],['Scan a QR code','Each phone scans the other one once.',PENQR],
-    ['Or join by code','With a code like this. Works on mobile data too.','<kbd aria-label="for example, JOINME">JOINME</kbd>'],['Missing any songs?','If you scanned, Crate offers to send them across.']],end:'Play the playlist together'},
+    ['Or join by code','With a code like this. Works on mobile data too.','<kbd aria-label="for example, JOIN ME">JOIN ME</kbd>'],['Missing any songs?','If you scanned, Crate offers to send them across.']],end:'Play the playlist together'},
   {h:'Scan each other\u2019s screens',p:'Both phones must be on the same Wi-Fi or hotspot. Crate can also send over songs that one of you is missing.',
     art:[penPhone(20),penPhone(160),'M36 36h13v13h-13zM36 66h13v13h-13zM59 36h7v9M60 60v7h6M59 79h7','M176 36h13v13h-13zM176 66h13v13h-13zM199 36h7v9M200 60v7h6M199 79h7','M92 48C108 38 126 38 146 47M136 38L147 48L134 54','M148 74C130 84 112 84 94 76M104 68L93 76L106 84']},
   {h:'Get a short code',p:'Tap Share code to send it, and they type or paste it in. It works on mobile data, but to send missing songs, scan instead.',
-    art:[penPhone(90),'<text x="119" y="64">JOINME</text>','M72 40C62 50 62 68 72 78M58 30C42 48 42 72 58 90','M168 40C178 50 178 68 168 78M182 30C198 48 198 72 182 90']},
+    art:[penPhone(90),'<text x="119" y="64">JOIN ME</text>','M72 40C62 50 62 68 72 78M58 30C42 48 42 72 58 90','M168 40C178 50 178 68 168 78M182 30C198 48 198 72 182 90']},
   {h:'Join the other phone',p:'Have they started already? Tap Scan their screen or Type their code, whichever matches what they picked.',
     art:[penPhone(150),'M168 58C172 64 176 68 178 74C184 60 190 50 198 42','M40 62C66 46 96 46 132 58M118 44L134 59L115 69']}]}};
 let cardKey='';
