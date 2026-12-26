@@ -188,6 +188,13 @@ window.introDone=new Promise(done=>{
 </section>
 <input type="file" id="pickCover" class="sr" accept="image/*">
 <div id="modal" hidden></div>
+<section id="help" hidden aria-label="Help">
+  <div class="hp-top"><button class="ibtn" data-h="back" id="hpBack" aria-label="Back to all topics" style="margin-left:-12px" hidden><svg class="ic"><use href="#i-back"/></svg></button><h1 tabindex="-1" id="hpTitle">Help</h1><button class="btn" data-h="close">Close</button></div>
+  <div id="hpBody"></div>
+</section>
+<div id="spot" hidden aria-hidden="true"></div>
+<svg id="ink" hidden aria-hidden="true"></svg>
+<div id="tip" hidden role="status"></div>
 <div id="toast" role="status"></div>
 <input type="file" id="restore" class="sr" accept=".json,application/json">
 <input type="file" id="pick" class="sr" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac" multiple>
@@ -408,6 +415,43 @@ svg.ic.sk{width:34px;height:34px}
 .btn.rep.on{color:var(--accent);border-color:var(--accent)}
 .qrow.now{border-color:var(--accent)}
 .sheet .note{color:var(--mute);font-size:12px;line-height:1.4;margin:2px 0}
+/* help guide */
+#help{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;padding-top:calc(8px + var(--st))}#help[hidden]{display:none}
+.hp-top{display:flex;align-items:center;gap:4px;min-height:52px;padding:0 10px 0 16px;border-bottom:1px solid var(--line);flex:none}
+.hp-top h1{flex:1;min-width:0;margin:0;font-family:var(--display);font-size:26px;letter-spacing:.06em;text-transform:uppercase;outline:0}
+#hpBody{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+#hpBack[hidden]{display:none}
+.hp-find{position:sticky;top:0;z-index:2;background:var(--bg);padding:12px 16px;border-bottom:1px solid var(--line)}
+.hp-find input{width:100%;background:var(--panel);border:1px solid var(--line);padding:12px;font-size:16px;border-radius:0;-webkit-appearance:none;appearance:none}
+#help h2{margin:22px 16px 6px;font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.hp-row{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
+.hp-row>button:first-child{flex:1;min-width:0;text-align:left;padding:14px 8px 14px 16px;font-weight:500}
+.hp-show{flex:none;margin:7px 16px 7px 0;padding:0 12px;min-height:38px;border:1px solid var(--accent);color:var(--accent);font-size:13px;font-weight:600}
+.hp-none{padding:20px 16px;color:var(--mute)}.hp-none b{display:block;color:var(--text);font-size:17px;margin-bottom:4px}
+.hp-topic{padding:18px 16px 0}.hp-topic h3{margin:0 0 8px;font-family:var(--display);font-size:32px;line-height:1.05;text-transform:uppercase;text-wrap:balance}
+.hp-topic>p{margin:0 0 14px;color:var(--mute);line-height:1.5}.hp-topic>.btn{width:100%;min-height:50px;font-size:16px}
+.hp-topic ol{list-style:none;margin:22px 0 0;padding:0;counter-reset:s;display:flex;flex-direction:column;gap:24px}
+.hp-topic li{counter-increment:s;display:grid;grid-template-columns:28px minmax(0,1fr);gap:0 10px;line-height:1.45}
+.hp-topic li::before{content:counter(s);width:28px;height:28px;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:14px}
+.hp-topic li>span{padding-top:3px}.hp-topic li img{grid-column:1/-1;width:100%;height:auto;aspect-ratio:39/32;margin-top:12px;border:1px solid var(--line);display:block;background:var(--panel2)}
+@media (min-width:700px){#help{max-width:560px;margin:0 auto}}
+@font-face{font-family:'Permanent Marker';font-display:swap;src:url(fonts/permanent-marker.woff2) format('woff2')}
+#spot{position:fixed;z-index:90;left:0;top:0;pointer-events:none;border-radius:8px;box-shadow:0 0 0 200vmax rgba(0,0,0,.74)}#spot.off{box-shadow:none}
+#ink{position:fixed;z-index:91;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:#ffe600;stroke-width:5.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))}
+#spot[hidden],#tip[hidden],#ink[hidden]{display:none}
+#ink path,#tip svg path{stroke-dasharray:1 2;animation:ink .42s ease-out backwards}#ink .a{animation-duration:.22s;animation-delay:.5s}#ink .h{animation-duration:.14s;animation-delay:.72s}
+#ink g{animation:nudge .9s 1.1s ease-in-out infinite alternate}
+#tip{position:fixed;z-index:92;left:0;top:0;width:max-content;max-width:min(calc(100vw - 28px),350px);text-align:center;color:#fff}
+#tip:not(.solid):not(.end)::before{content:"";position:absolute;inset:-14px -18px;z-index:-1;background:radial-gradient(closest-side,rgba(0,0,0,.82) 55%,transparent)}
+#tip b{display:block;font-family:'Permanent Marker','Marker Felt',cursive;font-weight:400;font-size:32px;line-height:1.08;color:#ffe600;text-wrap:balance;text-shadow:0 2px 5px rgba(0,0,0,.7)}
+#tip b span{display:inline-block;transform:rotate(-2deg);animation:write .4s .22s linear backwards}
+#tip p{margin:7px 0 0;font-size:16px;font-weight:500;line-height:1.35;text-wrap:balance;text-shadow:0 1px 4px #000}
+#tip .acts{display:flex;justify-content:center;gap:8px;margin-top:11px}#tip .acts button{min-width:92px;min-height:44px;padding:0 16px;border:1px solid #77777d;background:#151516;color:#fff;font-weight:600;font-size:15px}#tip .acts .p{background:#ffe600;border-color:#ffe600;color:#121212}
+#tip.solid,#tip.end{background:#151516;border:2px solid #ffe600;padding:14px 16px}#tip.end{width:350px}#tip.end .acts button{flex:1}
+#tip svg{width:36px;height:31px;margin-right:10px;vertical-align:-3px;fill:none;stroke:#ffe600;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+@keyframes ink{from{stroke-dashoffset:1.02;opacity:0}1%{opacity:1}}
+@keyframes write{from{clip-path:inset(-20% 100% -20% 0)}to{clip-path:inset(-20% -5% -20% 0)}}
+@keyframes nudge{to{transform:translateY(var(--nudge,5px))}}
 </style>
 
 <script src="lib/jsmediatags.min.js"></script>
@@ -809,7 +853,7 @@ seek.addEventListener('change',()=>{if(cur&&isFinite(+seek.value))seekTo(+seek.v
 seek.addEventListener('pointerup',()=>{setTimeout(()=>{dragging=false},50)});
 
 /* ---------- library ---------- */
-const VER='1.2.0';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.3.0';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -835,7 +879,7 @@ function rowHTML(t){
     (ord?'<button class="ibtn grip" aria-label="Move '+esc(t.title)+'. Use the up and down arrow keys, or drag"><svg class="ic"><use href="#i-grip"/></svg></button>':sel?'':'<button class="ibtn" data-act="more" data-id="'+t.id+'" aria-label="Options for '+esc(t.title)+'"><svg class="ic"><use href="#i-more"/></svg></button>')+'</div>'}
 function emptyHTML(){
   return '<div class="empty">'+MARK+'<h2>Your crate is empty</h2><p>Add MP3, WAV or M4A files from your phone. Artwork and tags come with them when the file has any.</p>'+
-    '<label class="addbtn" for="pick" tabindex="0"><svg class="ic"><use href="#i-plus"/></svg>Add files</label></div>'+
+    '<label class="addbtn" for="pick" tabindex="0"><svg class="ic"><use href="#i-plus"/></svg>Add files</label>'+(pickTo?'':'<p style="margin:18px 0 0"><button class="btn" data-h="open">How to use Crate</button></p>')+'</div>'+
     (pickTo?'':'<div class="empty"><h2 style="font-size:24px">Got a backup?</h2><p>Bring back your playlists, covers and notes, then add the same song files again.</p><button class="btn" data-act="restore">Restore from backup</button></div>')+
     (/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone?'<div class="empty"><h2 style="font-size:24px">Put it on your Home Screen first</h2><p>In Safari, tap Share, then Add to Home Screen, and open Crate from its icon before adding songs. Songs added here in the browser don\u2019t carry over.</p></div>':'')}
 const MARK=(function(){const hs=[10,18,30,44,26,54,72,48,62,38,24,34,16,22,10],w=3.6,st=(84-w)/(hs.length-1);
@@ -1456,7 +1500,7 @@ async function saveFile(name,text){
 function settingsSheet(){
   const seg=(act,opts,curV)=>'<div class="seg">'+opts.map(o=>'<button class="'+(curV===o[0]?'on':'')+'" data-act="'+act+'" data-id="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>';
   const upd=newVer?'<button class="item" data-act="updnow"><span>Restart to update to '+esc(newVer.v)+'</span><small>ready</small></button>':'<button class="item" data-act="updcheck"><span>Check for updates</span><small id="updSt"></small></button>';
-  openModal('<h3 class="seth">Settings<small>Version '+VER+'</small></h3><h4>Theme</h4>'+seg('settheme',[['system','Phone'],['light','Light'],['dark','Dark']],themePref)+
+  openModal('<h3 class="seth">Settings<small>Version '+VER+'</small></h3><button class="item" data-h="open"><span>How to use Crate</span><small>help</small></button><h4>Theme</h4>'+seg('settheme',[['system','Phone'],['light','Light'],['dark','Dark']],themePref)+
     '<h4>Now Playing colours</h4>'+seg('settint',[['art','From artwork'],['red','Crate red']],tint)+
     '<h4>Visualiser</h4>'+seg('setvis',VIS,vis)+'<div class="note">Shows behind the artwork on Now Playing. The first time you play a song it takes a moment to start moving.</div>'+
     '<h4>Opening intro</h4>'+seg('setintro',[['on','On'],['off','Off']],(()=>{try{return localStorage.getItem('crate-intro')||'on'}catch(e){return 'on'}})())+
@@ -1533,6 +1577,283 @@ function bkGet(k){try{return +localStorage.getItem('crate-bk-'+k)||0}catch(e){re
 function bkSet(k){try{localStorage.setItem('crate-bk-'+k,Date.now())}catch(e){}}
 const bkDue=()=>tracks.size>0&&(bkGet('last')||bkGet('from'))>0&&Date.now()-Math.max(bkGet('last'),bkGet('from'))>14*DAY&&Date.now()-bkGet('later')>7*DAY;
 const bkText=()=>{const l=bkGet('last');if(!l)return 'not backed up yet';const d=Math.round((new Date().setHours(0,0,0,0)-new Date(l).setHours(0,0,0,0))/DAY);return d<1?'last: today':d===1?'last: yesterday':'last: '+d+' days ago'};
+/* ---------- help guide ----------
+   Each topic is a chain of steps that ends at the thing the person wants to do. "Show me" looks at what is on screen, finds the
+   furthest step along the chain whose button is there, and lights it up; pressing it brings up the next one. So it can start
+   from anywhere, and wandering off is harmless. The topic pages are written from the same steps.
+   A step: t what to light up (selector or function; all: any match will do, and the first in view gets the ring), say what to do, when it applies,
+   hole: a wider area to leave undimmed.
+   The first sentence of say is written big, in marker, so start it with Tap and keep it short.
+   end what finishes the topic: 1 a press on it, 'change' its value being set, a selector being pressed, or a function whose result changes (settling for `wait` ms).
+   look: nothing to press, just read. pre: only needed sometimes, so left out of the topic page.
+   Pictures are help/<step>.webp, made by tools/help-check.js, which also walks through every topic. Run it when a screen changes. */
+const playable=()=>[...tracks.values()].filter(t=>!t.missing).length,inPl=()=>!!curList(),plIds=()=>(curList()||{ids:[]}).ids.join();
+const segOf=a=>()=>{const b=$('#modal [data-act='+a+']');return b&&b.closest('.seg')};
+const STEP={
+  /* getting to a song */
+  addfirst:{pre:1,t:'#dock label[for=pick]',when:()=>!playable(),say:'Tap Add files. You need a song in Crate first.'},
+  tosongs:{pre:1,t:'#tabs [data-id=songs]',when:()=>!playable()&&ui.detail,say:'Tap Songs. You need a song in Crate first.'},
+  addsecond:{pre:1,t:'#dock label[for=pick]',when:()=>playable()<2,say:'Tap Add files. You need two songs for this.'},
+  songs:{t:'#tabs [data-id=songs]',when:()=>ui.tab!=='songs'||ui.detail,say:'Tap Songs.'},
+  clearq:{pre:1,t:'#q',when:()=>ui.q&&!viewIds.length,say:'Clear this search. Nothing matches it.'},
+  clearf:{pre:1,t:'.chips [data-id=all]',when:()=>ui.filter!=='all'&&!viewIds.length,say:'Tap All. There are no songs under this filter.'},
+  song:{t:'#view .row[data-act=play]:not(.miss)',all:1,say:'Tap a song. Any one you like.'},
+  np:{t:'#mini .mini-main',say:'Tap the song name. This opens Now Playing.'},
+  more:{t:'#view .row [data-act=more]',all:1,say:'Tap the three dots. Use the ones next to the song you want.'},
+  add:{t:'#dock label[for=pick]',say:'Tap Add files. Then pick your songs.',end:1},
+  /* on Now Playing */
+  play:{t:'#bPlay',say:'Tap to pause. Tap again to carry on.',end:1},
+  nextsong:{t:'.np-ctl [data-act=next]',say:'Tap for the next song. The arrow on the left goes back.',end:1},
+  skip:{t:'.np-ctl [data-act=skipfwd]',say:'Tap to jump forward. The round arrow on the left jumps back.',end:1},
+  skiplen:{t:'.np-skip button',all:1,say:'Tap 5, 10 or 30 seconds. That’s how far each jump goes.',end:1},
+  seek:{t:'.wavebox',say:'Tap or drag here. The song jumps to that spot.',end:'change'},
+  shuffle:{t:'#bShuf',say:'Tap Shuffle. It lights up when it’s on.',end:1},
+  repeat:{t:'#view [data-act=repeat],#np [data-act=repeat]',say:'Tap Repeat. Once repeats the whole list, twice repeats one song, and a third tap turns it off.',end:1},
+  playing:{pre:1,t:'#bPlay',when:()=>au.paused||held,say:'Tap play. The song needs to be going for this.'},
+  heart:{t:'#npFav',say:'Tap the heart. It fills in when the song is a favourite.',end:1},
+  speed:{t:'#chSpeed',say:'Tap to change speed. Keep tapping to go through them and back to 1×.',end:1},
+  loopclear:{pre:1,t:'#chLoop',when:()=>loopB!==null,say:'Tap to clear the old loop.'},
+  loopa:{t:'#chLoop',when:()=>loopA===null&&!au.paused,say:'Tap where the loop starts. Do it as the song gets there.'},
+  loopb:{t:'#chLoop',when:()=>loopA!==null&&loopB===null&&!au.paused,say:'Tap where it ends. Let the song play on to the end of your loop first.',end:()=>loopB},
+  sleep:{t:'#chSleep',say:'Tap for 15 minutes. Keep tapping for 30, 60, then off.',end:1},
+  marks:{t:'#chMark',say:'Tap Markers.'},
+  markadd:{t:'#modal [data-act=mkadd]',say:'Tap Add marker. It saves this spot in the song.',end:1},
+  cmp:{t:'#chCmp',when:()=>!compare&&!held&&playable()>1,say:'Tap Compare.'},
+  cmppick:{t:'#modal [data-act=cmpgo]',all:1,say:'Tap the other version.'},
+  cmpswap:{t:'#chCmp',when:()=>!!compare,say:'Tap to swap. Both stay at the same spot in the song.',end:1},
+  queue:{t:'#chQ',say:'Tap Queue.'},
+  queued:{t:()=>{const g=$$('#modal .qrow .grip');return g.length?g:$$('#modal .qrow')},all:1,say:'Drag to reorder. Tap a song to jump to it, or the cross to take it out.',look:1},
+  vis:{t:'#chVis',say:'Tap to change it. Keep tapping to see them all.',end:1},
+  art:{t:'#npArt',say:'Tap the artwork.',end:1},
+  /* a song's menu */
+  pnext:{t:'#modal [data-act=pnext]',say:'Tap Play next.',end:1},
+  info:{t:'#modal [data-act=info]',say:'Tap Info. Notes and status are in here too.'},
+  facts:{t:'#modal .kv',say:'Here they are. Tempo, key, loudness and the file’s details.',look:1},
+  status:{t:segOf('status'),say:'Tap Idea, Demo, Mix or Master.',end:1},
+  note:{t:'#noteIn',say:'Tap and type. Your note saves by itself.',end:()=>($('#noteIn')||{}).value,wait:1800},
+  addlist:{t:'#modal [data-act=addlist]',say:'Tap Add to playlist.'},
+  whichlist:{t:'#modal [data-act=addto]',say:'Tap a playlist. Or tap New playlist to start one.',end:1},
+  nameadd:{pre:1,t:'#nameOk',when:()=>$('#nameIn').value.trim(),say:'Tap Create and add.',end:()=>lists.length},
+  edit:{t:'#modal [data-act=edit]',say:'Tap Change names. It’s the one that says Change song, artist or album name.'},
+  editform:{t:'#eOk',hole:'#modal .sheet',say:'Tap Save when done. Change the names first.',end:'#eOk'},
+  del:{t:'#modal [data-act=del]',say:'Tap Delete twice. This really deletes the song, so press Stop if you’re only looking.',end:()=>tracks.size},
+  /* finding songs */
+  find:{t:'#q',say:'Tap and type. Use a song, artist, album or a word from your notes.',end:()=>ui.q,wait:1500},
+  sort:{t:'#sort',say:'Tap to pick an order.',end:'change'},
+  filter:{t:'.chips',say:'Tap a filter. Tap All to go back to every song.',end:1},
+  artists:{t:'#tabs [data-id=artists]',when:()=>ui.tab!=='artists'||ui.detail,say:'Tap Artists.'},
+  artist:{t:'#view [data-kind=artist]',all:1,say:'Tap an artist.',end:1},
+  albums:{t:'#tabs [data-id=albums]',when:()=>ui.tab!=='albums'||ui.detail,say:'Tap Albums.'},
+  album:{t:'#view [data-kind=album]',all:1,say:'Tap an album.',end:1},
+  favs:{t:'#view [data-kind=fav]',say:'Tap Favourites.',end:1},
+  select:{t:'#view [data-act=selstart]',say:'Tap Select. You can also press and hold a song.'},
+  tick:{t:'#view .row[data-act=seltog]',all:1,when:()=>!pickTo&&sel&&!sel.size,say:'Tap the songs you want.'},
+  selbar:{t:'#selbar',when:()=>!pickTo&&sel&&sel.size,say:'Tap what to do. You can tick more songs first.',end:1},
+  /* playlists */
+  lists:{t:'#tabs [data-id=lists]',when:()=>ui.tab!=='lists'||ui.detail,say:'Tap Playlists.'},
+  listfirst:{pre:1,t:'#view [data-act=newlist]',when:()=>!lists.length,say:'Tap New playlist. You need one first.'},
+  newlist:{t:'#view [data-act=newlist]',say:'Tap New playlist.'},
+  name:{t:'#nameIn',when:()=>!$('#nameIn').value.trim(),say:'Type a name.'},
+  namesave:{t:'#nameOk',when:()=>$('#nameIn').value.trim(),say:'Tap Save.'},
+  created:{t:'#nameOk',when:()=>$('#nameIn').value.trim(),say:'Tap Save.',end:()=>lists.length},
+  list:{t:'#view [data-kind=list]',all:1,say:'Tap a playlist.'},
+  pick:{t:'#dock [data-act=pickopen]',say:'Tap Add songs.'},
+  pickfirst:{pre:1,t:'#dock [data-act=pickopen]',when:()=>curList()&&curList().ids.length<2,say:'Tap Add songs. This playlist needs at least two.'},
+  picksong:{t:'#view .row[data-act=seltog]',all:1,when:()=>pickTo&&!sel.size,say:'Tap the songs you want.'},
+  pickadd:{t:'#selbar [data-act=pickdone]',when:()=>pickTo&&sel.size,say:'Tap Add. You can tick more songs first.'},
+  pickend:{t:'#selbar [data-act=pickdone]',when:()=>pickTo&&sel.size,say:'Tap Add. You can tick more songs first.',end:1},
+  order:{t:'#view [data-act=ordstart]',say:'Tap the three lines.'},
+  drag:{t:'#ordList .grip',all:1,when:m=>{const o=plIds();if(m.order===undefined)m.order=o;return m.order===o},say:'Drag a song. Hold it by its handle.'},
+  ordered:{t:'#top [data-act=orddone]',when:m=>m.order!==undefined&&m.order!==plIds(),say:'Tap Done. You can move more songs first.',end:1},
+  cover:{t:'#view [data-act=cover]',say:'Tap the cover.'},
+  coverpick:{t:'#modal .copt',all:1,say:'Tap the kind you want. A photo, a mix of songs, one song’s artwork, or the name on a colour.',end:()=>lists.map(l=>JSON.stringify(l.cover||0)).join()},
+  listmenu:{t:'#view [data-act=listmenu]',say:'Tap the three dots.'},
+  rename:{t:'#modal [data-act=renamelist]',say:'Tap Rename.'},
+  renamed:{t:'#nameOk',hole:'#modal .sheet',when:()=>/^Rename/.test($('#modal h3').textContent),say:'Tap Save. Type the new name first.',end:()=>lists.map(l=>l.name).join('\n')},
+  dellist:{t:'#modal [data-act=dellist]',say:'Tap Delete twice. Press Stop if you’re only looking.',end:()=>lists.length},
+  plmore:{t:'#view .row [data-act=more]',all:1,when:inPl,say:'Tap the three dots. Use the ones next to the song you want.'},
+  plremove:{t:'#modal [data-act=rmlist]',say:'Tap Remove.',end:1},
+  /* settings */
+  settings:{t:'#setBtn',say:'Tap Settings.'},
+  theme:{t:segOf('settheme'),say:'Tap Light or Dark. Phone matches your phone’s setting.',end:1},
+  tint:{t:segOf('settint'),say:'Tap the one you like.',end:1},
+  intro:{t:segOf('setintro'),say:'Tap On or Off.',end:1},
+  xfade:{t:segOf('setxf'),say:'Tap how long to blend for. Off means no blending.',end:1},
+  backup:{t:'#modal [data-act=backup]',say:'Tap Back up library. Then choose where to save the file.',end:1},
+  restore:{t:'#modal [data-act=restore]',say:'Tap Restore. Then pick your crate-backup file.',end:1},
+  update:{t:'#modal [data-act=updcheck],#modal [data-act=updnow]',say:'Tap to check. If there’s a new version, you’ll be asked to restart.',end:1},
+  news:{t:'#modal [data-act=updnews]',say:'Tap What’s new.',end:1}};
+Object.keys(STEP).forEach(k=>STEP[k].k=k);
+const SONG='addfirst songs clearq clearf song np',MENU='addfirst songs clearq clearf more',LIST='lists listfirst name namesave list',FILL='pickfirst picksong pickadd';
+/* title, words people might search for, steps, note on the page and when finished. Steps in [ ] are read only: they happen outside Crate. */
+const GUIDE=[
+  ['Getting started',[
+    ['Add songs','import upload files mp3 wav m4a music load get tracks','songs add','Crate keeps its own copy on your phone. If a file is in iCloud, download it to your phone first.'],
+    ['Put Crate on your Home Screen','install app icon iphone safari shortcut',['Open Crate in Safari.','Tap Share, then Add to Home Screen.','Open Crate from its new icon, then add your songs there.'],'Songs added in the browser don’t carry over to the Home Screen app, so do this first.'],
+    ['Fix a song marked MISSING','lost gone broken reconnect wont play not playing file error','songs add','Add the same file again. Crate matches it by name and size, and its playlists and notes come back with it.']]],
+  ['Playing music',[
+    ['Play a song','start listen music','addfirst songs clearq clearf song!','Playing a song from a list carries on through the rest of that list.'],
+    ['Open Now Playing','player big screen artwork full controls current',SONG+'!','Everything for the song that’s playing is here. You can also tap the song that’s on in any list. The arrow at the top left closes it.'],
+    ['Pause or carry on','stop resume halt play button',SONG+' play','There’s also a pause button at the top of every screen.'],
+    ['Go to the next or previous song','skip track forward back change',SONG+' nextsong','The left arrow goes back to the start of the song first. Tap it again for the song before.'],
+    ['Jump back or forward a few seconds','skip rewind fast forward 5 10 30 seconds',SONG+' skip',''],
+    ['Change how far the jump goes','skip length amount 5 10 30 seconds',SONG+' skiplen',''],
+    ['Move to a part of the song','scrub seek playhead waveform position drag timeline',SONG+' seek',''],
+    ['Shuffle','random mix order',SONG+' shuffle','To play a whole list in a random order, tap the crossed arrows next to Play, above the songs.'],
+    ['Repeat a song or everything','loop again over replay continuous one all album playlist','addfirst songs repeat','The same button is on every playlist, album and artist, and on Now Playing.'],
+    ['Play a song next','queue up after this one',MENU+' pnext',''],
+    ['See and change the queue','up next upcoming order list reorder clear',SONG+' queue queued','Clear up next, at the bottom of the queue, empties it.'],
+    ['Set a sleep timer','bed night stop turn off after minutes',SONG+' sleep','The music pauses when the time is up.'],
+    ['Change the speed','faster slower tempo slow down rate',SONG+' speed','The pitch stays the same.'],
+    ['Blend songs together','crossfade gapless fade gap between transition','settings xfade','If songs stop changing when your phone is locked, switch this back to Off.']]],
+  ['Finding songs',[
+    ['Search for a song','find look type','addfirst songs find',''],
+    ['Sort your songs','order arrange alphabetical title artist recent longest loudest tempo','addfirst songs sort',''],
+    ['Show only some songs','filter favourites idea demo mix master status','addfirst songs filter',''],
+    ['See songs by artist','browse singer band','addfirst artists artist',''],
+    ['See an album','browse record','addfirst albums album',''],
+    ['Add a favourite','like love heart star save',SONG+' heart',''],
+    ['See your favourites','liked loved hearts','lists favs','']]],
+  ['Playlists',[
+    ['Make a playlist','new create','lists newlist name created','It opens when you save it, ready for you to add songs.'],
+    ['Add songs to a playlist','put several fill','addfirst '+LIST+' pick picksong pickend',''],
+    ['Add one song to a playlist','put track',MENU+' addlist name nameadd whichlist',''],
+    ['Change the order of a playlist','reorder drag move sort arrange','addfirst '+LIST+' '+FILL+' order drag ordered',''],
+    ['Change a playlist’s cover','picture photo image artwork',LIST+' cover coverpick',''],
+    ['Rename a playlist','name title change',LIST+' listmenu rename renamed',''],
+    ['Take a song out of a playlist','remove delete','addfirst '+LIST+' '+FILL+' plmore plremove','The song stays in Crate.'],
+    ['Delete a playlist','remove bin',LIST+' listmenu dellist','Its songs stay in Crate.'],
+    ['Do something to several songs at once','select multiple bulk many batch move delete','addfirst songs clearq clearf select tick selbar','']]],
+  ['Working on your tracks',[
+    ['See tempo, key and loudness','bpm info details format bitrate sample rate analysis',MENU+' info facts','Tempo and key are best guesses from the audio.'],
+    ['Write a note on a song','notes comment lyrics reminder',MENU+' info note',''],
+    ['Mark a song as Idea, Demo, Mix or Master','status stage label tag progress',MENU+' info status','You can then filter your songs by it.'],
+    ['Change a song, artist or album name','edit rename title tags metadata wrong names',MENU+' edit editform','Quicker still: on Now Playing, tap the song or artist name. Playlists and notes stay with the song.'],
+    ['Loop part of a song','a-b ab section repeat practise bar',SONG+' playing loopclear loopa loopb','Tap the button once more to turn the loop off.'],
+    ['Mark a spot in a song','marker cue bookmark point time',SONG+' marks markadd','Tap a marker in the list to jump back to it. The pencil renames it.'],
+    ['Compare two versions','a/b ab swap mixes master reference','addsecond songs clearq clearf song np playing cmp cmppick cmpswap','Tap End compare to finish.'],
+    ['Delete a song','remove bin erase',MENU+' del','Your original file isn’t touched.']]],
+  ['Look and feel',[
+    ['Change the visualiser','visual animation bars pulse glow wave off',SONG+' vis',''],
+    ['Watch the visualiser full screen','fullscreen big animation artwork',SONG+' art','Tap the screen to bring the controls back. The arrow at the top right closes it.'],
+    ['Switch between light and dark','theme mode black white night colour color','settings theme',''],
+    ['Change the Now Playing colours','color tint red artwork','settings tint',''],
+    ['Turn the opening intro on or off','animation start logo splash','settings intro','']]],
+  ['Backup and updates',[
+    ['Back up your library','save export copy safe new phone transfer','settings backup','It saves playlists, covers, favourites, notes and markers. It doesn’t include the songs, so keep your original files.'],
+    ['Restore a backup','import recover bring back new phone transfer','settings restore','Then add the same song files again. They link back up with their playlists and notes.'],
+    ['Check for updates','new version upgrade latest','settings update','Updating keeps your songs, playlists and notes.'],
+    ['See what’s new','changes changelog version history','settings news','']]]];
+/* needing songs comes before everything else, so it goes last in the chain, where it's looked at first */
+const TOPICS=[],needs=s=>/^add(first|second) /.test(s)?s.replace(/^(\w+) (.*)/,'$2 tosongs $1'):s;
+GUIDE.forEach(g=>g[1].forEach(([title,words,st,note])=>{
+  const steps=Array.isArray(st)?null:needs(st).split(' ').map(k=>k.endsWith('!')?Object.assign({},STEP[k.slice(0,-1)],{end:1}):STEP[k]);
+  TOPICS.push({i:TOPICS.length,group:g[0],title,words,note,steps,read:steps?null:st,page:steps?steps.filter(s=>!s.pre&&!(steps.includes(STEP.whichlist)&&/^name/.test(s.k))&&!(steps.includes(STEP.list)&&/^name/.test(s.k))&&!(steps.includes(STEP.pickfirst)&&/^pick/.test(s.k))):null})}));
+
+/* search: every word has to match something; if nothing does, any word will do. Allows for one slip in longer words. */
+const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/g,'').replace(/[^a-z0-9]+/g,' ').trim(),HSTOP=new Set('a an the to do does how can i my me is it of in on for with and or what where want crate app get here there this that make'.split(' '));
+function slip(a,b){if(Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;
+  return a.slice(i+1)===b.slice(i+1)||a.slice(i+1)===b.slice(i)||a.slice(i)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2))}
+function helpFind(q){
+  const all=plain(q).split(' ').filter(Boolean);let w=all.filter(x=>!HSTOP.has(x));if(!w.length)w=all;if(!w.length)return [];
+  const hit=(word,text)=>text.split(' ').reduce((m,x)=>Math.max(m,x===word?3:x.startsWith(word)||word===x+'s'?2:word.length>3&&slip(word,x)?1.5:word.length>4&&x.length>3&&word.startsWith(x)?.5:0),0);
+  const r=TOPICS.map(t=>{const s=w.map(x=>hit(x,plain(t.title))*5+hit(x,plain(t.words))*3+hit(x,plain(t.note+' '+t.group+' '+(t.read||t.page.map(p=>p.say)).join(' '))));return {t,n:s.filter(Boolean).length,s:s.reduce((a,b)=>a+b,0)}});
+  const full=r.filter(x=>x.n===w.length);return (full.length?full:r.filter(x=>x.n)).sort((a,b)=>b.n-a.n||b.s-a.s).map(x=>x.t)}
+
+let hpQ='',hpAt=0;
+const hpRow=t=>'<div class="hp-row"><button data-h="topic" data-i="'+t.i+'">'+esc(t.title)+'</button>'+(t.steps?'<button class="hp-show" data-h="show" data-i="'+t.i+'" aria-label="Show me: '+esc(t.title)+'">Show me</button>':'')+'</div>';
+function hpList(){const r=hpQ.trim()?helpFind(hpQ):null;
+  return r?r.length?r.map(hpRow).join(''):'<div class="hp-none"><b>Nothing matches that</b>Try one word, like playlist, repeat or backup.</div>':GUIDE.map(g=>'<h2>'+esc(g[0])+'</h2>'+TOPICS.filter(t=>t.group===g[0]).map(hpRow).join('')).join('')}
+function helpHome(){$('#hpBack').hidden=true;$('#hpBody').innerHTML='<div class="hp-find"><input type="search" id="hpQ" placeholder="What do you want to do?" aria-label="Search help" value="'+esc(hpQ)+'" autocomplete="off"></div><div id="hpList" aria-live="polite">'+hpList()+'</div>';$('#hpBody').scrollTop=hpAt}
+function helpOpen(){coachStop();closeModal();$('#help').hidden=false;helpHome();$('#hpTitle').focus({preventScroll:true})}
+function helpClose(){$('#help').hidden=true;hpQ='';hpAt=0}
+function helpTopic(t){
+  hpAt=$('#hpBody').scrollTop;$('#hpBack').hidden=false;
+  $('#hpBody').innerHTML='<div class="hp-topic"><h3>'+esc(t.title)+'</h3>'+(t.note?'<p>'+esc(t.note)+'</p>':'')+(t.steps?'<button class="btn pri" data-h="show" data-i="'+t.i+'">Show me in Crate</button>':'')+
+    '<ol>'+(t.read?t.read.map(s=>'<li><span>'+esc(s)+'</span></li>'):t.page.map(s=>'<li><span>'+esc(s.say)+'</span><img src="help/'+s.k+'.webp?v='+VER+'" alt="" width="780" height="640"></li>')).join('')+'</ol></div>';
+  $$('#hpBody img').forEach(i=>i.addEventListener('error',()=>i.remove()));$('#hpBody').scrollTop=0}
+
+/* the walkthrough */
+let coach=null;
+const seen=e=>e&&e.getClientRects().length>0;
+const layerOf=e=>e.closest('#modal,#fs,#np')||$('#app');
+const topLayer=()=>!$('#modal').hidden?$('#modal'):fsOn?$('#fs'):$('#np').classList.contains('open')?$('#np'):$('#app');
+const stepEls=s=>{let e=typeof s.t==='function'?s.t():$$(s.t);e=!e?[]:Array.isArray(e)?e:[e];const top=topLayer();return e.filter(x=>seen(x)&&layerOf(x)===top)};
+/* ways back when nothing on this screen is part of the topic */
+const OUT=[
+  {k:'o1',t:'#modal [data-act=closemodal],#modal [data-act=updlater]',say:'Tap to close this first.'},
+  {k:'o2',t:'#modal .sheet h3',say:'Tap above this to close it.'},
+  {k:'o3',t:'#fs:not(.clean) [data-act=fsclose]',say:'Tap to close full screen.'},{k:'o4',t:'#fsTap',say:'Tap the screen. The controls come back.'},
+  {k:'o5',t:'#np [data-act=close-np]',say:'Tap to close Now Playing.'},
+  {k:'o6',t:'#top [data-act=seldone],#top [data-act=pickcancel],#top [data-act=orddone]',say:'Tap to finish here first.'}];
+function coachStart(t){helpClose();coachStop();coach={t,mem:{},ends:new Map(),step:null,els:[],touch:0,look:0};['spot','ink','tip'].forEach(k=>{$('#'+k).toggleAttribute('hidden',false)});coachFrame(performance.now())}
+function coachStop(){if(coach)cancelAnimationFrame(coach.raf);coach=null;['spot','ink','tip'].forEach(k=>{$('#'+k).toggleAttribute('hidden',true)})}
+function coachDone(){const c=coach;if(!c||c.done)return;c.done=true;c.els=[];$('#spot').className='off';
+  $('#ink').innerHTML='';$('#tip').className='end';
+  $('#tip').innerHTML='<b>'+INKTICK+'That’s it!</b>'+(c.t.note?'<p>'+esc(c.t.note)+'</p>':'')+'<div class="acts"><button data-h="open">More help</button><button class="p" data-h="stop">Done</button></div>'}
+function coachLook(){
+  const c=coach,st=c.t.steps;
+  for(const [s,o] of c.ends){const v=s.end();if(v===undefined)continue;if(v!==o.v){if(o.now!==v){o.now=v;o.at=Date.now()}if(Date.now()-o.at>=(s.wait||0)){coachDone();return}}}
+  let s=null,els=[];
+  for(let i=st.length-1;i>=0&&!s;i--){els=stepEls(st[i]);if(els.length&&(!st[i].when||st[i].when(c.mem)))s=st[i]}
+  if(!s)s=OUT.find(o=>(els=stepEls(o)).length)||null;
+  if(typeof (s||{}).end==='function'&&!c.ends.has(s)){const v=s.end();c.ends.set(s,{v,now:v,at:0})}
+  c.els=s?(s.all?els:els.slice(0,1)):[];
+  if(s!==c.step||!c.shown){c.step=s;c.shown=true;c.fresh=true;c.sig='';$('#ink').dataset.step=s?s.k:'';const say=s?s.say:'One moment…',i=say.indexOf('. ')+1||say.length;
+    $('#tip').className='';$('#tip').innerHTML='<b><span>'+esc(say.slice(0,i).replace(/\.$/,''))+'</span></b>'+(say.slice(i)?'<p>'+esc(say.slice(i).trim())+'</p>':'')+'<div class="acts"><button data-h="stop">Stop</button>'+(s&&s.look?'<button class="p" data-h="done">Got it</button>':'')+'</div>';
+    $('#ink').innerHTML=s?'<path class="r" pathLength="1"/><g><path class="a" pathLength="1"/><path class="h" pathLength="1"/></g>':''}}
+/* marker drawing: a loop scribbled round the button, and an arrow to it from the words. The wobble depends only on size, so it holds still. */
+const INKTICK='<svg viewBox="0 0 40 34" aria-hidden="true"><path pathLength="1" d="M4 18c4 3 7 7 10 12C19 19 26 10 37 3"/></svg>';
+const nn=v=>v.toFixed(1);
+function inkLoop(x,y,w,h){ /* once and a bit round, drifting outwards, squarer the wider it is */
+  const N=30,turns=1.55,a0=-2.5,sq=2/(w>120||h>120?3.8:2.3),pts=[],cx=x+w/2,cy=y+h/2;
+  for(let i=0;i<=N;i++){const k=i/N,a=a0+k*turns*2*Math.PI,co=Math.cos(a),si=Math.sin(a),g=(k-.5)*7,j=Math.sin(i*2.3+w)*1.3;
+    pts.push([Math.max(4,Math.min(innerWidth-4,cx+Math.sign(co)*Math.pow(Math.abs(co),sq)*(w/2+g+j))),Math.max(4,Math.min(innerHeight-4,cy+Math.sign(si)*Math.pow(Math.abs(si),sq)*(h/2+g*.8-j)+Math.sin(a+.6)*1.5))])}
+  let d='M'+nn(pts[0][0])+' '+nn(pts[0][1]);
+  for(let i=0;i<N;i++){const p=pts[Math.max(0,i-1)],q=pts[i],r=pts[i+1],s=pts[Math.min(N,i+2)];d+='C'+[q[0]+(r[0]-p[0])/6,q[1]+(r[1]-p[1])/6,r[0]-(s[0]-q[0])/6,r[1]-(s[1]-q[1])/6,r[0],r[1]].map(nn).join(' ')}
+  return d}
+function inkArrow(x0,y0,x1,y1){
+  const dy=y1-y0,side=x1<innerWidth/2?1:-1,bx=(x0+x1)/2+side*Math.min(46,Math.abs(dy)*.6),by=y0+dy*.45,an=Math.atan2(y1-by,x1-bx),L=17,p=a=>nn(x1-L*Math.cos(an+a))+' '+nn(y1-L*Math.sin(an+a));
+  return ['M'+nn(x0)+' '+nn(y0)+'Q'+nn(bx)+' '+nn(by)+' '+nn(x1)+' '+nn(y1),'M'+p(.62)+'L'+nn(x1)+' '+nn(y1)+'L'+p(-.55)]}
+/* the part of an element that its scrolling parents leave on screen */
+function shownBox(e){let r=e.getBoundingClientRect(),b={l:r.left,t:r.top,r:r.right,b:r.bottom};
+  for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement){if(getComputedStyle(p).overflowY!=='visible'){const q=p.getBoundingClientRect();b={l:Math.max(b.l,q.left),t:Math.max(b.t,q.top),r:Math.min(b.r,q.right),b:Math.min(b.b,q.bottom)}}}
+  return b.r-b.l>8&&b.b-b.t>8?b:null}
+function coachFrame(now){
+  const c=coach;if(!c)return;c.raf=requestAnimationFrame(coachFrame);
+  if(!c.done&&now-c.look>100){c.look=now;coachLook()}
+  const spot=$('#spot'),tip=$('#tip'),V=window.visualViewport,v0=V?V.offsetTop:0,v1=v0+(V?V.height:innerHeight),safe=v0+(parseFloat(getComputedStyle($('#ban')).paddingTop)||14)-2,H=tip.offsetHeight;
+  let y=v1-H-16,x=(innerWidth-tip.offsetWidth)/2;
+  if(!c.done&&c.els.length){
+    const first=c.els[0].getBoundingClientRect();let bs=c.els.map(shownBox).filter(Boolean);
+    if((!bs.length||(c.els.length===1&&(bs[0].b-bs[0].t<Math.min(first.height,120)-2||bs[0].r-bs[0].l<Math.min(first.width,60)-2)))&&(c.fresh||Date.now()-c.touch>1500)){c.touch=Date.now();c.els[0].scrollIntoView({block:'center',inline:'center'});bs=c.els.map(shownBox).filter(Boolean)}
+    c.fresh=false;spot.classList.toggle('off',!bs.length);$('#ink').style.display=bs.length?'':'none';
+    if(bs.length){
+      const box=a=>({l:Math.min(...a.map(b=>b.l)),t:Math.min(...a.map(b=>b.t)),r:Math.max(...a.map(b=>b.r)),b:Math.max(...a.map(b=>b.b))});
+      let k=bs[0];if(bs.length>1)k=bs.find((b,i)=>b.b-b.t>=c.els[i].offsetHeight-2)||bs[0]; /* a long list: ring one of them */
+      const he=c.step.hole&&$(c.step.hole),q=he?box([k,shownBox(he)||k]):k,p=5,hl=Math.max(0,q.l-p),ht=q.t-p;
+      spot.style.transform='translate('+hl+'px,'+ht+'px)';spot.style.width=Math.min(innerWidth,q.r+p)-hl+'px';spot.style.height=q.b+p-ht+'px';
+      const w=k.r-k.l,h=k.b-k.t,pad=w>innerWidth*.8?4:13,cx=(k.l+k.r)/2,top=(he?q.t:k.t)-pad-8,bot=(he?q.b:k.b)+pad+8,up=top-safe,down=v1-bot;
+      const below=down>=H+76||(up<H+76&&down>=up),room=below?down:up,gap=Math.min(66,room-H-14),W=tip.offsetWidth;
+      x=Math.max(14,Math.min(innerWidth-W-14,cx-W/2));
+      if(gap>=30){y=below?bot+gap:top-gap-H;tip.classList.remove('solid')}else{y=below?v1-H-16:safe+4;tip.classList.add('solid')}
+      const sig=[k.l,k.t,w,h,x,y,gap].map(Math.round).join();
+      if(sig!==c.sig){c.sig=sig;const ink=$('#ink');ink.querySelector('.r').setAttribute('d',inkLoop(k.l-pad,k.t-pad,w+2*pad,h+2*pad));
+        const to=he?(below?k.b:k.t)+(below?pad+10:-pad-10):below?bot+4:top-4,from=below?y-6:y+H+4,ar=gap>=30&&!he?inkArrow(Math.max(40,Math.min(innerWidth-40,cx+(cx<innerWidth/2?26:-26))),from,cx,to):['',''];
+        ink.querySelector('.a').setAttribute('d',ar[0]);ink.querySelector('.h').setAttribute('d',ar[1]);ink.style.setProperty('--nudge',below?'-5px':'5px')}}}
+  tip.style.transform='translate('+Math.round(x)+'px,'+Math.round(Math.max(safe,y))+'px)'}
+document.addEventListener('click',e=>{ /* before the app acts on it, while the pressed button is still there */
+  const c=coach;if(!c||e.target.closest('#tip,#help'))return;
+  if(c.done){coachStop();return}
+  const s=c.step;c.look=0;if(!s)return;
+  if(s.end===1?c.els.some(x=>x.contains(e.target))&&(s.all||e.target.closest('button,label,[role=button]')):typeof s.end==='string'&&s.end!=='change'&&e.target.closest(s.end))setTimeout(coachDone,0)},true);
+document.addEventListener('change',e=>{const c=coach;if(c&&!c.done&&c.step&&c.step.end==='change'&&c.els.some(x=>x.contains(e.target)))setTimeout(coachDone,0)},true);
+['touchmove','wheel'].forEach(n=>document.addEventListener(n,()=>{if(coach)coach.touch=Date.now()},{passive:true}));
+document.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const t=TOPICS[b.dataset.i];
+  switch(b.dataset.h){case 'open':helpOpen();break;case 'close':helpClose();break;case 'back':helpHome();break;case 'topic':helpTopic(t);break;case 'show':coachStart(t);break;case 'stop':coachStop();break;case 'done':coachDone()}});
+document.addEventListener('input',e=>{if(e.target.id==='hpQ'){hpQ=e.target.value;$('#hpList').innerHTML=hpList();$('#hpBody').scrollTop=0}});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(coach)coachStop();else if(!$('#help').hidden){if($('#hpBack').hidden)helpClose();else helpHome()}});
+
 /* ---------- offline ---------- */
 if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- boot ---------- */

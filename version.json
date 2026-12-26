@@ -1,6 +1,13 @@
 {
- "v": "1.2.0",
+ "v": "1.3.0",
  "log": [
+  {
+   "v": "1.3.0",
+   "new": [
+    "A help guide: search for what you want to do and see it step by step, with pictures. It's at the top of Settings",
+    "Show me: pick something and Crate circles the button to tap, then the next one, until you've done it"
+   ]
+  },
   {
    "v": "1.2.0",
    "new": [
