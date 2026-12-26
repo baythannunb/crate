@@ -1,6 +1,15 @@
 {
- "v": "1.19.0",
+ "v": "1.20.0",
  "log": [
+  {
+   "v": "1.20.0",
+   "new": [
+    "The beat grid has a page of its own, with a bigger waveform and a play button",
+    "Open it for any song without going into DJ mode: tap the three dots next to the song, then Beat grid. It's on Now Playing too",
+    "DJ mode has a headphones button. It swaps between the mix and split, with the left song in your left ear and the right song in your right",
+    "The help guide now shows you every DJ mode control: Settings, How to use Crate, then Show me"
+   ]
+  },
   {
    "v": "1.19.0",
    "new": [

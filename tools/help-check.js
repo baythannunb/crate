@@ -61,6 +61,7 @@ const dress=songs=>new Promise(done=>{const q=indexedDB.open('crate');q.onsucces
         case 'sort':await p.selectOption('#sort','title');break;
         case 'drag':await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x,y+75,{steps:6});await p.waitForTimeout(120);await p.mouse.up();break;
         case 'minibar':await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+80,y,{steps:6});await p.mouse.up();break;
+        case 'djeq':case 'djfilter':case 'djvol':case 'djslide':case 'griddrag':{const d=s.step==='djslide'||s.step==='griddrag'?[40,0]:[0,30];await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+d[0],y+d[1],{steps:5});await p.mouse.up();await p.waitForTimeout(500);break}
         case 'queued':case 'facts':case 'shjoin':await p.click('#tip [data-h=done]');break;
         case 'editform':await p.fill('#eT','New title');await tap();break;
         case 'renamed':await p.fill('#nameIn','Other name');await tap();break;
