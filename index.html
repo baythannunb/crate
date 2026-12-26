@@ -501,7 +501,9 @@ svg.ic.sk{width:34px;height:34px}
 .cards .duo{height:auto;width:100%}.cards .duo text.by{font-weight:400;font-size:5px;fill:#c4c4ca}.cards .duo :is(rect,circle,text,.f){stroke:none}.cards .duo .bar{fill:#ffe600;transform-box:fill-box;transform-origin:center;animation:duo .5s calc(var(--d)*.07s) ease-in-out infinite alternate}
 .cards .duo .ph{fill:#0a0a0b;stroke:#fff;stroke-width:3.5}.cards .duo text{fill:#fff;font:600 7px var(--sans,sans-serif);text-anchor:middle}
 .cards ol{counter-reset:n}.cards :is(ol) li::before{counter-increment:n;content:counter(n);width:auto;height:auto;background:none;color:#fff;font:400 21px/1 'Permanent Marker','Marker Felt',cursive;text-align:center}
-.cards li:not(:has(em)) b{align-self:center}.cards .art.tree{height:min(150px,20vh)}.cards .art.tree text{font-size:12px;fill:#fff}
+.cards li:not(:has(em)) b{align-self:center}.cards .art.tree{height:min(130px,17vh);margin-bottom:4px}.cards .art.tree text{font-size:12px;fill:#fff}
+.cards :is(.cbtn){display:flex;align-items:center;justify-content:center;min-height:56px;padding:8px 16px;background:#ffe600;color:#121212;font:600 18px var(--body);letter-spacing:0;text-transform:none;text-decoration:none;cursor:pointer}.cards .sm{font-style:normal;font-size:14px;color:#d0d0d4;margin-top:-8px}.cards .cbtn.busy{opacity:.6;pointer-events:none}
+.cards .namein{flex-direction:row;text-align:left}.cards .namein input{min-height:52px;font-size:18px;background:#0a0a0b;color:#fff;border:2px solid #fff;padding:0 14px}.cards .namein svg.mark{width:44px;height:44px;flex:none;overflow:hidden;border-color:#4a4a50;--mb:#0a0a0b;--mi:#f2f1ef;--mr:#ff4538}
 .cards .end{margin-inline:auto}@media (max-height:700px){.cards section{gap:10px;padding-top:14px}.cards :is(ul,ol){gap:7px}.cards li b{font-size:18px}.cards li em{font-size:13px}.cards .hero svg.mark{width:36px;height:36px}.cards .hero b{font-size:25px}}@media (max-height:600px){.cards .art.tree{display:none}}.cards .end b{font-size:25px}
 @keyframes duo{from{transform:scaleY(.72)}}
 .cards svg{fill:none;stroke:#ffe600;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;overflow:visible}.cards li svg{width:34px;height:26px}.cards .art{height:min(120px,18vh);width:100%;flex:none}
@@ -651,7 +653,7 @@ async function importFiles(fl){
     try{await dbPutTrack(t,f)}catch(e){memBlobs.set(t.id,f);storageWarn=true}
     tracks.set(t.id,t);tick(t.id);n++;analyseIfNeeded(t,f);
   }
-  if(n||back||dup)addRuns++;if(!bkGet('from'))bkSet('from');render();shScan().catch(()=>{});
+  if(n||back||dup){addRuns++;if($('.cards')&&cardKey==='addsongs')tourGo(2)}if(!bkGet('from'))bkSet('from');render();shScan().catch(()=>{});
   toast((n||back)?('Added '+n+(n===1?' track':' tracks')+(back?', reconnected '+back:'')+(dup?', refreshed '+dup+' already in Crate':'')+(bad?'. '+bad+' could not be read: download '+(bad===1?'it':'them')+' to your phone first, then add again':'')+(storageWarn?'. Not saved: storage is full or blocked, so these stay only until you close Crate.':'')):bad?'Could not read '+(bad===1?'that file':bad+' files')+'. If stored in iCloud or another cloud, download to your phone first, then add again.':'Already in Crate, so the saved audio was refreshed. Try playing again.',false,bad||dup?7000:0);
 }
 
@@ -935,7 +937,7 @@ seek.addEventListener('change',()=>{if(cur&&isFinite(+seek.value))userSeek(+seek
 seek.addEventListener('pointerup',()=>{setTimeout(()=>{dragging=false},50)});
 
 /* ---------- library ---------- */
-const VER='1.12.1';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.13.0';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -2185,7 +2187,7 @@ document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;
 document.addEventListener('change',e=>{if(e.target.id==='sort'){ui.sort=e.target.value;render()}});
 $('#restore').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)doRestore(f).finally(()=>{e.target.value=''})});
 $('#pickShared').addEventListener('change',async e=>{const x=e.target;try{for(const f of [...x.files])await plOpen(f)}finally{x.value=''}});
-$('#pick').addEventListener('change',e=>{const f=e.target.files;if(f&&f.length)importFiles(f).finally(()=>{e.target.value=''})});
+$('#pick').addEventListener('change',e=>{const f=e.target.files;if(f&&f.length)importFiles(f).finally(()=>{e.target.value='';const c=$('.cards .busy');if(c){c.classList.remove('busy');c.textContent='Import your music'}})});
 
 /* ---------- waveform, loop, speed, sleep, favourites ---------- */
 const SPEEDS=[0.75,0.9,1,1.1,1.25,1.5];let speed=1,loopA=null,loopB=null,loopTimer=0,sleepEnd=0,sleepTimer=0;
@@ -2651,7 +2653,7 @@ const SONG='addfirst songs clearq clearf song np',MENU='addfirst songs clearq cl
 const GUIDE=[
   ['Getting started',[
     ['Add songs','import upload files mp3 wav m4a music load get tracks','songs add','Crate keeps its own copy on your phone. If a file is in iCloud, download it to your phone first.'],
-    ['Set up your Crate folders','folder files make create music backup backups organise organize start tutorial setup',['Open your phone’s Files app and make a folder called Crate.','Open it, and make two more inside: Crate Music and Crate Backups.','Put your song files in Crate Music, and add them to Crate from there.','When you back up, save the file in Crate Backups.'],'Your phone doesn’t let Crate make these for you. To be taken through it, tap Set up Crate at the top of this help.'],
+    ['Set up your Crate folders','folder files make create music backup backups organise organize start tutorial setup',['Open your phone’s Files app and make a folder called Crate Music.','Open it, and make two more inside: Backups and Music.','Put your song files in Music, and add them to Crate from there.','When you back up, save the file in Backups.'],'Your phone doesn’t let Crate make these for you. To be taken through it, tap Set up Crate at the top of this help.'],
     ['Put Crate on your Home Screen','install app icon iphone safari shortcut',['Open Crate in Safari.','Tap Share, then Add to Home Screen.','Open Crate from its new icon, then add your songs there.'],'Songs added in the browser don’t carry over to the Home Screen app, so do this first.'],
     ['Fix a song marked MISSING','lost gone broken reconnect wont play not playing file error','songs add','Add the same file again. Crate matches it by name and size, and its playlists and notes come back with it.']]],
   ['Playing music',[
@@ -2767,12 +2769,14 @@ function cards(k,again,at){
   const word=(t,d)=>'<b><span style="--d:'+d+'">'+esc(t)+'</span></b>',n=c.cards.length;
   openModal('<div class="cards" tabindex="0" aria-label="How '+esc(c.name)+' works">'+c.cards.map((x,i)=>'<section aria-label="Card '+(i+1)+' of '+n+'">'+(i?'<small>'+esc(c.name)+'</small>':'')+
     (x.hero?'<div class="hero"><div>'+MARK+word(x.hero,1)+'</div>'+(x.pic||DUO)+'</div>':'')+(x.art?'<svg class="art'+(x.tree?' tree':'')+'" viewBox="0 0 240 118" aria-hidden="true">'+pen(x.art)+'</svg>':'')+(x.h?word(x.h,2):'')+(x.p?'<p>'+esc(x.p)+'</p>':'')+
- (x.list?(x.num?'<ol>':'<ul>')+x.list.map((y,j)=>'<li>'+word(y[0],j*3+4)+(y[2]||'<i></i>')+(y[1]?'<em>'+esc(y[1])+'</em>':'')+'</li>').join('')+(x.num?'</ol>':'</ul>'):'')+(x.end?'<div class="end">'+word(x.end,17)+'</div>':'')+'</section>').join('')+'</div>'+
+ (x.files&&IOS?'<a class="cbtn" href="shareddocuments://">Create folders</a><em class="sm">Opens Files. If it doesn\u2019t, find the Files app on your phone.</em>':'')+
+    (x.list?(x.num?'<ol>':'<ul>')+x.list.map((y,j)=>'<li>'+word(y[0],j*3+4)+(y[2]||'<i></i>')+(y[1]?'<em>'+esc(y[1])+'</em>':'')+'</li>').join('')+(x.num?'</ol>':'</ul>'):'')+(x.name?'<label class="namein">'+MARK+'<input type="text" id="cardName" maxlength="20" placeholder="Username" aria-label="Your username" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="next" value="'+esc(shNm)+'"></label>':'')+(x.pick?'<label class="cbtn" for="pick" tabindex="0" role="button">Import your music</label>':'')+(x.end?'<div class="end">'+word(x.end,17)+'</div>':'')+'</section>').join('')+'</div>'+
     '<div class="cardnav"><button data-h="cardend">Skip</button><div aria-hidden="true">'+'<i></i>'.repeat(n)+'</div><button class="p" data-h="cardnext">Next</button></div>');
   const b=$('.cards');b.addEventListener('scroll',cardAt,{passive:true});if(at)b.scrollLeft=at*b.clientWidth;cardAt()}
-function cardAt(){const b=$('.cards');if(!b)return;const i=Math.round(b.scrollLeft/(b.clientWidth||1)),all=[...b.children];if(+b.dataset.at===i)return;b.dataset.at=i;all[i].classList.add('on');if(cardKey==='start')tourSet({s:0,c:i});
+function cardName(){const i=$('#cardName');if(i&&nameOf(i.value)&&nameOf(i.value)!==shNm)shSetName(i.value)}
+function cardAt(){const b=$('.cards');if(!b)return;const i=Math.round(b.scrollLeft/(b.clientWidth||1)),all=[...b.children];if(+b.dataset.at===i)return;cardName();b.dataset.at=i;all[i].classList.add('on');if(cardKey==='start')tourSet({v:2,s:0,c:i});
   $$('.cardnav i').forEach((d,j)=>d.classList.toggle('on',j===i));const last=i===all.length-1;$('.cardnav .p').textContent=last?CARDS[cardKey].last||'Got it':'Next';$('.cardnav [data-h=cardend]').style.visibility=last&&!CARDS[cardKey].skip?'hidden':''}
-function cardGo(i){const b=$('.cards');if(!b)return;if(i>=b.children.length){CARDS[cardKey].open();return}b.scrollTo({left:i*b.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+function cardGo(i){const b=$('.cards');if(!b)return;cardName();if(document.activeElement&&document.activeElement.id==='cardName')document.activeElement.blur();if(i>=b.children.length){CARDS[cardKey].open();return}b.scrollTo({left:i*b.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 
 /* ---------- setting up, the first time ----------
    Folders in the phone's own Files app, then adding songs, playing one and making a backup, each done for real. A web app can't make
@@ -2780,38 +2784,47 @@ function cardGo(i){const b=$('.cards');if(!b)return;if(i>=b.children.length){CAR
    It starts by itself once on each phone, also after the update that brought it, and never touches what's in Crate. crate-tour keeps the part (s) and the card (c), because a phone may restart Crate while
    the person is away in Files. off: they stopped, so it waits to be asked. */
 const penFolder=(x,y,w,h)=>'M'+x+' '+(y+h)+'C'+(x-2)+' '+(y+h*.6)+' '+(x+1)+' '+(y+h*.3)+' '+x+' '+y+'L'+(x+w*.34)+' '+(y-1)+'L'+(x+w*.44)+' '+(y+h*.17)+'L'+(x+w)+' '+(y+h*.15)+'C'+(x+w+2)+' '+(y+h*.5)+' '+(x+w-1)+' '+(y+h*.8)+' '+(x+w)+' '+(y+h)+'C'+(x+w*.6)+' '+(y+h+2)+' '+(x+w*.3)+' '+(y+h-2)+' '+(x-1)+' '+(y+h);
-const kb=t=>'<kbd>'+t+'</kbd>',TREE=[penFolder(94,8,52,38),'<text x="120" y="34">Crate</text>','wM120 50C119 58 120 62 120 68M52 80C52 70 54 68 66 68C100 67 150 68 176 68C187 68 188 71 188 80',penFolder(18,86,68,42),'<text x="52" y="116">Music</text>',penFolder(154,86,68,42),'<text x="188" y="116">Backups</text>'];
+const kb=t=>'<kbd>'+t+'</kbd>',TREE=[penFolder(72,8,96,38),'<text x="120" y="34">Crate Music</text>','wM120 50C119 58 120 62 120 68M52 80C52 70 54 68 66 68C100 67 150 68 176 68C187 68 188 71 188 80',penFolder(18,86,68,42),'<text x="52" y="116">Music</text>',penFolder(154,86,68,42),'<text x="188" y="116">Backups</text>'];
 const FOLDERPIC='<svg class="duo" viewBox="0 0 240 140" aria-hidden="true">'+[30,54,44,72,48,62,38,54,30].map((h,i)=>'<rect class="bar" style="--d:'+(i*4%7)+'" x="'+(58+i*14.300).toFixed(1)+'" y="'+(76-h*.95).toFixed(1)+'" width="9" height="'+(h*1.100).toFixed(1)+'"/>').join('')+
   '<path class="ph" pathLength="1" d="M44 132C42 104 45 84 44 62L86 61L98 73L196 71C198 94 195 114 196 132C150 134 90 131 43 133"/><g transform="translate(94 76) scale(.52)"><path d="M72 28H32V72H72" stroke="#f2f1ef" stroke-width="11" stroke-linecap="butt" stroke-linejoin="miter"/><path class="f" d="M48 39V61L66 50Z" fill="#ff4538"/></g></svg>';
 Object.assign(CARDS,{
   home:{name:'Getting started',open:()=>closeModal(),cards:[{h:'Put Crate on your Home Screen',num:1,list:[['Tap Share','In Safari. It can be under the three dots.'],['Add to Home Screen','Scroll down the list to find it.'],['Open Crate from its icon','Then it helps you set up.']],p:'Songs you add here in the browser don\u2019t carry over, so do this first.'}]},
-  start:{name:'Getting started',open:()=>tourGo(1),skip:()=>tourOff(),last:'I\u2019ve done it',cards:[
-    {hero:'Welcome to Crate',pic:FOLDERPIC,num:1,list:[['Make your folders','One for music, one for backups.'],['Add some songs','From your new music folder.'],['Play one','And see what\u2019s on Now Playing.'],['Back it up','Into your new backups folder.'],['Make it yours','Visualisers, colours and updates.']],end:'You only do this once'},
-    {h:'Make a folder',num:1,list:IOS?[['Open the Files app','It\u2019s already on your iPhone.'],['Open iCloud Drive','Tap Browse to find it. It\u2019s safe there if you lose your phone. If iCloud is full, use On My iPhone.'],['Tap the three dots','Then New Folder.'],['Name it','',kb('Crate')]]:
-      [['Open your files app','Files, My Files or whatever yours is called.'],['Pick a place for it','Documents is a good one.'],['Make a new folder'],['Name it','',kb('Crate')]]},
-    {h:'Now two inside it',art:TREE,tree:1,num:1,list:[['Open your Crate folder'],['Make one for songs','',kb('Crate Music')],['And one for backups','',kb('Crate Backups')]],p:'Make them the same way. Use these names, so Crate can tell you where to go.'},
-    {h:'Put some music in',num:1,list:IOS?[['Find a song in Files','Downloads is a good place to look.'],['Hold it, then tap Move'],['Pick Crate Music','It\u2019s inside Crate. Then tap Move or Copy.']]:[['Find a song in your files'],['Move it','Hold it or tick it, then choose Move.'],['Into Crate Music','It\u2019s inside Crate.']],p:'A few songs will do for now. You can add more any time.'}]},
-  addsongs:{name:'Getting started',open:()=>tourCoach('add'),skip:()=>tourOff(),last:'Show me',cards:[
-    {h:'Add your songs',num:1,list:[['Tap Add files','Crate shows you where. If it asks, tap Choose Files.'],['Open Crate','Tap Browse first if you can\u2019t see it.'],['Open Crate Music'],['Pick your songs','Then tap Open.']],p:'Crate keeps its own copy, so your originals stay where they are.'}]},
+  start:{name:'Getting started',open:()=>tourGo(1),skip:()=>tourOff(),last:'Next',cards:[
+    {hero:'Welcome to Crate',pic:FOLDERPIC,h:'Choose your username',p:'Friends see it when you play together or share a playlist. There\u2019s nothing to sign up for.',name:1},
+    {h:'Create your folders',art:TREE,tree:1,num:1,files:1,p:'They keep your songs and backups safe, organised and easy to find.',list:[
+      ['Make Crate Music',IOS?'Tap the three dots, then New Folder. Anywhere you like, but iCloud Drive is safest.':'A new folder, anywhere you like. Your files app may be called Files or My Files.'],
+      ['Open it and make two more','Call them Music and Backups.'],
+      ['Put your songs in Music','New ones too, from now on. Then come back here.']]}]},
+  addsongs:{name:'Getting started',open:()=>tourGo(2),skip:()=>tourOff(),last:'Next',cards:[
+    {h:'Import your music',num:1,pick:1,list:[['Tap the button below','If it asks, tap Choose Files.'],['Open Crate Music','Tap Browse first if you can\u2019t see it.'],['Open Music'],['Pick your songs','Then tap Open.']],p:'Crate keeps its own copy, so your files stay where they are.'}]},
+  play:{name:'Getting started',open:()=>tourCoach('play'),skip:()=>tourOff(),last:'Show me',cards:[
+    {h:'Play a song',num:1,art:['M100 26C99 50 99 72 101 94C120 84 138 72 152 60C136 47 118 36 99 25','wM74 40C64 52 64 68 74 80','wM56 28C38 48 38 74 56 92','wM168 40C178 52 178 68 168 80','wM186 28C204 48 204 74 186 92'],list:[['Tap a song'],['Tap its name','That opens Now Playing, with pause, skip, repeat and speed.']]}]},
+  playlist:{name:'Getting started',open:()=>tourCoach('playlist'),skip:()=>tourOff(),last:'Show me',cards:[
+    {h:'Make a playlist',num:1,art:['wM40 28C80 25 110 28 140 27','wM40 58C80 55 110 58 140 57','wM40 88C70 86 90 88 110 87','M178 40C177 58 179 76 178 96','M150 68C168 67 188 69 206 68'],list:[['Tap Playlists, New playlist'],['Give it a name'],['Tap Add songs','Tick the ones you want, then tap Add.']]}]},
   backup:{name:'Getting started',open:()=>tourCoach('backup'),skip:()=>tourOff(),last:'Show me',cards:[
-    {h:'Back it up',num:1,list:IOS?[['Tap Back up library','It\u2019s in Settings. Crate shows you.'],['Tap Save to Files'],['Open Crate','Then Crate Backups.'],['Tap Save']]:[['Tap Back up library','It\u2019s in Settings. Crate shows you.'],['Save the file','It may go to your downloads.'],['Move it into','',kb('Crate Backups')]],
-      p:'It saves playlists, covers, favourites and notes. Songs aren\u2019t in it, so keep them in Crate Music.'}]},
+    {h:'Back it up',num:1,list:IOS?[['Tap Back up library','It\u2019s in Settings.'],['Tap Save to Files'],['Open Crate Music','Then Backups.'],['Tap Save']]:[['Tap Back up library','It\u2019s in Settings.'],['Save the file','It may go to your downloads.'],['Move it to Backups','It\u2019s inside Crate Music.']],
+      p:'It saves playlists, covers, favourites and notes. Songs aren\u2019t in it, so keep them in your Music folder.'}]},
   prefs:{name:'Getting started',open:()=>tourCoach('prefs'),skip:()=>tourOff(),last:'Show me',cards:[
-    {h:'Make it yours',list:[['Visualiser','What moves behind the artwork while a song plays.'],['Theme and colours','Light or dark, and Now Playing in your artwork\u2019s colours.'],['Crossfade','Blends one song into the next.'],['Opening intro','Turn it on or off.']],p:'They\u2019re all in Settings.'},
+    {h:'Make it yours',list:[['Visualiser','What moves behind the artwork while a song plays.'],['Theme and colours','Light or dark, and Now Playing in your artwork\u2019s colours.'],['Crossfade','Blends one song into the next.'],['Opening intro','Turn it on or off.']],p:'They\u2019re all in Settings.'}]},
+  updates:{name:'Getting started',open:()=>tourCoach('update'),skip:()=>tourOff(),last:'Show me',cards:[
     {h:'Keep it up to date',list:[['Crate tells you','A message comes up when there\u2019s a new version.'],['Tap Restart Crate','Your songs, playlists and notes stay as they are.'],['Check any time','Check for updates and What\u2019s new are in Settings.']]}]},
+  live:{name:'Getting started',open:()=>tourCoach('together'),skip:()=>tourOff(),last:'Show me',cards:[
+    {hero:'Play it together',list:[['Two phones, one song','You both hear it at the same time.'],['It starts in Settings','Tap Play together. It shows you how the first time.']]}]},
   allset:{name:'Getting started',open:()=>{tourSet({done:1});closeModal()},cards:[
-    {hero:'You\u2019re all set',list:[['Need a hand?','Settings, then How to use Crate. Tap Show me and it points at the buttons.'],['Make a playlist','Tap Playlists to start one.'],['Keep backing up','Crate reminds you every two weeks. Save it in Crate Backups again.']],end:'Enjoy your music'}]}});
+    {hero:'You\u2019re all set',list:[['Need a hand?','Settings, then How to use Crate. Tap Show me and it points at the buttons.'],['Keep backing up','Crate reminds you every two weeks. Save it in Backups again.']],end:'Enjoy your music'}]}});
 const TOUR={
-  add:{tour:'Songs added!',note:'They\u2019re in Crate now. Next, play one.',steps:['tosongs','songs'].map(k=>STEP[k]).concat({k:'add',t:'#dock label[for=pick]',say:'Tap Add files. Then Crate, then Crate Music, and pick your songs.',end:()=>addRuns,wait:500})},
-  play:{tour:'That\u2019s playing!',note:'Next, save a backup into your folder.',steps:['addfirst','songs','clearq','clearf','song','np'].map(k=>STEP[k]).concat({k:'play',t:'#bPlay',say:'This is Now Playing. Pause, skip, repeat, speed and the sleep timer are all on this screen.',look:1})},
-  backup:{tour:'Backed up!',note:'If you lose anything, Settings has Restore from backup. Next, make Crate look how you like.',steps:[STEP.settings,{k:'backup',t:'#modal [data-act=backup]',say:IOS?'Tap Back up library. Then Save to Files, Crate, Crate Backups, and Save.':'Tap Back up library. Then put the file in Crate Backups.',end:()=>bkGet('last')}]},
-  prefs:{tour:'Nice choice!',note:'Play a song and open Now Playing to see it. Nearly done.',steps:[STEP.settings,{k:'setvis',t:segOf('setvis'),say:'Tap a visualiser. Theme, colours and crossfade are on this screen too.',end:1}]},
-  name:{tour:'That\u2019s usernames!',note:'Yours is in Settings if you want to change it. Last one, updates.',steps:[STEP.settings,{k:'username',t:'#modal [data-act=username]',say:'Tap Your username. Friends see it when you play together or share a playlist. Not now? Tap Got it.',look:1},STEP.usersave]},
-  update:{tour:'That\u2019s how!',note:'If there\u2019s a new version, tap Restart when you\u2019re done here.',steps:[STEP.settings,{k:'updcheck',t:'#modal [data-act=updcheck],#modal [data-act=updnow]',say:'Tap Check for updates. Crate looks by itself too, each time you open it.',end:'[data-act=updcheck]'}]}};
-const tourAt=()=>{try{return JSON.parse(localStorage.getItem('crate-tour'))||null}catch(e){return null}},tourSet=o=>{try{localStorage.setItem('crate-tour',JSON.stringify(o))}catch(e){}};
-function tourCoach(k){closeModal();if($('#np').classList.contains('open')&&k!=='play')closeNP();coachStart(TOUR[k])}
-function tourGo(s,c){tourSet({s,c:c||0});[()=>cards('start',true,c),()=>cards('addsongs',true),()=>tourCoach('play'),()=>cards('backup',true),()=>cards('prefs',true),()=>shNm?tourGo(6):tourCoach('name'),()=>tourCoach('update'),()=>cards('allset',true)][s]()}
-function tourOff(){const t=tourAt()||{s:0};coachStop();closeModal();tourSet(Object.assign(t,{off:1}));toast('Carry on any time: Settings, then How to use Crate.',false,6000)}
+  play:{tour:'That\u2019s playing!',note:'Next, make a playlist.',steps:['addfirst','songs','clearq','clearf','song','np'].map(k=>STEP[k]).concat({k:'play',t:'#bPlay',say:'This is Now Playing. Pause, skip, repeat, speed and the sleep timer are all on this screen.',look:1})},
+  playlist:{tour:'Playlist made!',note:'Tap Playlists to find it again. Next, save a backup.',steps:['lists','newlist','name','namesave','pick','picksong','pickend'].map(k=>STEP[k])},
+  backup:{tour:'Backed up!',note:'If you lose anything, Settings has Restore from backup. Next, make Crate look how you like.',steps:[STEP.settings,{k:'backup',t:'#modal [data-act=backup]',say:IOS?'Tap Back up library. Then Save to Files, Crate Music, Backups, and Save.':'Tap Back up library. Then put the file in Crate Music, Backups.',end:()=>bkGet('last')}]},
+  prefs:{tour:'Nice choice!',note:'Play a song and open Now Playing to see it. Next, updates.',steps:[STEP.settings,{k:'setvis',t:segOf('setvis'),say:'Tap a visualiser. Theme, colours and crossfade are on this screen too.',end:1}]},
+  update:{tour:'That\u2019s how!',note:'If there\u2019s a new version, tap Restart when you\u2019re done here. Last one, Play together.',steps:[STEP.settings,{k:'updcheck',t:'#modal [data-act=updcheck],#modal [data-act=updnow]',say:'Tap Check for updates. Crate looks by itself too, each time you open it.',end:'[data-act=updcheck]'}]},
+  together:{tour:'That\u2019s where it starts!',note:'Open it when you\u2019re with a friend.',steps:[STEP.settings,{k:'together',t:'#modal [data-act=together]',say:'Play together is here. Tap Got it for now. When you open it, it shows you what to do.',look:1}]}};
+/* v: which list of parts s counts in. The first one had fewer, so a place kept from it is moved to the same part here. */
+const tourAt=()=>{try{const t=JSON.parse(localStorage.getItem('crate-tour'))||null;return t&&!t.done&&t.v!==2?Object.assign(t,{v:2,s:[0,1,2,4,5,6,6,8][t.s]||0,c:0}):t}catch(e){return null}},tourSet=o=>{try{localStorage.setItem('crate-tour',JSON.stringify(o))}catch(e){}};
+function tourCoach(k){closeModal();if(k==='playlist'&&(ui.detail||pickTo||sel)){pickTo=sel=null;ui.detail=null;render()}coachStart(TOUR[k])}
+const PARTS=['start','addsongs','play','playlist','backup','prefs','updates','live','allset'];
+function tourGo(s,c){if($('#np').classList.contains('open'))closeNP();tourSet({v:2,s,c:c||0});cards(PARTS[s],true,c)}
+function tourOff(){const t=tourAt()||{v:2,s:0};coachStop();closeModal();tourSet(Object.assign(t,{off:1}));toast('Carry on any time: Settings, then How to use Crate.',false,6000)}
 function tourStart(){if(IOS&&!navigator.standalone){cards('home',true);return}const t=tourAt();if(!t||t.done)tourGo(0);else tourGo(t.s,t.c)}
 /* at opening: carry on if it was under way, or start if this phone hasn't had it */
 function tourBoot(){if(!$('#modal').hidden||coach||!$('#help').hidden)return;const t=tourAt();
@@ -2910,7 +2923,9 @@ document.addEventListener('click',e=>{ /* before the app acts on it, while the p
 document.addEventListener('change',e=>{const c=coach;if(c&&!c.done&&c.step&&c.step.end==='change'&&c.els.some(x=>x.contains(e.target)))setTimeout(coachDone,0)},true);
 ['touchmove','wheel'].forEach(n=>document.addEventListener(n,()=>{if(coach)coach.touch=Date.now()},{passive:true}));
 document.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const t=TOPICS[b.dataset.i];
-  switch(b.dataset.h){case 'open':helpOpen();break;case 'close':helpClose();break;case 'back':helpBack();break;case 'topic':helpTopic(t);break;case 'show':coachStart(t);break;case 'stop':if(coach&&coach.t.tour)tourOff();else coachStop();break;case 'done':coachDone();;break;case 'cardnext':cardGo(+$('.cards').dataset.at+1);break;case 'cardend':(CARDS[cardKey].skip||CARDS[cardKey].open)();break;case 'tour':helpClose();coachStop();tourStart();break;case 'tournext':coachStop();tourGo(tourAt().s+1);break;case 'cards':cards(b.dataset.k,true)}});
+  switch(b.dataset.h){case 'open':helpOpen();break;case 'close':helpClose();break;case 'back':helpBack();break;case 'topic':helpTopic(t);break;case 'show':coachStart(t);break;case 'stop':if(coach&&coach.t.tour)tourOff();else coachStop();break;case 'done':coachDone();;break;case 'cardnext':cardGo(+$('.cards').dataset.at+1);break;case 'cardend':(CARDS[cardKey].skip||CARDS[cardKey].open)();break;case 'tour':helpClose();coachStop();tourStart();break;case 'tournext':coachStop();if($('#modal .sheet'))closeModal();tourGo(tourAt().s+1);break;case 'cards':cards(b.dataset.k,true)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cardName'){e.preventDefault();cardGo(1)}});
+$('#pick').addEventListener('change',()=>{const c=$('.cards .cbtn[for=pick]');if(c&&$('#pick').files.length){c.classList.add('busy');c.textContent='Importing\u2026'}},true);
 document.addEventListener('input',e=>{if(e.target.id==='hpQ'){hpQ=e.target.value;$('#hpList').innerHTML=hpList();$('#hpBody').scrollTop=0}});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(coach){if(coach.t.tour)tourOff();else coachStop()}else if(!$('#help').hidden){helpBack()}});
 
