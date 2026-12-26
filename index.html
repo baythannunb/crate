@@ -258,6 +258,12 @@ svg.mark .bgr{fill:var(--mb)}svg.mark .wv{fill:var(--mi);opacity:.34}svg.mark .c
 /* top banner: artwork and song on the left, logo in the middle, controls on the right */
 :root{--st:env(safe-area-inset-top,0px)}
 #ban{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);align-items:center;column-gap:8px;padding:calc(14px + var(--st)) 12px 10px;min-height:calc(72px + var(--st));border-bottom:1px solid var(--line)}
+/* a person: a small logo, then their username */
+.user{font-style:normal;white-space:nowrap}.user svg.mark{display:inline-block;width:1.45em;height:1.45em;margin-right:.35em;vertical-align:-.4em}
+.tag.by{display:inline-block;max-width:11em;overflow:hidden;text-overflow:ellipsis;vertical-align:-5px;font-style:normal;line-height:16px;padding-left:2px}.tag.by svg.mark{display:inline-block;margin-right:3px;border:0;height:14px;width:14px;vertical-align:-3px}
+.people{display:flex;flex-direction:column;border:1px solid var(--line);background:var(--panel2);margin-bottom:4px}.people>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px}.people>div+div{border-top:1px solid var(--line)}
+.people .user{font-weight:500;overflow:hidden;text-overflow:ellipsis}.people small{color:var(--mute);font-family:var(--mono);font-size:12px;flex:none}.people .btn{margin:-4px 0}.user svg.mark,.tag.by svg.mark{stroke-linecap:butt;stroke-linejoin:miter}
+.namein{display:flex;align-items:center;gap:10px}.namein input{flex:1;min-width:0}
 #banLogo{grid-column:2;grid-row:1}#banLogo svg.mark{width:48px;height:48px}
 #mini{display:contents}#mini[hidden]{display:none}
 .mini-main{grid-column:1;grid-row:1;min-height:44px;display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:8px;align-content:center;text-align:left;min-width:0}
@@ -429,7 +435,7 @@ svg.ic.sk{width:34px;height:34px}
 .sheet .note{color:var(--mute);font-size:12px;line-height:1.4;margin:2px 0}
 /* play together */
 #ltbar{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:9px 16px;background:var(--panel2);border-bottom:1px solid var(--accent);text-align:left;font-size:13px}#ltbar[hidden],.selecting #ltbar{display:none}
-#ltbar b{color:var(--accent);font-weight:600;white-space:nowrap}#ltbar span{color:var(--mute);min-width:0;text-align:right}
+#ltbar b{color:var(--accent);font-weight:600;white-space:nowrap;flex:none;max-width:62%;overflow:hidden;text-overflow:ellipsis}#ltbar b .user{color:var(--text)}#ltbar span{color:var(--mute);min-width:0;text-align:right}
 .qr{align-self:center;width:min(100%,300px,46vh);aspect-ratio:1;background:#fff;margin:8px 0;overflow:hidden}.qr svg{display:block;width:100%;height:100%}.qr.cam{background:#000}.qr.cam video{width:100%;height:100%;object-fit:cover;display:block}
 .sheet div.code,.sheet input.code{font-family:var(--mono);font-size:44px;font-weight:500;letter-spacing:.06em;text-align:center;padding:18px 0}.sheet .ltpaste{width:100%;margin-top:10px}.sheet input.code{font-size:32px;padding:14px;text-transform:uppercase}
 .sheet:has(.lt) .note{font-size:14px}.sheet .ltmsg{border:1px solid var(--accent);padding:12px;font-size:14px;line-height:1.4}
@@ -921,7 +927,7 @@ seek.addEventListener('change',()=>{if(cur&&isFinite(+seek.value))userSeek(+seek
 seek.addEventListener('pointerup',()=>{setTimeout(()=>{dragging=false},50)});
 
 /* ---------- library ---------- */
-const VER='1.10.1';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.11.1';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -956,6 +962,8 @@ const MARK=(function(){const hs=[10,18,30,44,26,54,72,48,62,38,24,34,16,22,10],w
   return '<svg class="mark" viewBox="0 0 100 100" role="img" aria-label="Crate"><rect class="bgr" width="100" height="100"/>'+
   hs.map((h,i)=>'<rect class="wv" x="'+(8+i*st).toFixed(2)+'" y="'+(50-h/2).toFixed(2)+'" width="'+w+'" height="'+h+'"/>').join('')+
   '<path class="ck" d="M72 28H32V72H72" stroke-width="19"/><path class="cc" d="M72 28H32V72H72" stroke-width="11"/><path class="pl" d="M48 39V61L66 50Z"/></svg>'})();
+/* a person, as shown everywhere: the logo on the left, then their username. Gives HTML, already escaped. */
+const user=(name,cls)=>'<i class="'+(cls||'user')+'">'+MARK.replace('role="img" aria-label="Crate"','aria-hidden="true"')+esc(name)+'</i>';
 const themeBtn='<button class="themebtn" data-act="settings" id="setBtn" ><svg class="ic"><use href="#i-gear"/></svg>Settings</button>';
 function setHeader(){
   const t=$('#top'),pl=ui.detail&&(detailInfo()||{}).playlist;$('#app').classList.toggle('ordering',!!(ord&&ui.detail));
@@ -988,7 +996,7 @@ function render(){
     const d=detailInfo();viewIds=d.list.map(t=>t.id);
     const pl=d.playlist;
     h+=ord?'<div class="foot" style="font-family:var(--body);font-size:14px">Drag the handles to change the order.</div><div id="ordList">'+d.list.map(rowHTML).join('')+'</div>':
-      '<div class="dhead">'+(pl?'<button class="covb" data-act="cover" data-id="'+pl.id+'" aria-label="Change cover">'+coverHTML(pl)+'<span class="pen"><svg class="ic"><use href="#i-pen"/></svg></span></button>':'<img src="'+esc(d.art)+'" alt="">')+'<div style="min-width:0"><h2>'+esc(d.title)+'</h2><p>'+esc(d.sub)+(pl&&pl.sh?'<br><button class="shl" data-act="shsheet" data-id="'+pl.id+'" id="shLine">'+esc(shWith(pl))+'</button>':'')+'</p></div></div>'+
+      '<div class="dhead">'+(pl?'<button class="covb" data-act="cover" data-id="'+pl.id+'" aria-label="Change cover">'+coverHTML(pl)+'<span class="pen"><svg class="ic"><use href="#i-pen"/></svg></span></button>':'<img src="'+esc(d.art)+'" alt="">')+'<div style="min-width:0"><h2>'+esc(d.title)+'</h2><p>'+esc(d.sub)+(pl&&pl.sh?'<br><button class="shl" data-act="shsheet" data-id="'+pl.id+'" id="shLine">'+shWith(pl)+'</button>':'')+'</p></div></div>'+
       '<div class="bar"><button class="btn pri" data-act="playall"><svg class="ic"><use href="#i-play"/></svg>Play</button><button class="btn" data-act="shuffleall" aria-label="Shuffle"><svg class="ic"><use href="#i-shuffle"/></svg>'+(pl?'':'Shuffle')+'</button><button class="btn rep" data-act="repeat"></button><span class="sp"></span>'+
       (d.list.length&&!sel?'<button class="btn" data-act="selstart">Select</button>':'')+(pl&&!sel?(d.list.length>1?'<button class="btn" data-act="ordstart" aria-label="Change order"><svg class="ic"><use href="#i-grip"/></svg></button>':'')+'<button class="btn" data-act="listmenu" data-id="'+pl.id+'" aria-label="Playlist options"><svg class="ic"><use href="#i-more"/></svg></button>':'')+'</div>'+
       (d.list.length||pl&&pl.sh&&shWait(pl).length?d.list.map(rowHTML).join('')+(pl&&pl.sh&&!sel?shRows(pl):''):pl?'<div class="empty"><h2>No songs yet</h2><p>Pick from all the songs in your Crate.</p><button class="addbtn" data-act="pickopen" data-id="'+pl.id+'"><svg class="ic"><use href="#i-plus"/></svg>Add songs</button></div>':'<div class="empty"><h2>No favourites yet</h2><p>Tap the heart on Now Playing to add a song here.</p></div>');
@@ -1007,7 +1015,7 @@ function render(){
   }else if(ui.tab==='albums'){
     h+='<div class="grid">'+group(albumOf).map(g=>'<button class="card" data-act="detail" data-kind="album" data-key="'+esc(g[0])+'"><img src="'+esc(groupArt(g[1]))+'" alt="" loading="lazy"><b>'+esc(g[0])+'</b><span>'+(uniq(g[1].map(artistOf)).length>1?'Various artists':esc(artistOf(g[1][0])))+'</span></button>').join('')+'</div>';
   }else{
-    h+='<div class="bar"><button class="btn pri" data-act="newlist"><svg class="ic"><use href="#i-plus"/></svg>New playlist</button><button class="btn" data-act="plopen">Open shared</button></div><div class="grid">'+favRow()+lists.map(l=>{const n=l.ids.filter(id=>tracks.has(id)).length;return '<button class="card" data-act="detail" data-kind="list" data-key="'+l.id+'">'+coverHTML(l)+'<b>'+esc(l.name)+'</b><span>'+plural(n)+(l.sh?' \u00b7 '+(shOthers(l).length?'with '+esc(shAnd(shOthers(l))):'shared'):'')+'</span></button>'}).join('')+'</div>';
+    h+='<div class="bar"><button class="btn pri" data-act="newlist"><svg class="ic"><use href="#i-plus"/></svg>New playlist</button><button class="btn" data-act="plopen">Open shared</button></div><div class="grid">'+favRow()+lists.map(l=>{const n=l.ids.filter(id=>tracks.has(id)).length;return '<button class="card" data-act="detail" data-kind="list" data-key="'+l.id+'">'+coverHTML(l)+'<b>'+esc(l.name)+'</b><span>'+plural(n)+(l.sh?' \u00b7 '+(shOthers(l).length?'with '+shAnd(shOthers(l).map(n=>user(n))):'shared'):'')+'</span></button>'}).join('')+'</div>';
   }
   const top=v.scrollTop;v.innerHTML=h;v.scrollTop=top;setHeader();selBar();
   if(!ui.detail&&ui.tab==='songs')storageLine();
@@ -1291,7 +1299,7 @@ function pcNew(l){
   pc.ondatachannel=e=>e.channel.label==='songs'?ltTake(l,e.channel):dcUse(l,pc,e.channel);
   pc.onconnectionstatechange=()=>{if(l===lt&&pc===l.pc&&/failed|closed/.test(pc.connectionState)&&l.open&&!l.ws)ltEnd('The other phone dropped out. You can connect again.')};
   return pc}
-function dcUse(l,pc,dc){dc.onopen=()=>{if(l!==lt)return;l.pc=pc;l.dc=dc;l.pings=[];l.direct=true;ltOpen();ltJobShow();shHello()};dc.onmessage=e=>ltRecv(l,e.data);
+function dcUse(l,pc,dc){dc.onopen=()=>{if(l!==lt)return;l.pc=pc;l.dc=dc;l.pings=[];l.direct=true;ltOpen();ltJobShow();shHello();ltMe()};dc.onmessage=e=>ltRecv(l,e.data);
   dc.onclose=()=>{if(l!==lt||l.dc!==dc)return;l.dc=null;l.direct=false;l.pings=[];if(l.open&&ltBusy())ltHalt('The direct link dropped, so the rest wasn\u2019t sent.');if(!l.ws)ltEnd('The other phone dropped out. You can connect again.')}}
 const pcReady=pc=>new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,2500);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}})});
 function pack(kind,sdp){
@@ -1340,12 +1348,14 @@ async function wsGot(l,m){
   if(m.k==='x'&&m.f===l.peer&&l.key){l.in=l.in.then(async()=>{const d=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(m.iv)},l.key,unb64(m.d));ltRecv(l,new TextDecoder().decode(d))}).catch(()=>{});await l.in}}
 
 /* starting and ending */
-function ltNew(host){ltEnd('',true);lt={host,open:false,pcs:[],bits:{},out:Promise.resolve(),in:Promise.resolve(),peer:'',pings:[],off:null,A:[],E:[],nudge:0,z:0,lag:.05,cool:0,load:0,qv:0,map:new Map(),back:new Map(),names:new Map(),ask:{},need:new Map(),give:new Map(),skip:new Set(),late:new Set(),xin:ltX(),xout:ltX(),run:0,pump:-1,seen:Date.now(),err:null};return lt}
+function ltNew(host){ltEnd('',true);lt={host,open:false,pcs:[],bits:{},out:Promise.resolve(),in:Promise.resolve(),peer:'',pings:[],off:null,A:[],E:[],them:'',nudge:0,z:0,lag:.05,cool:0,load:0,qv:0,map:new Map(),back:new Map(),names:new Map(),ask:{},need:new Map(),give:new Map(),skip:new Set(),late:new Set(),xin:ltX(),xout:ltX(),run:0,pump:-1,seen:Date.now(),err:null};return lt}
 function ltOpen(){const l=lt;if(!l||l.open)return;l.open=true;l.seen=Date.now();camStop();
   if(compare)endCompare();loopA=loopB=null;clearInterval(loopTimer);
   l.tick=setInterval(ltTick,100);l.off=null;l.sig=null;if(l.host)ltPush();else for(let i=0;i<8;i++)setTimeout(ltPing,i*90);
-  updateTools();ltBar();ltSheet();shHello();
+  updateTools();ltBar();ltSheet();shHello();ltMe();
   if(l.host&&l.ws)pcOffer(l).then(o=>{l.offer=o.pc;ltSend({t:'o',d:o.text})}).catch(()=>{})}
+/* swap usernames; l.them is the other person's, or '' if they haven't chosen one or have an older Crate */
+function ltMe(){if(together()&&shNm)ltSend({t:'me',n:shNm})}
 function ltEnd(msg,quiet){const l=lt;camStop();if(!l){return}
   if(l.open&&!quiet)ltSend({t:'bye'});l.run++;if(l.wake)l.wake();lt=null;
   clearInterval(l.tick);clearInterval(l.beat);clearTimeout(l.again);clearTimeout(l.slew);
@@ -1586,6 +1596,7 @@ async function ltDo(m){
 async function ltGot(l,m){
   switch(m.t){
     case 'hey':if(l.host)ltOpen();break;
+    case 'me':l.them=nameOf(m.n);ltBar();ltRefresh();break;
     case 'c':if(l.host)ltSend({t:'d',a:m.a,b:ltNow()});break;
     case 'd':if(!l.host&&isFinite(m.b))ltPong(m);break;
     case 's':if(!l.host&&isFinite(m.p)&&isFinite(m.at)&&SPEEDS.includes(m.r)&&[0,1,2].includes(m.rep))ltHear(Object.assign(m,{sh:!!m.sh}));break;
@@ -1599,7 +1610,7 @@ async function ltGot(l,m){
     case 'g':if(l.ask[m.k]){l.ask[m.k](m.sha||{});delete l.ask[m.k]}break;
     case 'o':if(!l.host&&l.ws)ltSend({t:'w',d:await pcAnswer(l,m.d)});break;
     case 'w':if(l.host&&l.offer){const d=unpack(m.d,'a');if(d)await l.offer.setRemoteDescription(d)}break;
-    case 'bye':ltEnd('',true);toast('The other phone left. You\u2019re playing on your own now.',false,5000);break}}
+    case 'bye':ltEnd('',true);toast((l.them||'The other phone')+' left. You\u2019re playing on your own now.',false,5000);break}}
 
 /* screens */
 let cam=null;
@@ -1621,7 +1632,7 @@ async function qrSVG(text){await libOf('lib/qrcode.min.js','qrcode');const q=qrc
 const ltShow=(title,body,acts)=>openModal((/^Play(ing)? together$/.test(title)?backBar(title,fromSet?'settings':'closemodal'):'<h3 class="lt">'+title+'</h3>')+body+'<div class="acts">'+(acts||'<button class="btn" data-act="ltback">Back</button>')+'</div>');
 function ltHome(msg){
   ltShow('Play together',(msg?'<div class="ltmsg" role="alert">'+esc(msg)+'</div>':'')+'<div class="note">Hear the same songs at the same time on two phones. You each play your own copy, and Crate can send over songs that one of you is missing.</div>'+
-    '<h4>Start it on this phone</h4><button class="item" data-act="lthost"><span>Scan each other\u2019s screens</span><small>same Wi-Fi or hotspot</small></button><button class="item" data-act="ltcode"><span>Get a short code</span><small>works on mobile data</small></button>'+
+    '<button class="item" data-act="username" data-v="home"><span>Your username</span>'+meTag()+'</button><h4>Start it on this phone</h4><button class="item" data-act="lthost"><span>Scan each other\u2019s screens</span><small>same Wi-Fi or hotspot</small></button><button class="item" data-act="ltcode"><span>Get a short code</span><small>works on mobile data</small></button>'+
     '<h4>Join the other phone</h4><button class="item" data-act="ltscan"><span>Scan their screen</span><small>same Wi-Fi or hotspot</small></button><button class="item" data-act="lttype"><span>Type their code</span><small>6 letters or numbers</small></button><button class="item" data-h="cards" data-k="together" style="margin-top:10px"><span>How it works</span><small>quick look</small></button>',
     '<button class="btn" data-act="closemodal">Close</button>')}
 function ltOpenSheet(){if(together()&&(ltBusy()||ltAsking()))ltJobShow(true);else if(together())ltSheet();else cards('together')}
@@ -1657,11 +1668,11 @@ function ltWait(m){const e=$('#ltSay');if(e&&lt&&!lt.open)e.textContent=m||(lt.h
 const ltStep=()=>{const l=lt;if(l.lost)return 'Lost touch, trying again\u2026';if(ltBusy()||ltAsking())return ltJobText();if(l.host)return cur?'This phone leads':'Pick something to play';
   if(l.solo)return 'Paused here. Tap play to rejoin';if(l.miss){const s=l.names.get(l.miss);return 'You don\u2019t have \u201c'+(s?s.title:'this song')+'\u201d. Waiting for the next one'}
   if(!l.st||!l.st.h)return 'Pick something to play';if(!l.st.on)return 'Paused';return l.err!==null&&Math.abs(l.err)<.04?'In time':'Getting in time\u2026'};
-function ltBar(){const b=$('#ltbar');b.hidden=!together();if(b.hidden)return;const t=ltStep();if(b.dataset.t!==t){b.dataset.t=t;b.innerHTML='<b>Playing together</b><span>'+esc(t)+'</span>'}const e=$('#ltNow');if(e&&e.textContent!==t)e.textContent=t;const j=$('#ltJob');if(j){j.textContent=ltJobText();const p=$('#ltP');if(p)p.style.width=ltPc()+'%'}}
+function ltBar(){const b=$('#ltbar');b.hidden=!together();if(b.hidden)return;const t=ltStep();const k=lt.them+'\n'+t;if(b.dataset.t!==k){b.dataset.t=k;b.innerHTML='<b>'+(lt.them?'Playing with '+user(lt.them):'Playing together')+'</b><span>'+esc(t)+'</span>'}const e=$('#ltNow');if(e&&e.textContent!==t)e.textContent=t;const j=$('#ltJob');if(j){j.textContent=ltJobText();const p=$('#ltP');if(p)p.style.width=ltPc()+'%'}}
 const ltMs=()=>{const n=Math.round(lt.nudge*1000);return n?Math.abs(n)+' ms '+(n>0?'earlier':'later'):'0 ms'};
 function ltSheet(){const l=lt;
   const no=ltSt(l.need,'no'),out=ltSt(l.give,'no'),row=(s,w)=>'<div class="qrow"><div class="qm"><b>'+esc(s.title)+'</b><span>'+esc(s.artist||'Unknown artist')+' \u00b7 '+w+'</span></div></div>';
-  ltShow('Playing together','<div class="sub" id="ltNow">'+esc(ltStep())+'</div><div class="note">Play, pause and pick songs on either phone. '+(l.direct?'You\u2019re connected directly to each other.':'You\u2019re connected through the internet.')+'</div>'+
+  ltShow('Playing together','<div class="sub" id="ltNow">'+esc(ltStep())+'</div><div class="people"><div>'+(shNm?user(shNm):'<span>No username yet</span>')+(shNm?'<small>you</small>':'<button class="btn" data-act="username" data-v="sheet">Choose</button>')+'</div><div>'+user(l.them||'The other phone')+'<small>'+(l.host?'following':'leading')+'</small></div></div><div class="note">Play, pause and pick songs on either phone. '+(l.direct?'You\u2019re connected directly to each other.':'You\u2019re connected through the internet.')+'</div>'+
     (no.length+out.length?'<h4>Left out</h4><div class="note">These are only on one phone.</div>'+no.slice(0,30).map(s=>row(s,'not on this phone')).join('')+out.slice(0,30).map(s=>row(s,'not on the other phone')).join(''):'')+
     (l.near?'<div class="note">'+(l.near===1?'One song is':l.near+' songs are')+' a different file on each phone, so '+(l.near===1?'it':'they')+' may be slightly out.</div>':'')+(no.length?'<button class="btn" data-act="ltask">Get the missing songs</button>':'')+'<h4>Line up the sound</h4><div class="note">Bluetooth headphones and speakers add a delay. If this phone sounds late, tap Earlier. If it sounds early, tap Later.</div>'+
     '<div class="ltn"><button class="btn" data-act="ltnudge" data-v="0.02">Earlier</button><output id="ltMs">'+ltMs()+'</output><button class="btn" data-act="ltnudge" data-v="-0.02">Later</button></div>',
@@ -1693,7 +1704,7 @@ async function shCall(fn,body){const c=new AbortController(),t=setTimeout(()=>c.
 const shAt=x=>Math.min(num(x),Date.now()+864e5),shSong=(s,by,at)=>{const x=songIn(s);return {at,by,title:x.title,artist:x.artist,album:x.album,dur:x.dur,size:x.size,sha:x.sha,file:x.file}},shGone=(by,at)=>({at,by,x:1});
 function shClean(d){const o={v:1,n:{t:'',at:0},who:{},s:{}};if(!d||typeof d!=='object')throw 0;if(d.v>1)throw new Error('newer');
   if(d.n)o.n={t:str(d.n.t,60),at:shAt(d.n.at)};
-  Object.keys(d.who||{}).slice(0,50).forEach(k=>{const w=d.who[k];if(SHP.test(k)&&w)o.who[k]={n:str(w.n,20),at:shAt(w.at),x:w.x?1:0}});
+  Object.keys(d.who||{}).slice(0,50).forEach(k=>{const w=d.who[k];if(SHP.test(k)&&w)o.who[k]={n:nameOf(w.n),at:shAt(w.at),x:w.x?1:0}});
   Object.keys(d.s||{}).slice(0,6000).forEach(k=>{const s=d.s[k];if(!SHK.test(k)||!s)return;const by=SHP.test(s.by)?s.by:'';o.s[k]=s.x?shGone(by,shAt(s.at)):shSong(s,by,shAt(s.at))});return o}
 /* puts b's news into a, and says whether a has news for b */
 function shMerge(a,b){let ahead=false;const one=(x,y,put)=>{const p=JSON.stringify(x),q=JSON.stringify(y);if(p===q)return;if(!x||(y&&(y.at>x.at||(y.at===x.at&&q>p))))put(y);else ahead=true};
@@ -1767,24 +1778,35 @@ async function shGot(c,m){
 const shOthers=(l,x)=>Object.keys(l.sh.doc.who).filter(p=>p!==l.sh.me&&!l.sh.doc.who[p].x===!x).map(p=>l.sh.doc.who[p].n||'Someone');
 const shBy=(l,k)=>{const p=l.sh.doc.s[k].by,w=l.sh.doc.who[p];return p===l.sh.me?'You':w&&w.n||'Someone'};
 const shAnd=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0];
-const shWith=l=>{const a=shOthers(l),g=shOthers(l,true);return a.length?'Shared with '+shAnd(a):g.length?shAnd(g)+' stopped sharing':'Waiting for someone to join'};
+const shWith=l=>{const [a,g]=[shOthers(l),shOthers(l,true)].map(x=>x.map(n=>user(n))); /* HTML */
+  return a.length?'Shared with '+shAnd(a):g.length?shAnd(g)+' stopped sharing':'Waiting for someone to join'};
 const shState=l=>{const s=shSt.get(l.id);return s==='off'?'Couldn\u2019t check for changes. Crate will try again.':s==='new'?'Update Crate in Settings to keep sharing this.':s==='big'?'This playlist is too long to share.':l.sh.seen?'Up to date':'Checking\u2026'};
 const shTagOf=id=>{const l=curList();if(!l||!l.sh)return '';const k=Object.keys(l.sh.map).find(k=>l.sh.map[k]===id);return k&&shHas(l.sh.doc.s,k)?shTag(l,k):''};
-const shTag=(l,k)=>{const b=shBy(l,k);return '<i class="tag'+(b==='You'?'':' st')+'">'+esc(b.toUpperCase().slice(0,10))+'</i>'};
+const shTag=(l,k)=>user(shBy(l,k),'tag by'+(l.sh.doc.s[k].by===l.sh.me?'':' st'));
 /* songs in it that aren't on this phone yet */
-function shRows(l){return shWait(l).map(k=>{const s=l.sh.doc.s[k],by=shBy(l,k);return '<div class="row miss" data-act="shwait" data-id="'+k+'" role="button" tabindex="0"><img src="'+esc(ph(s.album||s.title))+'" alt=""><div class="t"><b>'+esc(s.title)+'</b><span>'+shTag(l,k)+esc(s.artist||'Unknown artist')+'</span><div class="m"><span>'+(by==='You'?'Not on this phone':'Still on '+esc(by)+'\u2019s phone')+'</span></div></div></div>'}).join('')}
+function shRows(l){return shWait(l).map(k=>{const s=l.sh.doc.s[k],by=shBy(l,k);return '<div class="row miss" data-act="shwait" data-id="'+k+'" role="button" tabindex="0"><img src="'+esc(ph(s.album||s.title))+'" alt=""><div class="t"><b>'+esc(s.title)+'</b><span>'+shTag(l,k)+esc(s.artist||'Unknown artist')+'</span><div class="m"><span>'+(by==='You'?'Not on this phone':'Still on '+user(by)+'\u2019s phone')+'</span></div></div></div>'}).join('')}
 const shList=()=>{const m=$('#modal .shs');return m&&lists.find(l=>l.id===m.dataset.id&&l.sh)};
-function shShow(l){if(shList()===l)shSheet(l.id);const p=$('#shLine');if(p&&curList()===l&&l.sh)p.textContent=shWith(l)}
+function shShow(l){if(shList()===l)shSheet(l.id);const p=$('#shLine');if(p&&curList()===l&&l.sh)p.innerHTML=shWith(l)}
 function shSheet(id){const l=lists.find(x=>x.id===id);if(!l||!l.sh)return;const n=shLack(l).length,joined=shOthers(l).length;
-  openModal('<h3>'+esc(l.name)+'</h3><div class="sub shs" data-id="'+id+'">'+esc(shWith(l))+'</div><div class="note" style="font-size:14px" role="status">'+esc(shState(l))+'</div>'+
+  openModal('<h3>'+esc(l.name)+'</h3><div class="sub shs" data-id="'+id+'">'+shWith(l)+'</div><div class="note" style="font-size:14px" role="status">'+esc(shState(l))+'</div>'+
     '<div class="note" style="font-size:14px">You can both add songs, take them out and rename it, and the other phone sees it wherever they are. The songs themselves go across when you connect by scanning, on the same Wi-Fi or hotspot.</div>'+
     '<div class="acts">'+(navigator.share?'<button class="btn" data-act="shcopy" data-id="'+id+'">Copy invite</button><button class="btn'+(joined?'':' pri')+'" data-act="shinvite" data-id="'+id+'">Send invite</button>':'<button class="btn'+(joined?'':' pri')+'" data-act="shcopy" data-id="'+id+'">Copy invite</button>')+'</div>'+
     '<div class="note">Anyone with the invite can see the playlist and add to it, so only send it to people you trust.</div>'+
-    '<button class="item" data-act="together"><span>Swap songs now</span><small>'+(n?plural(n)+' to get':'Play together')+'</small></button><button class="item" data-act="shname" data-id="'+id+'"><span>Your name</span><small>'+esc(shNm)+'</small></button>'+
+    '<button class="item" data-act="together"><span>Swap songs now</span><small>'+(n?plural(n)+' to get':'Play together')+'</small></button><button class="item" data-act="username" data-v="list" data-id="'+id+'"><span>Your username</span>'+meTag()+'</button>'+
     '<button class="item warn" data-act="shstop" data-id="'+id+'">Stop sharing</button><div class="acts"><button class="btn" data-act="closemodal">Done</button></div>')}
-function shAskName(then){if(shNm){then();return}askName('Your first name',shNm,n=>{shSetName(n);then()},'Next');$('#nameIn').maxLength=20;$('#nameIn').closest('label').insertAdjacentHTML('afterend','<div class="note" style="font-size:14px">It goes next to the songs you add, so you can both see who added what.</div>')}
-function shSetName(n){shNm=n.slice(0,20);try{localStorage.setItem('crate-name',shNm)}catch(e){}
-  lists.forEach(l=>{if(l.sh){const w=l.sh.doc.who;w[l.sh.me]={n:shNm,at:shNow(w[l.sh.me]),x:0};l.sh.dirty=true;shSoon(l)}});dbSaveLists()}
+/* usernames: one for this phone, with no account behind it, so nothing stops two people choosing the same one.
+   What comes in from another phone goes through nameOf too: no line breaks, hidden characters or marks that turn text around. */
+const nameOf=x=>[...str(x,200).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu,c=>c==='\u200d'?c:' ').replace(/\s+/g,' ').trim()].slice(0,20).join('').trim();
+const meTag=()=>shNm?user(shNm):'<small>choose one</small>';
+/* back: where it was opened from, for the Back button. Without one, it's a step on the way to something else */
+let userBack=null;
+function askUser(then,btn,back){askName('Your username',shNm,n=>{if(nameOf(n)){shSetName(n);then()}},btn);
+  const i=$('#nameIn'),b=i.closest('label'),w=document.createElement('div');i.maxLength=20;i.autocapitalize='off';i.spellcheck=false;i.setAttribute('autocorrect','off');b.firstChild.textContent='Username';
+  w.className='namein';w.innerHTML=MARK;b.append(w);w.append(i);b.insertAdjacentHTML('afterend','<div class="note" style="font-size:14px">People see it when you play together, and next to the songs you add to shared playlists. There\u2019s nothing to sign up for.</div>');
+  userBack=back||null;if(back){$('#modal h3').outerHTML=backBar('Your username','userback');$('#modal .acts [data-act=closemodal]').dataset.act='userback'}}
+function shAskName(then){if(shNm)then();else askUser(then,'Next')}
+function shSetName(n){shNm=nameOf(n);try{localStorage.setItem('crate-name',shNm)}catch(e){}
+  lists.forEach(l=>{if(l.sh){const w=l.sh.doc.who;w[l.sh.me]={n:shNm,at:shNow(w[l.sh.me]),x:0};l.sh.dirty=true;shSoon(l)}});dbSaveLists();ltMe();ltRefresh()}
 const shNew=(k,doc)=>{const me='p'+hex(rnd(8));doc.who[me]={n:shNm,at:Date.now(),x:0};return {k,me,v:0,doc,map:{},dirty:true,told:[],seen:0}};
 function shStart(id){const l=lists.find(x=>x.id===id);if(!l||l.sh)return;shAskName(()=>{l.sh=shNew(shSec(),{v:1,n:{t:l.name.slice(0,60),at:Date.now()},who:{},s:{}});dbSaveLists();render();shSheet(id);shSync(l)})}
 const shText=l=>'Let\u2019s both add songs to \u201c'+l.name+'\u201d in Crate. Copy this whole message, then in Crate tap Playlists, Open shared, then Paste invite.\n\ncrate:'+l.sh.k;
@@ -1808,7 +1830,7 @@ async function shLeave(l){const h=l.sh;if(!h)return;clearTimeout(shT.get(l.id));
   try{const id=(await shKeys(h.k)).id;if(last){await shCall('crate_list_drop',{p_id:id});return}
     for(let i=0;i<4;i++){const r=await shCall('crate_list_sync',{p_id:id,p_have:h.v||0,p_d:await shLock(h.k,h.doc)});if(r.ok||!r.d)return;shMerge(h.doc,shClean(await shOpen(h.k,r.d)));h.v=r.v}}catch(e){}}
 function shWaitSheet(k){const l=curList();if(!l||!l.sh||!shHas(l.sh.doc.s,k))return;const s=l.sh.doc.s[k],by=shBy(l,k);
-  openModal('<h3>'+esc(s.title)+'</h3><div class="sub">'+esc(s.artist||'Unknown artist')+(s.size?' \u00b7 '+fmtSize(s.size):'')+'</div><div class="note" style="font-size:14px">'+(by==='You'?'You added this, but it isn\u2019t on this phone now. Add the file again, or get it back from someone who has it.':esc(by)+' added this. It comes across when you connect your phones by scanning, on the same Wi-Fi or hotspot. If you have the file yourself, add it and Crate will match it up.')+'</div>'+
+  openModal('<h3>'+esc(s.title)+'</h3><div class="sub">'+esc(s.artist||'Unknown artist')+(s.size?' \u00b7 '+fmtSize(s.size):'')+'</div><div class="note" style="font-size:14px">'+(by==='You'?'You added this, but it isn\u2019t on this phone now. Add the file again, or get it back from someone who has it.':user(by)+' added this. It comes across when you connect your phones by scanning, on the same Wi-Fi or hotspot. If you have the file yourself, add it and Crate will match it up.')+'</div>'+
     '<button class="item" data-act="together">Connect the phones</button><button class="item warn" data-act="shdrop" data-id="'+k+'">Take it out for everyone</button><div class="acts"><button class="btn" data-act="closemodal">Close</button></div>')}
 
 /* ---------- visualiser ----------
@@ -1946,7 +1968,7 @@ document.addEventListener('click',e=>{
     case 'selnewlist':{const mv=el.dataset.v==='move';askName('New playlist','',n=>{const l={id:uid(),name:n,ids:[],created:Date.now()};lists.push(l);selAddTo(l.id,mv)},mv?'Create and move':'Create and add');break}
     case 'selstatus':selEach(t=>{t.status=el.dataset.v},el.dataset.v?'Marked '+el.dataset.v:'Status cleared');break;
     case 'seldel':{const ids=selIds();closeModal();sel=null;deleteTracks(ids);break}
-    case 'listmenu':{const l=lists.find(x=>x.id===id);if(l)openModal('<h3>'+esc(l.name)+'</h3><button class="item" data-act="renamelist" data-id="'+id+'">Rename playlist</button><button class="item" data-act="'+(l.sh?'shsheet':'shstart')+'" data-id="'+id+'"><span>'+(l.sh?'Sharing':'Add songs with someone')+'</span>'+(l.sh?'<small>'+esc(shAnd(shOthers(l))||'no one yet')+'</small>':'')+'</button>'+(plSongs(l).length?'<button class="item" data-act="plshare" data-id="'+id+'">Share playlist</button>':'')+'<button class="item" data-act="cover" data-id="'+id+'">Change cover</button><button class="item warn" data-act="dellist" data-id="'+id+'">Delete playlist</button><div class="note">Deleting a playlist keeps its songs in Crate.'+(l.sh?' Anyone you share it with keeps theirs.':'')+'</div>');break}
+    case 'listmenu':{const l=lists.find(x=>x.id===id);if(l)openModal('<h3>'+esc(l.name)+'</h3><button class="item" data-act="renamelist" data-id="'+id+'">Rename playlist</button><button class="item" data-act="'+(l.sh?'shsheet':'shstart')+'" data-id="'+id+'"><span>'+(l.sh?'Sharing':'Add songs with someone')+'</span>'+(l.sh?'<small>'+(shAnd(shOthers(l).map(n=>user(n)))||'no one yet')+'</small>':'')+'</button>'+(plSongs(l).length?'<button class="item" data-act="plshare" data-id="'+id+'">Share playlist</button>':'')+'<button class="item" data-act="cover" data-id="'+id+'">Change cover</button><button class="item warn" data-act="dellist" data-id="'+id+'">Delete playlist</button><div class="note">Deleting a playlist keeps its songs in Crate.'+(l.sh?' Anyone you share it with keeps theirs.':'')+'</div>');break}
     case 'viscycle':setVis(VIS[(VIS.findIndex(v=>v[0]===vis)+1)%VIS.length][0]);break;
     case 'setintro':try{localStorage.setItem('crate-intro',id)}catch(x){}settingsSheet();break;
     case 'setvis':setVis(id);settingsSheet();break;
@@ -1985,7 +2007,8 @@ document.addEventListener('click',e=>{
     case 'shstart':shStart(id);break;
     case 'shsheet':{shSheet(id);const l=lists.find(x=>x.id===id);if(l)shSync(l);break}
     case 'shcopy':case 'shinvite':{const l=lists.find(x=>x.id===id);if(l&&l.sh){if(el.dataset.act==='shcopy')shCopy(l);else navigator.share({text:shText(l)}).catch(e=>{if(e&&e.name!=='AbortError')shCopy(l)})}break}
-    case 'shname':askName('Your first name',shNm,n=>{shSetName(n);shSheet(id)});$('#nameIn').maxLength=20;break;
+    case 'username':{const v=el.dataset.v;const back=()=>v==='list'?shSheet(id):v==='home'?ltHome():v==='sheet'?together()?ltSheet():closeModal():settingsSheet();askUser(back,'',back);break}
+    case 'userback':if(userBack)userBack();break;
     case 'shstop':{const l=lists.find(x=>x.id===id);if(!l||!l.sh)break;if(delArm!==id){delArm=id;el.textContent='Tap again to stop sharing';setTimeout(()=>{delArm=null;if(el.isConnected)el.textContent='Stop sharing'},3000);break}
       delArm=null;shLeave(l);dbSaveLists();closeModal();render();toast('Stopped sharing. You both keep the playlist as it is.',false,5000);break}
     case 'shpaste':shPaste();break;
@@ -2309,7 +2332,7 @@ function saveBlob(f){const u=URL.createObjectURL(f),a=document.createElement('a'
 function settingsSheet(){
   const seg=(act,opts,curV)=>'<div class="seg">'+opts.map(o=>'<button class="'+(curV===o[0]?'on':'')+'" data-act="'+act+'" data-id="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>';
   const upd=newVer?'<button class="item" data-act="updnow"><span>Restart to update to '+esc(newVer.v)+'</span><small>ready</small></button>':'<button class="item" data-act="updcheck"><span>Check for updates</span><small id="updSt"></small></button>';
-  openModal(backBar('Settings','closemodal','Version '+VER,'settings')+'<button class="item" data-h="open"><span>How to use Crate</span><small>help</small></button><button class="item" data-act="together"><span>Play together</span><small>'+(together()?'connected':'two phones')+'</small></button><h4>Theme</h4>'+seg('settheme',[['system','Phone'],['light','Light'],['dark','Dark']],themePref)+
+  openModal(backBar('Settings','closemodal','Version '+VER,'settings')+'<button class="item" data-h="open"><span>How to use Crate</span><small>help</small></button><button class="item" data-act="username"><span>Your username</span>'+meTag()+'</button><button class="item" data-act="together"><span>Play together</span><small>'+(together()?'connected':'two phones')+'</small></button><h4>Theme</h4>'+seg('settheme',[['system','Phone'],['light','Light'],['dark','Dark']],themePref)+
     '<h4>Now Playing colours</h4>'+seg('settint',[['art','From artwork'],['red','Crate red']],tint)+
     '<h4>Visualiser</h4>'+seg('setvis',VIS,vis)+'<div class="note">Shows behind the artwork on Now Playing. The first time you play a song it takes a moment to start moving.</div>'+
     '<h4>Opening intro</h4>'+seg('setintro',[['on','On'],['off','Off']],(()=>{try{return localStorage.getItem('crate-intro')||'on'}catch(e){return 'on'}})())+
@@ -2323,7 +2346,7 @@ function settingsSheet(){
     '<h4>Updates</h4>'+upd+'<button class="item" data-act="updnews"><span>What\u2019s new</span><small>'+VER+'</small></button><div class="note">Crate looks for updates when you open it and tells you when to restart. Updating keeps your songs, playlists and notes.</div>'+
     '<div class="acts"><button class="btn pri" data-act="closemodal">Done</button></div>')}
 async function doBackup(){
-  const data=JSON.stringify({app:'crate',v:2,saved:new Date().toISOString(),tracks:[...tracks.values()].map(t=>Object.assign({},t)),lists,settings:{skip:skipAmt,xf,theme:themePref}});
+  const data=JSON.stringify({app:'crate',v:2,saved:new Date().toISOString(),tracks:[...tracks.values()].map(t=>Object.assign({},t)),lists,settings:{skip:skipAmt,xf,theme:themePref,name:shNm}});
   const d=new Date(),fn='crate-backup-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.json';
   try{await saveFile(fn,data);bkSet('last');updBar();const q=$('#bkSt');if(q)q.textContent=bkText();toast('Backup ready. Keep it somewhere safe.')}catch(e){toast(e&&e.name==='AbortError'?'Backup cancelled':"Couldn't save the backup.")}}
 async function doRestore(file){
@@ -2339,6 +2362,7 @@ async function doRestore(file){
     const h=l.sh;if(h&&SHS.test(h.k)&&SHP.test(h.me)&&!lists.some(x=>x.sh&&x.sh.k===h.k))try{const m={};Object.keys(h.map||{}).forEach(k=>{if(SHK.test(k))m[k]=map.get(h.map[k])||h.map[k]});lists[lists.length-1].sh={k:h.k,me:h.me,v:0,doc:shClean(h.doc),map:m,dirty:false,told:Array.isArray(h.told)?h.told:[],seen:0}}catch(e){}});
   await dbSaveLists();
   const st=j.settings||{};if(st.skip){skipAmt=st.skip;try{localStorage.setItem('crate-skip',skipAmt)}catch(e){}}
+  if(!shNm&&nameOf(st.name))shSetName(st.name);
   closeModal();render();updateModes();
   toast('Restored '+(added+merged)+' tracks'+(added?'. Add the audio files again to play '+added+' of them.':'.'))}
 
@@ -2490,7 +2514,7 @@ const STEP={
   plopen:{t:'#view [data-act=plopen]',say:'Tap Open shared.'},
   plfile:{t:'#modal [data-act=plfile]',say:'Tap Open a playlist file. Then pick the Crate playlist file you were sent.',end:1},
   shstart:{t:'#modal [data-act=shstart],#modal [data-act=shsheet]',say:'Tap Add songs with someone. If you already share this one, it says Sharing.'},
-  shname:{pre:1,t:'#nameIn',when:()=>!$('#nameIn').value.trim(),say:'Type your first name. It goes next to the songs you add.'},
+  shname:{pre:1,t:'#nameIn',when:()=>!$('#nameIn').value.trim(),say:'Type a username. It goes next to the songs you add.'},
   shnamed:{pre:1,t:'#nameOk',when:()=>$('#nameIn').value.trim(),say:'Tap Next.'},
   shinvite:{t:'#modal [data-act=shinvite],#modal [data-act=shcopy]',say:'Tap to send the invite. The other person copies the whole message.',end:1},
   shjoin:{t:'#shIn',hole:'#modal .sheet',say:'Paste the invite here. Copy the whole message they sent you first, then tap Join.',look:1},
@@ -2501,6 +2525,8 @@ const STEP={
   plremove:{t:'#modal [data-act=rmlist]',say:'Tap Remove.',end:1},
   /* settings */
   settings:{t:'#setBtn',say:'Tap Settings.'},
+  username:{t:'#modal [data-act=username]',say:'Tap Your username.'},
+  usersave:{t:'#nameOk',hole:'#modal .sheet',when:()=>$('.namein'),say:'Tap Save. Type your username first.',end:()=>shNm},
   theme:{t:segOf('settheme'),say:'Tap Light or Dark. Phone matches your phone’s setting.',end:1},
   tint:{t:segOf('settint'),say:'Tap the one you like.',end:1},
   intro:{t:segOf('setintro'),say:'Tap On or Off.',end:1},
@@ -2534,9 +2560,10 @@ const GUIDE=[
     ['Change the speed','faster slower tempo slow down rate',SONG+' speed','The pitch stays the same.'],
     ['Blend songs together','crossfade gapless fade gap between transition','settings xfade','If songs stop changing when your phone is locked, switch this back to Off.']]],
   ['Playing together on two phones',[
+    ['Choose your username','name profile nickname account who change my','settings username usersave','It shows with a small Crate logo beside it when you play together and in playlists you share. Change it whenever you like.'],
     ['Play the same music on two phones','together sync listen friend partner connect party at once both same time','settings together ltstart','To scan, put both phones on the same Wi-Fi or hotspot first. If you can’t, use a short code, which works on mobile data: tap Copy code or Share code to send it to them. The other phone joins from Settings, then Play together. If one of you is missing songs, Crate says so and offers to send them. Once you’re connected, play, pause and pick songs on either phone.'],
     ['Join someone who’s playing','together sync connect code scan camera friend','settings together ltjoin','To scan, put both phones on the same Wi-Fi or hotspot first. If you can’t, use a short code, which works on mobile data. They start it on their phone: Settings, then Play together. If they send you a code, copy it, then tap Paste code.'],
-    ['Line up the sound','echo delay late early bluetooth headphones speaker out of sync nudge together',['While you’re connected, tap Playing together near the top of the screen.','If this phone sounds late, tap Earlier. If it sounds early, tap Later.','Keep tapping until the echo goes.'],'Bluetooth headphones and speakers add a delay of their own, and Crate can’t measure it. You only need to do this on one phone.'],
+    ['Line up the sound','echo delay late early bluetooth headphones speaker out of sync nudge together',['While you’re connected, tap the line near the top of the screen that starts with Playing.','If this phone sounds late, tap Earlier. If it sounds early, tap Later.','Keep tapping until the echo goes.'],'Bluetooth headphones and speakers add a delay of their own, and Crate can’t measure it. You only need to do this on one phone.'],
     ['Get songs the other phone is missing','send transfer copy friend share together music missing same download',['Connect the two phones by scanning, on the same Wi-Fi or hotspot.','Pick a playlist or a song. Crate checks both phones and shows you both what’s missing.','On the phone that’s missing them, tap Get them. If you’re each missing some, tap it on both.','Songs you both have start straight away. One that’s still on its way plays as soon as it lands.'],'The songs go straight from one phone to the other and stay in Crate. If you connected with a short code over the internet, Crate tells you what’s missing but can’t send it.']]],
   ['Finding songs',[
     ['Search for a song','find look type','addfirst songs find',''],
@@ -2667,11 +2694,12 @@ const TOUR={
   add:{tour:'Songs added!',note:'They\u2019re in Crate now. Next, play one.',steps:['tosongs','songs'].map(k=>STEP[k]).concat({k:'add',t:'#dock label[for=pick]',say:'Tap Add files. Then Crate, then Crate Music, and pick your songs.',end:()=>addRuns,wait:500})},
   play:{tour:'That\u2019s playing!',note:'Next, save a backup into your folder.',steps:['addfirst','songs','clearq','clearf','song','np'].map(k=>STEP[k]).concat({k:'play',t:'#bPlay',say:'This is Now Playing. Pause, skip, repeat, speed and the sleep timer are all on this screen.',look:1})},
   backup:{tour:'Backed up!',note:'If you lose anything, Settings has Restore from backup. Next, make Crate look how you like.',steps:[STEP.settings,{k:'backup',t:'#modal [data-act=backup]',say:IOS?'Tap Back up library. Then Save to Files, Crate, Crate Backups, and Save.':'Tap Back up library. Then put the file in Crate Backups.',end:()=>bkGet('last')}]},
-  prefs:{tour:'Nice choice!',note:'Play a song and open Now Playing to see it. Last one, updates.',steps:[STEP.settings,{k:'setvis',t:segOf('setvis'),say:'Tap a visualiser. Theme, colours and crossfade are on this screen too.',end:1}]},
+  prefs:{tour:'Nice choice!',note:'Play a song and open Now Playing to see it. Nearly done.',steps:[STEP.settings,{k:'setvis',t:segOf('setvis'),say:'Tap a visualiser. Theme, colours and crossfade are on this screen too.',end:1}]},
+  name:{tour:'That\u2019s usernames!',note:'Yours is in Settings if you want to change it. Last one, updates.',steps:[STEP.settings,{k:'username',t:'#modal [data-act=username]',say:'Tap Your username. Friends see it when you play together or share a playlist. Not now? Tap Got it.',look:1},STEP.usersave]},
   update:{tour:'That\u2019s how!',note:'If there\u2019s a new version, tap Restart when you\u2019re done here.',steps:[STEP.settings,{k:'updcheck',t:'#modal [data-act=updcheck],#modal [data-act=updnow]',say:'Tap Check for updates. Crate looks by itself too, each time you open it.',end:'[data-act=updcheck]'}]}};
 const tourAt=()=>{try{return JSON.parse(localStorage.getItem('crate-tour'))||null}catch(e){return null}},tourSet=o=>{try{localStorage.setItem('crate-tour',JSON.stringify(o))}catch(e){}};
 function tourCoach(k){closeModal();if($('#np').classList.contains('open')&&k!=='play')closeNP();coachStart(TOUR[k])}
-function tourGo(s,c){tourSet({s,c:c||0});[()=>cards('start',true,c),()=>cards('addsongs',true),()=>tourCoach('play'),()=>cards('backup',true),()=>cards('prefs',true),()=>tourCoach('update'),()=>cards('allset',true)][s]()}
+function tourGo(s,c){tourSet({s,c:c||0});[()=>cards('start',true,c),()=>cards('addsongs',true),()=>tourCoach('play'),()=>cards('backup',true),()=>cards('prefs',true),()=>shNm?tourGo(6):tourCoach('name'),()=>tourCoach('update'),()=>cards('allset',true)][s]()}
 function tourOff(){const t=tourAt()||{s:0};coachStop();closeModal();tourSet(Object.assign(t,{off:1}));toast('Carry on any time: Settings, then How to use Crate.',false,6000)}
 function tourStart(){if(IOS&&!navigator.standalone){cards('home',true);return}const t=tourAt();if(!t||t.done)tourGo(0);else tourGo(t.s,t.c)}
 /* at opening: carry on if it was under way, or start if this phone hasn't had it */
