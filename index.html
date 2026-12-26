@@ -565,14 +565,16 @@ svg.ic.sk{width:34px;height:34px}
   #fsArt{width:min(40vw,40vh)}#fsCtl{flex-direction:row;align-items:center;gap:20px;padding:8px calc(20px + var(--sr)) calc(8px + env(safe-area-inset-bottom)) calc(20px + var(--sl))}#fsModes{flex:1;margin:0}.fsp{flex:none;gap:12px;margin-left:auto}
   #modal{padding-inline:var(--sl) var(--sr)}.sheet{max-height:calc(100% - 10px)}.qr{width:min(100%,56vh)}
   #help{padding-top:var(--st)}
+  #tip{max-width:min(calc(100vw - 28px - var(--sl) - var(--sr)),520px)}#tip b{font-size:26px}#tip p{margin-top:3px;font-size:15px}#tip .acts{margin-top:7px}#tip.solid{padding:8px 14px}
   /* first-time cards: the drawing on the left, the words on the right */
-  #modal:has(.cards){padding:0}.sheet:has(.cards){max-width:none;height:calc(100% - 6px);border-inline:0}
-  .cards{flex:1;min-height:0;height:auto}.cards section{position:relative;gap:8px;padding:8px calc(24px + var(--sr)) 4px calc(24px + var(--sl))}
+  #modal:has(.cards){padding:0}.sheet:has(.cards){max-width:none;height:calc(100% - 6px);max-height:none;border-inline:0;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .cards{grid-column:1/-1;min-width:0;min-height:0;height:auto}.cards section{position:relative;gap:8px;padding:8px calc(24px + var(--sr)) 4px calc(24px + var(--sl))}
   .cards section:has(>:is(.art,.hero)){padding-left:46%}
   .cards :is(.art,.art.tree,.hero){display:block;position:absolute;left:calc(20px + var(--sl));top:12px;width:calc(46% - 44px - var(--sl));height:calc(100% - 24px);margin:0}
   .cards .hero{display:grid;grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:4px}.cards .hero>div{gap:4px}.cards .hero>svg{width:100%;height:100%;min-height:0}
   .cards section>:is(.hero,.art):first-child+*{margin-top:auto}
-  .cardnav{padding:6px calc(16px + var(--sr)) calc(8px + env(safe-area-inset-bottom)) calc(16px + var(--sl))}.cardnav button{min-height:44px}
+  .cardnav{padding:6px calc(16px + var(--sr)) calc(8px + env(safe-area-inset-bottom)) calc(16px + var(--sl))}.cardnav button{min-height:44px}.cardnav:not(:has(+.cardoff)){grid-column:1/-1}
+  .cardnav:has(+.cardoff){grid-column:2;grid-row:2;padding-bottom:calc(8px + env(safe-area-inset-bottom))}.cardoff{grid-column:1;grid-row:2;width:auto;padding:0 12px env(safe-area-inset-bottom) calc(16px + var(--sl))}
 }
 @media (orientation:landscape) and (max-height:270px){#dock{display:none}}
 </style>
@@ -1025,7 +1027,7 @@ miniBar.addEventListener('click',e=>{e.stopPropagation();if(!miniTap||!e.detail)
 miniBar.addEventListener('keydown',e=>{const k={ArrowLeft:-5,ArrowDown:-5,ArrowRight:5,ArrowUp:5}[e.key];if(k){e.preventDefault();e.stopPropagation();seekBy(k)}});
 
 /* ---------- library ---------- */
-const VER='1.15.0';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.16.0';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
