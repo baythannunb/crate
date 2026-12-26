@@ -1644,6 +1644,7 @@ function ltTick(){const l=lt;if(!l||!l.open)return;const n=l.n=(l.n||0)+1,gap=Da
   if(gap>(l.ws||l.line?18e4:3e4)){ltEnd('The other phone dropped out. You can connect again.');return}
   if(l.host){if(n%(l.direct?4:10)===0)ltPush()}
   else{if(n%(l.direct?10:16)===0)ltPing();if(n%2)ltFollow();ltKeep();if(n%3===0&&ghost())updateProgress()}
+  if(dj.two)djSay();
   if(n%10===0)ltBar()}
 
 /* the leader: say what's playing and where */
@@ -1912,6 +1913,7 @@ async function ltGot(l,m){
     case 'g':if(l.ask[m.k]){l.ask[m.k](m.sha||{});delete l.ask[m.k]}break;
     case 'o':if(!l.host&&l.ws&&!l.dc)ltSend({t:'w',d:await pcAnswer(l,m.d,true)});break;
     case 'w':if(l.host&&l.offer){const d=unpack(m.d,'a');if(d)await l.offer.setRemoteDescription(d)}break;
+    case 'dj':case 'djs':djGot(m);break;
     case 'bye':ltEnd('',true);toast((l.them||'The other phone')+' left. You\u2019re playing on your own now.',false,5000);break}}
 
 /* screens */
@@ -3344,62 +3346,80 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(coach){if(
    Two songs at once, mixed by hand. Each is unpacked into plain 16-bit sound and handed to djCore, which runs on the audio thread and does the
    playing, speed, sync and crossfade, so a busy screen can't make it stutter and both songs share one clock.
    16-bit sound takes half the memory of what a browser unpacks to. WAVs are read a piece at a time and never unpacked whole.
-   Positions are counted in samples of the song itself. per and off say where its beats are: off + any whole number of per. */
+   Positions are counted in samples of the song itself. per and off say where its beats are: off + any whole number of per.
+   There's room for four: 0 and 1 are this phone's own, 2 and 3 a friend's, which go through whichever of 0 and 1 the friend's mix is on (slot),
+   as if they were one song: first the friend's own faders and knobs, then this phone's. Decks in sync all follow one of them (to), which follows none itself. */
 function djCore(rate){
-  const D=[0,1].map(()=>({L:null,R:null,n:0,sr:44100,per:0,off:0,pos:0,rate:1,play:false,sync:false,grab:false,to:0,v:0,slip:0,env:0,g:0,gt:0,old:0,oi:0,of:0,la:0,lb:0,go:0,rest:-1,eq:[0,0,0],et:[0,0,0],ec:null,es:new Float64Array(12),f:0,ft:0,fc:null,fs:new Float64Array(8)})),FADE=Math.round(rate*.006);
-  let lim=1,sp=0,spt=0;const fold=r=>{while(r>1.42)r/=2;while(r<.705)r*=2;return r}; /* half or double time counts as the same tempo */
-  const eff=d=>{const o=D[1-D.indexOf(d)];return d.sync&&d.per&&o.per&&o.n?fold(o.rate*(d.per/d.sr)/(o.per/o.sr)):d.rate};
-  const jump=(d,p)=>{d.old=d.pos;d.of=FADE;d.go=d.pos=Math.max(0,Math.min(d.n,p));d.rest=d.play?-1:d.pos;d.slip=0}; /* the old place fades out under the new one, so there's no click */
-  const align=(d,o)=>{if(!d.per||!o.per||!o.play||!d.n)return;const k=eff(d)*d.sr/d.per/(eff(o)*o.sr/o.per),a=k*(o.pos-o.off)/o.per,b=(d.pos-d.off)/d.per;let e=a-b;e-=Math.round(e);let p=d.pos+e*d.per;if(p<0)p+=d.per;jump(d,p)};
+  const D=[0,1,2,3].map(i=>({i,to:i^1,cor:0,es2:new Float64Array(12),fs2:new Float64Array(8),L:null,R:null,n:0,sr:44100,per:0,off:0,pos:0,rate:1,play:false,sync:false,grab:false,want:0,v:0,slip:0,env:0,g:0,gt:0,old:0,oi:0,of:0,la:0,lb:0,go:0,rest:-1,eq:[0,0,0],et:[0,0,0],ec:null,es:new Float64Array(12),f:0,ft:0,fc:null,fs:new Float64Array(8)})),FADE=Math.round(rate*.006);
+  let lim=1,sp=0,spt=0,now=0,slot=-1;const fold=r=>{while(r>1.42)r/=2;while(r<.705)r*=2;return r}; /* half or double time counts as the same tempo */
+  const eff=d=>{const o=D[d.to];return d.sync&&d.per&&o.per&&o.n?fold(o.rate*(d.per/d.sr)/(o.per/o.sr)):d.rate};
+  const jump=(d,p)=>{d.old=d.pos;d.of=FADE;d.go=d.pos=Math.max(0,Math.min(d.n,p));d.rest=d.play?-1:d.pos;d.slip=d.cor=0}; /* the old place fades out under the new one, so there's no click */
+  const lag=(d,o)=>{const k=eff(d)*d.sr/d.per/(eff(o)*o.sr/o.per),e=k*(o.pos-o.off)/o.per-(d.pos-d.off)/d.per;return e-Math.round(e)}; /* how much of a beat it's behind the other one */
+  const align=(d,o)=>{if(!d.per||!o.per||!o.play||!d.n)return;const e=lag(d,o);let p=d.pos+e*d.per;if(p<0)p+=d.per;jump(d,p)};
   /* tone: bass, middle and treble, each from 26 dB down to 6 dB up. At nought they do nothing at all */
   const band=(k,db)=>{const A=Math.pow(10,db/40),w=2*Math.PI*[200,1000,3500][k]/rate,c=Math.cos(w),s=Math.sin(w);let b0,b1,b2,a0,a1,a2;
     if(k===1){const q=s/1.2;b0=1+q*A;b1=a1=-2*c;b2=1-q*A;a0=1+q/A;a2=1-q/A}
     else{const z=k?-1:1,q=Math.sqrt(2*A)*s,m=(A-1)*c*z;b0=A*(A+1-m+q);b1=2*A*z*(A-1-(A+1)*c*z);b2=A*(A+1-m-q);a0=A+1+m+q;a1=-2*z*(A-1+(A+1)*c*z);a2=A+1+m-q}
     return [b0/a0,b1/a0,b2/a0,a1/a0,a2/a0]};
-  const tone=(d,x,o)=>{const S=d.es;for(let k=0;k<3;k++){const c=d.ec[k];if(!c)continue;const i=o+k*2,y=c[0]*x+S[i];S[i]=c[1]*x-c[3]*y+S[i+1];S[i+1]=c[2]*x-c[4]*y;x=y}return x};
+  const tone=(d,S,x,o)=>{for(let k=0;k<3;k++){const c=d.ec[k];if(!c)continue;const i=o+k*2,y=c[0]*x+S[i];S[i]=c[1]*x-c[3]*y+S[i+1];S[i+1]=c[2]*x-c[4]*y;x=y}return x};
   /* one knob, two filters: to the left the top goes, to the right the bottom goes, with a little edge where it cuts */
   const sweep=v=>[.6,1.2].map(q=>{const w=2*Math.PI*Math.min(rate*.45,v<0?20000*Math.pow(.005,-v):20*Math.pow(400,v))/rate,c=Math.cos(w),a=Math.sin(w)/2/q,z=v<0?1:-1,b=(1-z*c)/2/(1+a);return [b,2*z*b,b,-2*c/(1+a),(1-a)/(1+a)]});
-  const cut=(d,x,o)=>{const S=d.fs;for(let k=0;k<2;k++){const c=d.fc[k],i=o+k*2,y=c[0]*x+S[i];S[i]=c[1]*x-c[3]*y+S[i+1];S[i+1]=c[2]*x-c[4]*y;x=y}return x};
-  const locked=()=>D[0].sync||D[1].sync;
+  const cut=(d,S,x,o)=>{for(let k=0;k<2;k++){const c=d.fc[k],i=o+k*2,y=c[0]*x+S[i];S[i]=c[1]*x-c[3]*y+S[i+1];S[i+1]=c[2]*x-c[4]*y;x=y}return x};
+  const after=d=>D.filter(x=>x.sync&&x.to===d.i); /* the decks that follow this one */
+  const ref=d=>{const k=d.sync?d.to:d.i,z=D[k];return z!==d&&z.play?z:after(z).find(x=>x!==d&&x.play)||null}; /* one it should be in step with, if any is playing */
+  const step=d=>{const o=ref(d);if(o)align(d,o)};
   const at=(a,n,p)=>{const i=Math.floor(p),f=p-i;if(i<1||i+2>=n)return i>=0&&i<n?a[i]:0;const x=a[i-1],y=a[i],z=a[i+1],w=a[i+2],c=(z-x)*.5,t=x-2.5*y+2*z-.5*w,u=(w-x)*.5+1.5*(y-z);return ((u*f+t)*f+c)*f+y};
   return {
-    msg(m){const d=D[m.d],o=D[1-m.d];switch(m.t){
-      case 'load':Object.assign(d,{la:0,lb:0,L:m.L,R:m.R||m.L,n:m.L.length,sr:m.sr,per:m.per,off:m.off,pos:m.pos||0,rate:m.rate||1,play:false,grab:false,slip:0,env:0,of:0});break;
-      case 'free':{const old=d.L?[d.L.buffer].concat(d.R!==d.L?d.R.buffer:[]):[];Object.assign(d,{L:null,R:null,n:0,per:0,la:0,lb:0,rest:-1,play:false,grab:false});return old} /* handed back, to be used for the next song */
-      case 'play':if(m.on&&!d.play&&!m.free&&locked())align(d,o);if(m.on&&!d.play)d.go=d.pos;d.play=m.on&&d.n>0;break;
-      case 'seek':if(d.lb&&(m.pos<d.la||m.pos>=d.lb))d.la=d.lb=0;jump(d,m.pos);if(d.play&&locked())align(d,o);break;
+    msg(m){const d=D[m.d];switch(m.t){
+      case 'load':Object.assign(d,{la:0,lb:0,L:m.L,R:m.R||m.L,n:m.L.length,sr:m.sr,per:m.per,off:m.off,pos:m.pos||0,rate:m.rate||1,play:false,grab:false,slip:0,cor:0,env:0,of:0});break;
+      case 'free':{after(d).forEach(x=>{x.rate=eff(x)});const old=d.L?[d.L.buffer].concat(d.R!==d.L?d.R.buffer:[]):[];Object.assign(d,{L:null,R:null,n:0,per:0,la:0,lb:0,rest:-1,play:false,grab:false});return old} /* handed back, to be used for the next song */
+      case 'play':if(m.on&&!d.play&&!m.free)step(d);if(m.on&&!d.play)d.go=d.pos;d.play=m.on&&d.n>0;break;
+      case 'seek':if(d.lb&&(m.pos<d.la||m.pos>=d.lb))d.la=d.lb=0;jump(d,m.pos);if(d.play)step(d);break;
       case 'by':if(d.lb){if(d.lb+m.by>d.n)break;d.la+=m.by;d.lb+=m.by}jump(d,d.pos+m.by);break; /* a loop goes along */
-      case 'step':if(d.play&&locked())align(d,o);break;
+      case 'step':if(d.play)step(d);break;
       case 'eq':d.et=m.v;d.ft=m.f||0;break;
       case 'loop':{ /* so many beats, from the beat it's on. A new length keeps the same start. A part of a beat can leave it out of step with the other song, so that's put right on the way out */
-        if(!d.n)break;const u=d.per||d.sr/2,part=d.lb&&Math.abs((d.lb-d.la)/u%1)>.01;if(!m.beats){d.la=d.lb=0;if(part&&d.play&&locked())align(d,o);break}
+        if(!d.n)break;const u=d.per||d.sr/2,part=d.lb&&Math.abs((d.lb-d.la)/u%1)>.01;if(!m.beats){d.la=d.lb=0;if(part&&d.play)step(d);break}
         const len=m.beats*u,q=Math.min(u,len);if(!d.lb){d.la=d.per?d.off+Math.floor((d.pos-d.off)/q+.12)*q:d.pos;while(d.la<0)d.la+=q;while(d.la+len>d.n&&d.la>=q)d.la-=q}d.lb=Math.min(d.n,d.la+len);break}
       case 'rate':d.rate=m.rate;break;
-      case 'sync':if(m.on){const r=eff(o);o.sync=false;o.rate=r;d.sync=true;if(d.play)align(d,o)}else if(d.sync){d.rate=eff(d);d.sync=false}break;
-      case 'grab':d.grab=m.on;d.go=d.to=d.pos;d.v=0;break;
-      case 'drag':d.to=Math.max(0,Math.min(d.n,d.to+m.by));break;
+      case 'sync':if(m.on){ /* o: the deck to follow, or the one that deck follows. If that's this very deck, they change places */
+        const o=D[m.o===undefined?d.i^1:m.o];if(o===d)break;let z=o.sync?D[o.to]:o;if(z===d){o.rate=eff(o);o.sync=false;z=o}
+        after(d).forEach(x=>{x.to=z.i});d.to=z.i;d.sync=true;if(d.play)step(d)}else if(d.sync){d.rate=eff(d);d.sync=false}break;
+      case 'grab':d.grab=m.on;d.go=d.want=d.pos;d.v=0;break;
+      case 'drag':d.want=Math.max(0,Math.min(d.n,d.want+m.by));break;
       case 'nudge':d.slip+=m.by;break;
-      case 'grid':d.per=m.per;d.off=m.off;if(m.set&&d.play&&o.play&&locked())d.sync?align(d,o):align(o,d);break; /* set: the finger is off it, so bring the two songs together again */
+      case 'grid':d.per=m.per;d.off=m.off;if(m.set&&d.play){if(d.sync)step(d);else after(d).forEach(x=>{if(x.play)align(x,d)})}break; /* set: the finger is off it, so bring the two songs together again */
       case 'split':spt=m.on?1:0;break; /* for headphones: each song in its own ear, whole and at full level, whatever the faders say, so one can be heard before it's brought in */
-      case 'mix':D[0].gt=m.a;D[1].gt=m.b}},
-    run(L,R){
-      const N=L.length,s0=sp,ds=Math.max(-.1,Math.min(.1,spt-sp))/N;sp=Math.abs(spt-sp)<.1?spt:sp+ds*N;L.fill(0);if(R!==L)R.fill(0);
+      case 'slot':slot=m.on?m.d:-1;break; /* the deck the friend's mix is on */
+      case 'mix':d.gt=m.a;D[d.i+1].gt=m.b;break;
+      case 'fix':{ /* a friend's deck: bring it to where it is on their phone, which was at pos at the time at. A little out, it plays under 1% faster or slower until it's back */
+        if(!d.n||d.grab)break;if(m.sync&&m.to!==d.i){if(!d.sync||d.to!==m.to){after(d).forEach(x=>{x.to=m.to});D[m.to].sync=false;d.to=m.to;d.sync=true}}else{d.sync=false;d.rate=m.rate}
+        d.la=m.la;d.lb=m.lb;const f=eff(d)*d.sr,len=d.lb-d.la;let p=m.pos+(m.play?(now-m.at)*f:0);if(d.lb&&m.pos<d.lb)while(p>=d.lb)p-=len;p=Math.max(0,Math.min(d.n,p));
+        if(m.play!==d.play){d.play=m.play;if(m.play){jump(d,p);if(d.sync&&d.to<2)step(d);break}}
+        let e=p-d.pos;if(d.lb&&Math.abs(e)>len/2)e-=Math.round(e/len)*len;
+        if(!m.play){if(Math.abs(e)>1)jump(d,p);break}
+        if(d.sync&&d.to<2&&D[d.to].play&&d.per&&D[d.to].per){ /* it follows one of this phone's own, so go by the beat: as far behind it as it is on their phone, which is nought unless they've slid it, and on the same beat */
+          const q=lag(d,D[d.to])-m.ph;e=(q+Math.round(e/d.per-q))*d.per;if(Math.abs(e)<f*.0005)break;if(Math.abs(e)>f*.004)jump(d,d.pos+e);else d.cor=e;break}
+        if(Math.abs(e)>f*(m.hard?.004:.06)){jump(d,d.pos+e);after(d).forEach(x=>{if(x.play)align(x,d)})}else{d.cor=Math.abs(e)<f*.0005?0:e;after(d).forEach(x=>{x.cor=d.cor/f*eff(x)*x.sr})}}}},
+    run(L,R,t){
+      now=t+L.length/rate;const N=L.length,s0=sp,ds=Math.max(-.1,Math.min(.1,spt-sp))/N;sp=Math.abs(spt-sp)<.1?spt:sp+ds*N;L.fill(0);if(R!==L)R.fill(0);
+      for(const d of D){ /* knobs and faders glide, on an empty deck too: the friend's mix may be on it */
+        d.g0=d.g;d.g=d.gt;for(let k=0;k<3;k++)if(d.eq[k]!==d.et[k]||!d.ec){const e=d.et[k]-d.eq[k];d.eq[k]=Math.abs(e)<.05?d.et[k]:d.eq[k]+e*.25;if(!d.ec)d.ec=[null,null,null];d.ec[k]=band(k,d.eq[k])}
+        if(d.f!==d.ft){const e=d.ft-d.f,was=d.f;d.f=Math.abs(e)<.002?d.ft:d.f+Math.max(-.03,Math.min(.03,e*.2));if(was*d.f<0)d.f=0;if(d.f)d.fc=sweep(d.f)}}
       for(const d of D){
         if(!d.n)continue;const base=eff(d)*d.sr/rate;let inc=0,want=0;
-        if(d.grab){const v=Math.max(-12,Math.min(12,(d.to-d.pos)/(rate*.02)));d.v+=(v-d.v)*.35;inc=d.v;want=Math.min(1,Math.abs(inc)*5)}
-        else if(d.play){inc=base;want=1;if(d.slip){let s=Math.max(-base*.7,Math.min(base*.7,d.slip/(rate*.05)));if(Math.abs(d.slip)<1)s=d.slip/N;d.slip-=s*N;inc+=s}}
+        if(d.grab){const v=Math.max(-12,Math.min(12,(d.want-d.pos)/(rate*.02)));d.v+=(v-d.v)*.35;inc=d.v;want=Math.min(1,Math.abs(inc)*5)}
+        else if(d.play){inc=base;want=1;if(d.slip){let s=Math.max(-base*.7,Math.min(base*.7,d.slip/(rate*.05)));if(Math.abs(d.slip)<1)s=d.slip/N;d.slip-=s*N;inc+=s}if(d.cor){const c=Math.max(-base*.008,Math.min(base*.008,d.cor/N));d.cor=Math.abs(d.cor-c*N)<.01?0:d.cor-c*N;inc+=c}}
         else inc=d.env>.001?base:0;
-        const st=1/FADE,dg=(d.gt-d.g)/N;
-        for(let k=0;k<3;k++)if(d.eq[k]!==d.et[k]||!d.ec){const e=d.et[k]-d.eq[k];d.eq[k]=Math.abs(e)<.05?d.et[k]:d.eq[k]+e*.25;if(!d.ec)d.ec=[null,null,null];d.ec[k]=band(k,d.eq[k])}
-        const on=d.eq.some(Boolean);if(!on||d.env<1e-6)d.es.fill(0);
-        if(d.f!==d.ft){const e=d.ft-d.f,was=d.f;d.f=Math.abs(e)<.002?d.ft:d.f+Math.max(-.03,Math.min(.03,e*.2));if(was*d.f<0)d.f=0;if(d.f)d.fc=sweep(d.f)}
-        if(!d.f||d.env<1e-6)d.fs.fill(0);
+        const st=1/FADE,dg=(d.g-d.g0)/N;let dv=d.g0;
+        const own=d.i<2,on=d.eq.some(Boolean),c=own?null:D[slot],con=!!c&&c.eq.some(Boolean);if(!on||d.env<1e-6)d.es.fill(0);if(!d.f||d.env<1e-6)d.fs.fill(0);if(!con||d.env<1e-6)d.es2.fill(0);if(!c||!c.f||d.env<1e-6)d.fs2.fill(0);const ear=own?d.i:slot;
         for(let i=0;i<N;i++){
-          d.env+=Math.max(-st,Math.min(st,want-d.env));d.g+=dg;const a=d.env/32768;
+          d.env+=Math.max(-st,Math.min(st,want-d.env));dv+=dg;const a=d.env/32768;
           if(a>1e-9){let l=at(d.L,d.n,d.pos),r=d.R===d.L?l:at(d.R,d.n,d.pos);
             if(d.of>0){const f=d.of/FADE;l=l*(1-f)+at(d.L,d.n,d.old)*f;r=r*(1-f)+at(d.R,d.n,d.old)*f}
-            l*=a;r*=a;if(on){l=tone(d,l,0);r=tone(d,r,6)}if(d.f){l=cut(d,l,0);r=cut(d,r,4)}
-            if(s0||ds){const s=s0+ds*i,x=(l+r)*.5*s,g=d.g*(1-s);L[i]+=l*g;R[i]+=r*g;(d===D[0]?L:R)[i]+=x}else{L[i]+=l*d.g;R[i]+=r*d.g}}
+            l*=a;r*=a;if(on){l=tone(d,d.es,l,0);r=tone(d,d.es,r,6)}if(d.f){l=cut(d,d.fs,l,0);r=cut(d,d.fs,r,4)}
+            let g=dv,w=1;if(!own){if(!c)l=r=0;else{if(con){l=tone(c,d.es2,l,0);r=tone(c,d.es2,r,6)}if(c.f){l=cut(c,d.fs2,l,0);r=cut(c,d.fs2,r,4)}w=dv;g=dv*(c.g0+(c.g-c.g0)*(i+1)/N)}}
+            if(s0||ds){const s=s0+ds*i,x=(l+r)*.5*s*w,z=g*(1-s);L[i]+=l*z;R[i]+=r*z;(ear===0?L:R)[i]+=x}else{L[i]+=l*g;R[i]+=r*g}}
           if(d.of>0){d.of--;d.old+=inc}
           d.pos+=inc;if(d.lb&&d.play&&!d.grab&&d.pos>=d.lb){d.old=d.pos;d.of=FADE;d.pos=d.la+(d.pos-d.la)%(d.lb-d.la)}}
         if(d.pos<0)d.pos=0;if(d.pos>=d.n){d.pos=d.n;if(!d.grab)d.play=false}}
@@ -3407,11 +3427,11 @@ function djCore(rate){
       for(const d of D)if(d.rest>=0&&(d.play||d.grab||d.env<.001)){if(!d.play&&!d.grab)d.pos=d.rest;d.rest=-1}
       /* two loud songs together can go over the top: turn down at once, come back slowly */
       for(let i=0;i<N;i++){const p=Math.max(Math.abs(L[i]),Math.abs(R[i]));lim=Math.min(1,lim+.4/rate);if(p*lim>.98)lim=.98/p;L[i]*=lim;if(R!==L)R[i]*=lim}},
-    say:()=>D.map(d=>({pos:d.pos,rate:eff(d),play:d.play,sync:d.sync,hold:d.grab,la:d.la,lb:d.lb,go:d.go}))}}
-const DJW=()=>'const core=('+djCore+')(sampleRate);registerProcessor("crate-dj",class extends AudioWorkletProcessor{constructor(){super();this.k=0;this.port.onmessage=e=>{const o=core.msg(e.data);if(o)this.port.postMessage({old:o},o);this.k=0}}process(i,o){const c=o[0];core.run(c[0],c[1]||c[0]);if(this.k--<=0){this.k=7;this.port.postMessage({at:currentTime,d:core.say()})}return true}})';
-const djDeck=()=>({t:null,busy:0,tok:0,n:0,sr:44100,per:0,off:0,pos:0,at:0,rate:1,play:false,sync:false,hold:false,hi:null,lo:null,cue:null,fix:0,la:0,lb:0,go:0});
+    say:()=>D.map(d=>({pos:d.pos,rate:eff(d),play:d.play,sync:d.sync,to:d.to,ph:d.sync&&d.play&&d.per&&D[d.to].per&&D[d.to].play?lag(d,D[d.to]):0,hold:d.grab,la:d.la,lb:d.lb,go:d.go}))}}
+const DJW=()=>'const core=('+djCore+')(sampleRate);registerProcessor("crate-dj",class extends AudioWorkletProcessor{constructor(){super();this.k=0;this.port.onmessage=e=>{const o=core.msg(e.data);if(o)this.port.postMessage({old:o},o);this.k=0}}process(i,o){const c=o[0];core.run(c[0],c[1]||c[0],currentTime);if(this.k--<=0){this.k=7;this.port.postMessage({at:currentTime,d:core.say()})}return true}})';
+const djDeck=()=>({t:null,busy:0,tok:0,n:0,sr:44100,per:0,off:0,pos:0,at:0,rate:1,play:false,sync:false,to:0,hold:false,hi:null,lo:null,cue:null,fix:0,la:0,lb:0,go:0});
 const DJPS=400; /* waveform points a second: fine enough to see where a beat starts */
-let dj={on:false,spare:[],back:null,mix:[],ctx:null,send:null,x:0,view:'decks',d:[djDeck(),djDeck()],list:'all',lag:0,raf:0,lock:null,leave:0,tempo:-1,grid:null,solo:null,split:false};
+let dj={on:false,spare:[],back:null,mix:[],ctx:null,send:null,x:0,view:'decks',d:[djDeck(),djDeck()],list:'all',lag:0,raf:0,lock:null,leave:0,tempo:-1,grid:null,solo:null,split:false,raw:null,two:null};
 try{if(localStorage.getItem('crate-dj')==='waves')dj.view='waves'}catch(e){}
 const djAny=()=>dj.d.some(d=>d.play);
 
@@ -3478,15 +3498,43 @@ async function djStart(){
   if(dj.ctx){dj.ctx.resume().catch(()=>{});return !!dj.send}
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
   const c=dj.ctx=new AC({latencyHint:'interactive'});c.resume().catch(()=>{});
-  const heard=m=>{if(m.old){if(dj.back)dj.back(m.old);else m.old.forEach(djDrop);return}const now=performance.now()/1000,l=m.at-now;dj.lag=dj.lag&&Math.abs(l-dj.lag)<.15?dj.lag+(l-dj.lag)*.05:l;m.d.forEach((s,i)=>{const d=dj.d[i];if(!d.n)return;const ch=d.play!==s.play||d.lb!==s.lb||d.la!==s.la||d.sync!==s.sync||Math.abs(d.rate-s.rate)>1e-5;Object.assign(d,s,{at:m.at},performance.now()<d.fix?{pos:d.pos}:null);if(ch)djUI()})};
+  const heard=m=>{if(m.old){if(dj.back)dj.back(m.old);else m.old.forEach(djDrop);return}const now=performance.now()/1000,l=m.at-now;dj.lag=dj.lag&&Math.abs(l-dj.lag)<.15?dj.lag+(l-dj.lag)*.05:l;m.d.forEach((s,i)=>{const d=dj.d[i];if(!d||!d.n)return;const ch=d.play!==s.play||d.lb!==s.lb||d.la!==s.la||d.sync!==s.sync||d.to!==s.to||Math.abs(d.rate-s.rate)>1e-5;Object.assign(d,s,{at:m.at},performance.now()<d.fix?{pos:d.pos}:null);if(ch)djUI()})};
   c.onstatechange=()=>{if(dj.on&&c.state!=='running'&&!document.hidden)c.resume().catch(()=>{});djUI()};
   try{
     if(!c.audioWorklet)throw 0;const u=URL.createObjectURL(new Blob([DJW()],{type:'text/javascript'}));try{await c.audioWorklet.addModule(u)}finally{URL.revokeObjectURL(u)}
-    const n=new AudioWorkletNode(c,'crate-dj',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});n.connect(c.destination);n.port.onmessage=e=>heard(e.data);dj.send=(m,x)=>n.port.postMessage(m,x||[])}
+    const n=new AudioWorkletNode(c,'crate-dj',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});n.connect(c.destination);n.port.onmessage=e=>heard(e.data);dj.raw=(m,x)=>n.port.postMessage(m,x||[])}
   catch(e){ /* no audio thread to run on: do it here instead */
     if(!c.createScriptProcessor){c.close().catch(()=>{});dj.ctx=null;return false}
-    const core=djCore(c.sampleRate),n=dj.keep=c.createScriptProcessor(2048,0,2);n.onaudioprocess=e=>{const o=e.outputBuffer;core.run(o.getChannelData(0),o.getChannelData(1));heard({at:e.playbackTime,d:core.say()})};n.connect(c.destination);dj.send=m=>{const old=core.msg(m);if(old)heard({old})}}
+    const core=djCore(c.sampleRate),n=dj.keep=c.createScriptProcessor(2048,0,2);n.onaudioprocess=e=>{const o=e.outputBuffer;core.run(o.getChannelData(0),o.getChannelData(1),e.playbackTime);heard({at:e.playbackTime,d:core.say()})};n.connect(c.destination);dj.raw=m=>{const old=core.msg(m);if(old)heard({old})}}
+  dj.send=(m,x)=>{dj.raw(m,x);if(dj.two)djTell(m)};
   djMix();djTone(0);djTone(1);return true}
+/* ---- with a friend ----
+   Both phones hold all four songs and make the whole mix themselves, so nobody's sound is sent. What goes across is each DJ's moves, as they make them,
+   and now and then where their two songs are, which puts the other phone right. On each phone its own decks are 0 and 1, so a friend's 0 is 2 here (^2).
+   Times go across on the leader's clock, and mean when a moment is heard, so each phone's own sound delay is allowed for. dj.two is there while two are mixing. */
+const DJMOVE={play:0,seek:1,by:0,step:0,eq:1,loop:0,rate:1,sync:0,grab:0,drag:2,nudge:2,grid:1,mix:1}; /* 1: only the latest counts. 2: they add up */
+const djTwo=()=>({q:[],tm:0,busy:0,said:0,hard:false,sent:0,got:0,since:0});
+const djClock=()=>lt.host?0:lt.off||0,djWhen=t=>(t-dj.lag+djLate()+(lt.nudge||0))*1000+djClock(),djThen=w=>(w-djClock())/1000-djLate()+dj.lag-(lt.nudge||0);
+function djTell(m){
+  const w=dj.two,k=DJMOVE[m.t];if(k===undefined||!(m.d<2))return;const q=w.q,a=q.filter(x=>x.d===m.d).pop();
+  if(k&&a&&a.t===m.t&&!a.set){if(k===2)a.by+=m.by;else Object.assign(a,m)}else q.push(Object.assign({},m));
+  if(!k||m.set||m.t==='seek'){w.busy=performance.now();w.hard=true;w.since=w.sent+1}
+  if(!k&&lt.direct)djFlush();else if(!w.tm)w.tm=setTimeout(djFlush,lt.direct?30:250)}
+function djFlush(){const w=dj.two;if(!w)return;clearTimeout(w.tm);w.tm=0;if(w.q.length&&together())ltSend({t:'dj',i:++w.sent,m:w.q.splice(0)})}
+/* where this phone's songs are. Not straight after a move, when the sound engine may not have got to it yet */
+function djSay(){
+  const w=dj.two,now=performance.now();if(!w||!together()||w.q.length||now-w.busy<80||now-w.said<(w.hard?0:lt.direct?500:2000))return;
+  w.said=now;ltSend({t:'djs',k:w.got,h:w.hard,d:dj.d.slice(0,2).map(d=>d.n?{p:d.pos,w:djWhen(d.at),r:d.rate,on:d.play,y:d.sync,o:d.to,f:d.ph||0,g:d.hold,a:d.la,b:d.lb}:null)});w.hard=false}
+/* faders and knobs as they stand, for a phone that has just joined */
+function djAll(){djMix();[0,1].forEach(djTone)}
+function djGot(m){
+  if(!dj.two||!dj.raw)return;const ok=v=>typeof v==='number'&&isFinite(v),deck=v=>v===0||v===1||v===2||v===3;
+  if(m.t==='dj'){dj.two.got=num(m.i);for(const x of Array.isArray(m.m)?m.m.slice(0,200):[]){
+    if(!x||!(x.t in DJMOVE)||x.d!==0&&x.d!==1||x.o!==undefined&&!deck(x.o)||x.t==='mix'&&x.d||['pos','by','rate','per','off','a','b','f','beats'].some(k=>x[k]!==undefined&&!ok(x[k]))||x.t==='eq'&&!(Array.isArray(x.v)&&x.v.length===3&&x.v.every(ok)))continue;
+    dj.raw(Object.assign({},x,{d:x.d^2},x.o===undefined?null:{o:x.o^2}))}}
+  else if(m.t==='djs'&&num(m.k)>=dj.two.since&&!(!lt.host&&lt.off===null)) /* one they sent before this phone's last move reached them is out of date */
+    (Array.isArray(m.d)?m.d.slice(0,2):[]).forEach((x,i)=>{if(!x||x.g||![x.p,x.w,x.r,x.a,x.b,x.f].every(ok)||!deck(x.o))return;
+    dj.raw({t:'fix',d:i^2,pos:x.p,at:djThen(x.w),rate:x.r,play:!!x.on,sync:!!x.y,to:x.o^2,ph:x.f,la:x.a,lb:x.b,hard:!!m.h})})}
 /* where each song is, as heard: the picture waits for the sound's delay. An iPhone reported about 0.26 s on wired headphones while its own recording
    had the sound with no such delay, which put the waveform and Set cue well behind the music. So there, believe only what a wire could take. go is where it last started or
    jumped to: until that's heard the picture stays there, or it would slide back to before the cue point */
@@ -3698,7 +3746,7 @@ function djClose(sure){
   if(!dj.on)return;if(!sure&&djAny()&&Date.now()-dj.leave>3000){dj.leave=Date.now();toast('Tap again to stop the music and leave.',false,3000);return}
   dj.on=false;cancelAnimationFrame(dj.raf);dj.raf=0;dj.d=dj.d.map(d=>Object.assign(djDeck(),{tok:d.tok+1}));
   dj.spare.forEach(djDrop);dj.spare=[];dj.back=null;
-  const c=dj.ctx;dj.ctx=dj.send=dj.keep=null;dj.lag=0;if(c){c.onstatechange=null;c.close().catch(()=>{})} /* gives the memory back */
+  const c=dj.ctx;dj.ctx=dj.send=dj.raw=dj.keep=dj.two=null;dj.lag=0;if(c){c.onstatechange=null;c.close().catch(()=>{})} /* gives the memory back */
   if(dj.lock){dj.lock.release().catch(()=>{});dj.lock=null}$('#dj').hidden=true;$('#dj').innerHTML='';if(!dj.solo)$('#toast').classList.remove('show');dj.solo=null}
 /* keep the screen lit while mixing */
 async function djAwake(){try{if(dj.on&&!document.hidden&&navigator.wakeLock){const l=await navigator.wakeLock.request('screen');if(dj.on)dj.lock=l;else l.release()}}catch(e){}}
