@@ -1037,7 +1037,7 @@ miniBar.addEventListener('click',e=>{e.stopPropagation();if(!miniTap||!e.detail)
 miniBar.addEventListener('keydown',e=>{const k={ArrowLeft:-5,ArrowDown:-5,ArrowRight:5,ArrowUp:5}[e.key];if(k){e.preventDefault();e.stopPropagation();seekBy(k)}});
 
 /* ---------- library ---------- */
-const VER='1.18.0';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.18.1';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -2165,9 +2165,33 @@ if(!VIS.some(v=>v[0]===vis))vis='pulse';
 const NB=16,CH=NB+1,FPS=30,envMem=new Map(),envBusy=new Set();
 function setVis(v){vis=v;try{localStorage.setItem('crate-vis',v)}catch(e){}rings=[];$('#npArt').style.transform='';visLabel();visWake()}
 function visLabel(){$('#npStage').dataset.vis=vis;const b=$('#chVis');b.textContent='Visual: '+VIS.find(v=>v[0]===vis)[1];b.classList.toggle('on',vis!=='off')}
-async function makeEnv(raw){
-  const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext;let buf=null;
-  for(const r of [11025,22050,44100]){try{buf=await new AC(1,1,r).decodeAudioData(raw.slice(0));break}catch(e){}}
+/* A WAV is plain numbers, so read it a piece at a time and keep a small mono copy. Decoding a long one whole can need more memory than a phone gives.
+   Returns null when it isn't a WAV this can read. */
+async function wavPcm(b){
+  const view=async(p,n)=>new DataView(await b.slice(p,p+n).arrayBuffer()),h=await view(0,12);
+  if(h.byteLength<12||h.getUint32(0)!==0x52494646||h.getUint32(8)!==0x57415645)return null; /* RIFF, WAVE */
+  let p=12,fmt=0,ch=0,sr=0,al=0,bits=0,size=0;
+  for(;;){
+    const c=await view(p,8);if(c.byteLength<8)return null;
+    const id=c.getUint32(0),n=c.getUint32(4,true);p+=8;
+    if(id===0x64617461){size=Math.min(n,b.size-p);break} /* data */
+    if(id===0x666d7420){const f=await view(p,Math.min(n,40));if(f.byteLength<16)return null; /* fmt */
+      fmt=f.getUint16(0,true);ch=f.getUint16(2,true);sr=f.getUint32(4,true);al=f.getUint16(12,true);bits=f.getUint16(14,true);
+      if(fmt===0xFFFE&&f.byteLength>=26)fmt=f.getUint16(24,true)}
+    p+=n+(n&1)}
+  const B=bits/8;if(!ch||!sr||al!==ch*B||!(fmt===1?[1,2,3,4].includes(B):fmt===3&&(B===4||B===8)))return null;
+  const get=fmt===3?(B===4?(v,o)=>v.getFloat32(o,true):(v,o)=>v.getFloat64(o,true)):
+    B===1?(v,o)=>(v.getUint8(o)-128)/128:B===2?(v,o)=>v.getInt16(o,true)/32768:B===3?(v,o)=>(v.getInt8(o+2)*65536+v.getUint16(o,true))/8388608:(v,o)=>v.getInt32(o,true)/2147483648;
+  const k=Math.max(1,Math.floor(sr/11025)),two=ch>1,n=Math.floor(size/al/k),out=new Float32Array(n),step=Math.max(1,Math.floor(2e6/(al*k)));
+  if(!n)return null;
+  for(let i=0;i<n;i+=step){
+    const m=Math.min(step,n-i),v=await view(p+i*k*al,m*k*al);
+    for(let j=0,o=0;j<m;j++){let x=0;for(let q=0;q<k;q++,o+=al)x+=two?(get(v,o)+get(v,o+B))*.5:get(v,o);out[i+j]=x/k}
+    await tick()}
+  return {sampleRate:sr/k,length:n,numberOfChannels:1,getChannelData:()=>out}}
+async function makeEnv(raw,buf){
+  const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  if(!buf)for(const r of [11025,22050,44100]){try{buf=await new AC(1,1,r).decodeAudioData(raw.slice(0));break}catch(e){}}
   if(!buf)throw new Error('decode');
   const sr=buf.sampleRate,n=buf.length,a=buf.getChannelData(0),b=buf.numberOfChannels>1?buf.getChannelData(1):a;
   let N=512;while(N*2<=sr*0.05)N*=2;
@@ -2194,8 +2218,8 @@ async function loadEnv(t){
   try{
     if(db){const r=await reqP(db.transaction('blobs').objectStore('blobs').get('env:'+t.id));if(r&&r.ch===CH)v=new Uint8Array(r.env)}
     if(!v){
-      let raw=curBId===t.id&&curB&&curB._buf;if(!raw){const b=await getPlayable(t.id);raw=b&&b._buf}
-      if(raw){v=await makeEnv(raw);
+      const b=curBId===t.id&&curB||await getPlayable(t.id),pcm=b&&await wavPcm(b).catch(()=>null);
+      if(pcm||b&&b._buf){v=await makeEnv(b._buf,pcm);
         if(db&&tracks.has(t.id)){const x=db.transaction('blobs','readwrite');x.objectStore('blobs').put({env:v.buffer,ch:CH},'env:'+t.id);await txDone(x).catch(()=>{})}}}
   }catch(e){}
   if(!v&&cur===t)toast("The visualiser can't read this song, but it will still play.",false,4000);
