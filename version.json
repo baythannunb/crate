@@ -1,6 +1,13 @@
 {
- "v": "1.9.0",
+ "v": "1.10.0",
  "log": [
+  {
+   "v": "1.10.0",
+   "new": [
+    "A step-by-step start for new people: make folders for your music and backups, add songs, play one, back up, and pick your settings",
+    "Already using Crate? Find it in Settings, under How to use Crate"
+   ]
+  },
   {
    "v": "1.9.0",
    "new": [
