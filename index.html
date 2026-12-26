@@ -199,7 +199,8 @@ window.introDone=new Promise(done=>{
 <div id="tip" hidden role="status"></div>
 <div id="toast" role="status"></div>
 <input type="file" id="restore" class="sr" accept=".json,application/json">
-<input type="file" id="pick" class="sr" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac" multiple>
+<input type="file" id="pick" class="sr" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.zip" multiple>
+<input type="file" id="pickShared" class="sr" accept=".zip,application/zip" multiple>
 
 <style>
 /* header */
@@ -538,18 +539,6 @@ async function loadAll(){
     lists=await reqP(db.transaction('lists').objectStore('lists').getAll());lists.sort((a,b)=>a.created-b.created)
   }catch(e){db=null;storageWarn=true}}
 
-/* ---------- the same song on two phones ----------
-   Exact: the files hold the same bytes. Loose: same title and artist, and lengths within 2 seconds. */
-async function songHash(t){
-  if(t.sha)return t.sha;const b=await dbGetBlob(t.id);if(!b)return '';
-  t.sha=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');
-  dbPutTrack(t,null).catch(()=>{});return t.sha}
-async function matchSong(s,loose){
-  const all=[...tracks.values()].filter(t=>!t.missing);
-  if(s.sha)for(const t of all)if(t.size===s.size&&await songHash(t).catch(()=>'')===s.sha)return t;
-  if(!loose)return null;const k=plain(s.title||'')+'|'+plain(s.artist||'');
-  return all.filter(t=>plain(t.title)+'|'+plain(t.artist||'')===k&&Math.abs((t.dur||0)-(s.dur||0))<=2).sort((a,b)=>Math.abs(a.dur-s.dur)-Math.abs(b.dur-s.dur))[0]||null}
-
 /* ---------- artwork ---------- */
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 const phCache={};
@@ -583,6 +572,7 @@ function getDur(f){return new Promise(res=>{
   const fin=d=>{if(done)return;done=true;URL.revokeObjectURL(u);a.removeAttribute('src');res(isFinite(d)?d:0)};
   a.preload='metadata';a.onloadedmetadata=()=>fin(a.duration);a.onerror=()=>fin(0);setTimeout(()=>fin(0),5000);a.src=u})}
 async function importFiles(fl){
+  const z=pickTo?null:[...fl].filter(f=>/\.zip$/i.test(f.name));if(z&&z.length){for(const f of z)await plOpen(f);if(z.length===fl.length)return}
   const files=[...fl].filter(f=>/^audio\//.test(f.type)||/\.(mp3|wav|wave|m4a|aac|flac|ogg|oga)$/i.test(f.name));
   if(!files.length){toast('No audio files picked. Crate takes MP3, WAV and M4A.');return}
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
@@ -616,7 +606,7 @@ async function importFiles(fl){
 let toastT=0;
 function toast(m,sticky,ms){const e=$('#toast');e.textContent=m;e.classList.add('show');clearTimeout(toastT);if(!sticky)toastT=setTimeout(()=>e.classList.remove('show'),ms||(storageWarn&&/Not saved/.test(m)?6000:2600))}
 function openModal(html){if(!/^Adding/.test($('#toast').textContent))$('#toast').classList.remove('show');const m=$('#modal');m.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+html+'</div>';m.hidden=false}
-function closeModal(){camStop();if(lt&&!lt.open)ltEnd('',true);const m=$('#modal');m.hidden=true;m.innerHTML='';shr=null}
+function closeModal(){camStop();if(lt&&!lt.open)ltEnd('',true);const m=$('#modal');m.hidden=true;m.innerHTML='';shr=pls=null}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 
 /* ---------- player ---------- */
@@ -884,7 +874,7 @@ seek.addEventListener('change',()=>{if(cur&&isFinite(+seek.value))userSeek(+seek
 seek.addEventListener('pointerup',()=>{setTimeout(()=>{dragging=false},50)});
 
 /* ---------- library ---------- */
-const VER='1.4.0';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.6.0';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -968,7 +958,7 @@ function render(){
   }else if(ui.tab==='albums'){
     h+='<div class="grid">'+group(albumOf).map(g=>'<button class="card" data-act="detail" data-kind="album" data-key="'+esc(g[0])+'"><img src="'+esc(groupArt(g[1]))+'" alt="" loading="lazy"><b>'+esc(g[0])+'</b><span>'+(uniq(g[1].map(artistOf)).length>1?'Various artists':esc(artistOf(g[1][0])))+'</span></button>').join('')+'</div>';
   }else{
-    h+='<div class="bar"><button class="btn pri" data-act="newlist"><svg class="ic"><use href="#i-plus"/></svg>New playlist</button></div><div class="grid">'+favRow()+lists.map(l=>{const n=l.ids.filter(id=>tracks.has(id)).length;return '<button class="card" data-act="detail" data-kind="list" data-key="'+l.id+'">'+coverHTML(l)+'<b>'+esc(l.name)+'</b><span>'+plural(n)+'</span></button>'}).join('')+'</div>';
+    h+='<div class="bar"><button class="btn pri" data-act="newlist"><svg class="ic"><use href="#i-plus"/></svg>New playlist</button><button class="btn" data-act="plopen">Open shared</button></div><div class="grid">'+favRow()+lists.map(l=>{const n=l.ids.filter(id=>tracks.has(id)).length;return '<button class="card" data-act="detail" data-kind="list" data-key="'+l.id+'">'+coverHTML(l)+'<b>'+esc(l.name)+'</b><span>'+plural(n)+'</span></button>'}).join('')+'</div>';
   }
   const top=v.scrollTop;v.innerHTML=h;v.scrollTop=top;setHeader();selBar();
   if(!ui.detail&&ui.tab==='songs')storageLine();
@@ -1011,12 +1001,127 @@ async function shareSong(id){
   const say=m=>{const e=$('#shSt');if(e&&shr===s)e.textContent=m};
   try{
     if(!s.file){say('getting it ready…');try{await s.p}catch(e){closeModal();toast("Couldn't read the saved copy of \""+t.title+'". Try adding that file again.',false,7000);return}if(shr!==s)return}
-    const f=s.file;
-    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});say('')}
-    else{saveBlob(f);toast('Saved to your downloads')}
-    if(shr===s)closeModal()}
-  catch(e){const n=e&&e.name;if(n==='AbortError')say('');else if(n==='NotAllowedError')say('ready, tap again');else{say('');toast("Couldn't share that song.")}}
+    const how=await sendFile(s.file);say(how==='again'?'ready, tap again':'');if(how==='sent'&&shr===s)closeModal()}
   finally{s.busy=false}}
+async function sendFile(f){ /* sent, cancel, again (the phone wants a fresh tap) or fail */
+  try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else{saveBlob(f);toast('Saved to your downloads')}return 'sent'}
+  catch(e){const n=e&&e.name;if(n==='AbortError')return 'cancel';if(n==='NotAllowedError')return 'again';toast("Couldn't share that.");return 'fail'}}
+
+/* ---------- the same song on two phones ----------
+   Exact: the files have the same bytes. Same bytes means same size, so only songs of that size are ever hashed.
+   Loose: same title and artist and a length within 2 seconds, for another format or other tags. */
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''),shaOf=async buf=>hex(await crypto.subtle.digest('SHA-256',buf));
+async function songHash(t){
+  if(t.sha)return t.sha;const b=await dbGetBlob(t.id);if(!b||!b.size)return '';
+  t.sha=await shaOf(await b.arrayBuffer());dbPutTrack(t,null).catch(()=>{});return t.sha}
+async function matchSong(s,loose){
+  const all=[...tracks.values()].filter(t=>!t.missing);
+  if(s.sha)for(const t of all)if(t.size===s.size&&await songHash(t).catch(()=>'')===s.sha)return t;
+  if(!loose||!plain(s.title||''))return null;
+  const k=x=>plain(x.title||'')+'|'+plain(x.artist||''),off=t=>Math.abs((t.dur||0)-(s.dur||0));
+  return all.filter(t=>k(t)===k(s)&&off(t)<=2).sort((a,b)=>off(a)-off(b))[0]||null}
+
+/* ---------- sharing a playlist ----------
+   One zip file: the songs as they are, and crate-playlist.json saying what the playlist is. Nothing is compressed, so it is only copied.
+   A long playlist goes in several files that each hold the whole list and some of the songs, because phones run out of memory on big files.
+   Favourites, notes, status and markers are never put in. */
+const PLJSON='crate-playlist.json',PLMAX=150e6;
+const CRCT=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?c>>>1^0xEDB88320:c>>>1;t[i]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRCT[(c^u[i])&255]^c>>>8;return (c^0xFFFFFFFF)>>>0}
+function zipMake(files){ /* files: name, body, size, crc */
+  const out=[],dir=[];let at=0,dl=0;const d=new Date(),time=d.getHours()<<11|d.getMinutes()<<5|d.getSeconds()>>1,day=(d.getFullYear()-1980)<<9|(d.getMonth()+1)<<5|d.getDate();
+  const head=(f,n,central)=>{const b=new Uint8Array((central?46:30)+n.length),v=new DataView(b.buffer);let p=0;const w2=x=>{v.setUint16(p,x,true);p+=2},w4=x=>{v.setUint32(p,x,true);p+=4};
+    w4(central?0x02014b50:0x04034b50);if(central)w2(20);w2(20);w2(0x800);w2(0);w2(time);w2(day);w4(f.crc);w4(f.size);w4(f.size);w2(n.length);w2(0);
+    if(central){w2(0);w2(0);w2(0);w4(0);w4(at)}b.set(n,p);return b};
+  for(const f of files){const n=new TextEncoder().encode(f.name),c=head(f,n,true);dir.push(c);dl+=c.length;out.push(head(f,n,false),f.body);at+=30+n.length+f.size}
+  const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,dl,true);e.setUint32(16,at,true);
+  return [...out,...dir,e.buffer]}
+async function zipRead(f){
+  const view=async(a,b)=>new DataView(await f.slice(a,b).arrayBuffer()),from=Math.max(0,f.size-65557),t=await view(from,f.size);
+  let p=t.byteLength-22;while(p>=0&&t.getUint32(p,true)!==0x06054b50)p--;if(p<0)throw new Error('zip');
+  const n=t.getUint16(p+10,true),len=t.getUint32(p+12,true),at=t.getUint32(p+16,true),d=await view(at,at+len),m=new Map();
+  for(let i=0,q=0;i<n;i++){if(d.getUint32(q,true)!==0x02014b50)throw new Error('zip');const nl=d.getUint16(q+28,true);
+    m.set(new TextDecoder().decode(new Uint8Array(d.buffer,q+46,nl)),{how:d.getUint16(q+10,true),len:d.getUint32(q+20,true),size:d.getUint32(q+24,true),at:d.getUint32(q+42,true)});
+    q+=46+nl+d.getUint16(q+30,true)+d.getUint16(q+32,true)}
+  return {names:[...m.keys()],size:k=>m.get(k).size,async get(k){const e=m.get(k),h=await view(e.at,e.at+30);if(h.getUint32(0,true)!==0x04034b50)throw new Error('zip');
+    const a=e.at+30+h.getUint16(26,true)+h.getUint16(28,true),b=f.slice(a,a+e.len);if(e.how===0)return b.arrayBuffer();
+    if(e.how===8&&window.DecompressionStream)return new Response(b.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(); /* zipped again by a computer */
+    throw new Error('zip')}}}
+
+let pls=null;
+const plSongs=l=>l.ids.map(id=>tracks.get(id)).filter(t=>t&&!t.missing);
+function plShare(id){
+  const l=lists.find(x=>x.id===id);if(!l)return;const songs=plSongs(l),gone=l.ids.filter(x=>tracks.has(x)).length-songs.length;if(!songs.length)return;
+  const groups=[[]];let n=0;songs.forEach(t=>{if(n&&n+(t.size||0)>PLMAX){groups.push([]);n=0}groups[groups.length-1].push(t);n+=t.size||0});
+  const size=songs.reduce((a,t)=>a+(t.size||0),0),many=groups.length>1;
+  openModal('<h3>Share playlist</h3><div class="sub">'+esc(l.name)+' · '+plural(songs.length)+' · '+fmtSize(size)+'</div>'+
+    '<button class="item" data-act="plsend"><span id="plGo">'+(many?'Send part 1 of '+groups.length:'Send with the songs')+'</span><small id="plSt"></small></button>'+
+    '<button class="item" data-act="pllist"><span>Send the list only</span><small id="plSt2"></small></button>'+
+    '<div class="note">'+(many?'It\u2019s a big one, so it goes in '+groups.length+' files. Send them all, and they join up on the other phone. ':'')+'The other person saves the file, then in Crate taps Playlists and Open shared. The list only is for someone who already has the songs. Your notes and markers aren\u2019t sent.'+
+    (gone?' '+plural(gone)+' marked MISSING won\u2019t be sent.':'')+'</div><div class="acts"><button class="btn" data-act="closemodal">Close</button></div>');
+  pls={l,songs,groups,part:0,file:null,only:null,busy:false,names:new Map(songs.map((t,i)=>[t.id,'songs/'+String(i+1).padStart(2,'0')+' '+shareName(t,'')]))};plPack(pls,0)}
+/* Packing starts when the sheet opens. pack: null for the list only. Closing the sheet stops it. */
+async function plMake(s,pack,say){
+  const files=[],part=pack===null?[]:s.groups[pack],todo=part.concat(s.songs.filter(t=>!part.includes(t)&&!t.sha));
+  for(let i=0;i<todo.length;i++){
+    if(pls!==s)throw new Error('stop');if(todo.length>1)say('packing '+(i+1)+' of '+todo.length);
+    const t=todo[i];if(i>=part.length){if(!await songHash(t))throw Object.assign(new Error('lost'),{song:t});continue}
+    const b=await dbGetBlob(t.id);if(!b||!b.size)throw Object.assign(new Error('lost'),{song:t});
+    const buf=await b.arrayBuffer();if(!t.sha){t.sha=await shaOf(buf);dbPutTrack(t,null).catch(()=>{})}
+    files.push({name:s.names.get(t.id),body:b,size:buf.byteLength,crc:crc32(new Uint8Array(buf))});await new Promise(r=>setTimeout(r))}
+  if(pls!==s)throw new Error('stop');
+  const c=s.l.cover||{},cover=c.k==='song'?{k:'song',i:s.songs.findIndex(t=>t.id===c.id)}:c.k?c:null;
+  const j=new TextEncoder().encode(JSON.stringify({app:'crate',kind:'playlist',v:1,id:s.l.id,name:s.l.name,cover,withSongs:pack!==null,part:pack===null?1:pack+1,parts:pack===null?1:s.groups.length,
+    songs:s.songs.map(t=>({file:t.file,size:t.size,sha:t.sha,title:t.title,artist:t.artist,album:t.album,dur:t.dur,no:t.no,art:t.art||null,in:pack===null?null:s.names.get(t.id)}))}));
+  files.unshift({name:PLJSON,body:j,size:j.length,crc:crc32(j)});
+  const nm=shareName({title:s.l.name},'').replace(/\.[^.]*$/,'')+(pack===null?' (list only)':s.groups.length>1?' '+(pack+1)+' of '+s.groups.length:'')+' - Crate playlist.zip';
+  return new File(zipMake(files),nm,{type:'application/zip'})}
+const plSay=(s,q)=>m=>{const e=$(q);if(e&&pls===s)e.textContent=m};
+function plPack(s){const say=plSay(s,'#plSt');s.file=null;s.p=plMake(s,s.part,say).then(f=>{s.file=f;say(fmtSize(f.size));return f});s.p.catch(()=>{})}
+function plFail(s,e){if(pls!==s)return;closeModal();
+  toast(e&&e.song?"Couldn't read the saved copy of \""+e.song.title+'". Add that file again, or take it out of the playlist.':"Couldn't pack that playlist.",false,8000)}
+async function plSend(list){
+  const s=pls;if(!s||s.busy)return;s.busy=true;const say=plSay(s,list?'#plSt2':'#plSt');
+  try{
+    let f=list?s.only:s.file;
+    if(!f){try{if(list){f=s.only=await plMake(s,null,say)}else f=await s.p}catch(e){plFail(s,e);return}if(pls!==s)return}
+    const how=await sendFile(f);if(pls!==s)return;
+    say(how==='again'?'ready, tap again':list?'':fmtSize(f.size));if(how!=='sent')return;
+    if(list||s.part+1>=s.groups.length){closeModal();return}
+    s.part++;$('#plGo').textContent='Send part '+(s.part+1)+' of '+s.groups.length;plPack(s)}
+  finally{s.busy=false}}
+
+/* Opening one. The file comes from someone else, so everything in it is checked and nothing in it is used as an id. */
+async function plOpen(f){
+  let z,m,base='';
+  try{z=await zipRead(f);const k=z.names.find(n=>n.split('/').pop()===PLJSON&&!n.startsWith('__MACOSX'));if(!k||z.size(k)>8e7)throw 0;base=k.slice(0,-PLJSON.length);
+    m=JSON.parse(new TextDecoder().decode(await z.get(k)));if(!m||m.app!=='crate'||m.kind!=='playlist'||!Array.isArray(m.songs)||typeof m.id!=='string'||!m.id)throw 0}
+  catch(e){toast("That isn't a playlist from Crate.",false,5000);return}
+  if(m.v>1){toast('That playlist is from a newer Crate. Update yours in Settings, then open it again.',false,7000);return}
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  const str=(x,n)=>typeof x==='string'?x.slice(0,n).trim():'',num=x=>typeof x==='number'&&isFinite(x)&&x>0?x:0,pic=x=>typeof x==='string'&&x.length<4e6&&/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(x)?x:null;
+  const name=str(m.name,60)||'Shared playlist',songs=m.songs.slice(0,3000).map(s=>{s=s||{};return {file:str(s.file,250),size:num(s.size),sha:str(s.sha,64),title:str(s.title,120)||'Untitled',artist:str(s.artist,120),album:str(s.album,120),dur:num(s.dur),no:Math.floor(num(s.no)),art:s.art,in:typeof s.in==='string'?s.in:''}});
+  const ids=[],bad=[],away=[];let n=0;
+  for(let i=0;i<songs.length;i++){
+    const s=songs[i],has=m.withSongs&&s.in&&z.names.includes(base+s.in);toast('Opening '+(i+1)+' of '+songs.length+'…',true);
+    let t=await matchSong(s,!m.withSongs);
+    if(!t&&has)try{
+      const buf=await z.get(base+s.in);if(await shaOf(buf)!==s.sha)throw 0;const type=sniff(new Uint8Array(buf,0,Math.min(16,buf.byteLength)));if(!type)throw 0;
+      const b=new Blob([buf],{type});b._buf=buf;
+      t=[...tracks.values()].find(x=>x.missing&&x.file===s.file&&x.size===buf.byteLength);
+      if(t){t.missing=false;t.sha=s.sha}
+      else{const x=(/\.([a-z0-9]{2,4})$/i.exec(s.file)||[])[1]||EXT[type];t={id:uid(),title:s.title,artist:s.artist,album:s.album,dur:s.dur||await getDur(b),added:Date.now()+i,file:s.file||s.title+'.'+x,size:buf.byteLength,kind:x.toUpperCase()==='WAVE'?'WAV':x.toUpperCase(),art:pic(s.art),no:s.no,sha:s.sha}}
+      try{await dbPutTrack(t,b)}catch(e){memBlobs.set(t.id,b);storageWarn=true}
+      tracks.set(t.id,t);n++;analyseIfNeeded(t)}catch(e){t=null}
+    if(t)ids[i]=t.id;else (has?bad:away).push(s.title)}
+  const got=uniq(ids.filter(Boolean)),parts=m.withSongs&&m.parts>1;
+  if(!got.length){render();toast(bad.length?"Those songs couldn't be read. Ask for the file again.":'You don\u2019t have any of these songs yet. Ask for the playlist to be sent with the songs.',false,8000);return}
+  let l=lists.find(x=>x.from===m.id);const was=!!l,c=m.cover||{};
+  if(l)l.ids=uniq(got.concat(l.ids));else{l={id:uid(),name,ids:got,created:Date.now(),from:m.id.slice(0,60)};lists.push(l)}
+  if(!l.cover){const v=c.k==='mix'?{k:'mix'}:c.k==='name'&&COVC.some(x=>x[0]===c.c)?{k:'name',c:c.c}:c.k==='photo'&&pic(c.d)?{k:'photo',d:c.d}:c.k==='song'&&ids[c.i]?{k:'song',id:ids[c.i]}:null;if(v)l.cover=v}
+  await dbSaveLists();closeModal();sel=null;ord=false;ui.tab='lists';ui.detail={kind:'list',key:l.id};$('#view').scrollTop=0;render();
+  const what=(was?'Updated ':'Added ')+l.name+': '+plural(got.length)+(storageWarn?'. Not saved: storage is full or blocked, so new songs stay only until you close Crate.':'');toast(what,false,storageWarn?8000:4000);
+  if(bad.length||away.length)openModal('<h3>'+esc(l.name)+'</h3><div class="note" style="font-size:14px">'+(bad.length?plural(bad.length)+' couldn\u2019t be read. Ask for the file again.':parts?'This was part '+(Math.floor(num(m.part))||1)+' of '+Math.floor(num(m.parts))+'. Open the other parts to add the rest:':m.withSongs?'Some songs weren\u2019t in the file:':'You don\u2019t have these songs, so they were left out. To get them, ask for the playlist to be sent with the songs.')+'</div><div class="note">'+(bad.length?bad:away).slice(0,40).map(esc).join('<br>')+((bad.length?bad:away).length>40?'<br>and more':'')+'</div><div class="acts"><button class="btn pri" data-act="closemodal">OK</button></div>')}
 function listPicker(id){
   openModal('<h3>Add to playlist</h3>'+
     lists.map(l=>'<button class="item" data-act="addto" data-id="'+id+'" data-list="'+l.id+'">'+esc(l.name)+'<small>'+(l.ids.includes(id)?'in it':l.ids.length)+'</small></button>').join('')+
@@ -1149,7 +1254,7 @@ async function pcAnswer(l,text){const d=unpack(text,'o');if(!d)throw 0;const pc=
   await pc.setRemoteDescription(d);await pc.setLocalDescription(await pc.createAnswer());await pcReady(pc);return pack('a',pc.localDescription.sdp)}
 
 /* the online service: a small part of Supabase Realtime's protocol. It sees a channel name worked out from the code, and locked messages. */
-const ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',hex=u=>[...new Uint8Array(u)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 function wsSay(l,p){if(l.ws&&l.ws.readyState===1&&l.joined)l.ws.send(JSON.stringify({topic:l.topic,event:'broadcast',ref:String(++l.ref),payload:{type:'broadcast',event:'m',payload:Object.assign({f:l.me},p)}}))}
 async function wsStart(l,code){
   l.code=code;l.me=uid();l.ref=0;l.topic='realtime:crate-'+hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('crate together '+code))).slice(0,32);
@@ -1497,7 +1602,7 @@ document.addEventListener('click',e=>{
     case 'selnewlist':{const mv=el.dataset.v==='move';askName('New playlist','',n=>{const l={id:uid(),name:n,ids:[],created:Date.now()};lists.push(l);selAddTo(l.id,mv)},mv?'Create and move':'Create and add');break}
     case 'selstatus':selEach(t=>{t.status=el.dataset.v},el.dataset.v?'Marked '+el.dataset.v:'Status cleared');break;
     case 'seldel':{const ids=selIds();closeModal();sel=null;deleteTracks(ids);break}
-    case 'listmenu':{const l=lists.find(x=>x.id===id);if(l)openModal('<h3>'+esc(l.name)+'</h3><button class="item" data-act="renamelist" data-id="'+id+'">Rename playlist</button><button class="item" data-act="cover" data-id="'+id+'">Change cover</button><button class="item warn" data-act="dellist" data-id="'+id+'">Delete playlist</button><div class="note">Deleting a playlist keeps its songs in Crate.</div>');break}
+    case 'listmenu':{const l=lists.find(x=>x.id===id);if(l)openModal('<h3>'+esc(l.name)+'</h3><button class="item" data-act="renamelist" data-id="'+id+'">Rename playlist</button>'+(plSongs(l).length?'<button class="item" data-act="plshare" data-id="'+id+'">Share playlist</button>':'')+'<button class="item" data-act="cover" data-id="'+id+'">Change cover</button><button class="item warn" data-act="dellist" data-id="'+id+'">Delete playlist</button><div class="note">Deleting a playlist keeps its songs in Crate.</div>');break}
     case 'viscycle':setVis(VIS[(VIS.findIndex(v=>v[0]===vis)+1)%VIS.length][0]);break;
     case 'setintro':try{localStorage.setItem('crate-intro',id)}catch(x){}settingsSheet();break;
     case 'setvis':setVis(id);settingsSheet();break;
@@ -1526,6 +1631,10 @@ document.addEventListener('click',e=>{
     case 'repeat':toggleRepeat();break;
     case 'closemodal':closeModal();break;
     case 'share':shareSong(id);break;
+    case 'plshare':plShare(id);break;
+    case 'plsend':plSend(false);break;
+    case 'pllist':plSend(true);break;
+    case 'plopen':$('#pickShared').click();break;
     case 'pnext':{closeModal();if(ltAsk('after',guest()&&{s:ltRef(id)}))break;if(!cur){startQueue([id],id);break}queue.splice(qi+1,0,id);origQueue.push(id);preloadNext();updateTools();toast('Playing next');break}
     case 'addlist':if(!lists.length){askName('New playlist','',n=>createList(n,id),'Create and add')}else listPicker(id);break;
     case 'addto':{const l=lists.find(x=>x.id===el.dataset.list);if(l){if(!l.ids.includes(id))l.ids.push(id);dbSaveLists();closeModal();render();toast('Added to '+l.name)}break}
@@ -1578,6 +1687,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;const pos=e.target.selectionStart;render();const q=$('#q');if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(x){}}}});
 document.addEventListener('change',e=>{if(e.target.id==='sort'){ui.sort=e.target.value;render()}});
 $('#restore').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)doRestore(f).finally(()=>{e.target.value=''})});
+$('#pickShared').addEventListener('change',async e=>{const x=e.target;try{for(const f of [...x.files])await plOpen(f)}finally{x.value=''}});
 $('#pick').addEventListener('change',e=>{const f=e.target.files;if(f&&f.length)importFiles(f).finally(()=>{e.target.value=''})});
 
 /* ---------- waveform, loop, speed, sleep, favourites ---------- */
@@ -1973,6 +2083,10 @@ const STEP={
   edit:{t:'#modal [data-act=edit]',say:'Tap Change names. It’s the one that says Change song, artist or album name.'},
   editform:{t:'#eOk',hole:'#modal .sheet',say:'Tap Save when done. Change the names first.',end:'#eOk'},
   del:{t:'#modal [data-act=del]',say:'Tap Delete twice. This really deletes the song, so press Stop if you’re only looking.',end:()=>tracks.size},
+  /* two phones */
+  together:{t:'#modal [data-act=together]',say:'Tap Play together.'},
+  ltstart:{t:'#modal [data-act=lthost],#modal [data-act=ltcode]',all:1,say:'Tap a way to connect. Scan if you’re on the same Wi-Fi or hotspot. Use a short code on mobile data.',end:1},
+  ltjoin:{t:'#modal [data-act=ltscan],#modal [data-act=lttype]',all:1,say:'Tap Scan or Type. Pick the one that matches what’s on the other phone.',end:1},
   /* finding songs */
   find:{t:'#q',say:'Tap and type. Use a song, artist, album or a word from your notes.',end:()=>ui.q,wait:1500},
   sort:{t:'#sort',say:'Tap to pick an order.',end:'change'},
@@ -1995,6 +2109,7 @@ const STEP={
   list:{t:'#view [data-kind=list]',all:1,say:'Tap a playlist.'},
   pick:{t:'#dock [data-act=pickopen]',say:'Tap Add songs.'},
   pickfirst:{pre:1,t:'#dock [data-act=pickopen]',when:()=>curList()&&curList().ids.length<2,say:'Tap Add songs. This playlist needs at least two.'},
+  pickany:{pre:1,t:'#dock [data-act=pickopen]',when:()=>curList()&&!plSongs(curList()).length,say:'Tap Add songs. This playlist needs a song first.'},
   picksong:{t:'#view .row[data-act=seltog]',all:1,when:()=>pickTo&&!sel.size,say:'Tap the songs you want.'},
   pickadd:{t:'#selbar [data-act=pickdone]',when:()=>pickTo&&sel.size,say:'Tap Add. You can tick more songs first.'},
   pickend:{t:'#selbar [data-act=pickdone]',when:()=>pickTo&&sel.size,say:'Tap Add. You can tick more songs first.',end:1},
@@ -2004,6 +2119,10 @@ const STEP={
   cover:{t:'#view [data-act=cover]',say:'Tap the cover.'},
   coverpick:{t:'#modal .copt',all:1,say:'Tap the kind you want. A photo, a mix of songs, one song’s artwork, or the name on a colour.',end:()=>lists.map(l=>JSON.stringify(l.cover||0)).join()},
   listmenu:{t:'#view [data-act=listmenu]',say:'Tap the three dots.'},
+  plmenu:{t:'#view [data-act=listmenu]',when:()=>curList()&&plSongs(curList()).length,say:'Tap the three dots.'},
+  plshare:{t:'#modal [data-act=plshare]',say:'Tap Share playlist.'},
+  plsend:{t:'#modal [data-act=plsend]',say:'Tap Send with the songs. Then pick AirDrop, Messages or anywhere else. A big playlist goes in parts, so send each one.',end:1},
+  plopen:{t:'#view [data-act=plopen]',say:'Tap Open shared. Then pick the Crate playlist file you were sent.',end:1},
   rename:{t:'#modal [data-act=renamelist]',say:'Tap Rename.'},
   renamed:{t:'#nameOk',hole:'#modal .sheet',when:()=>/^Rename/.test($('#modal h3').textContent),say:'Tap Save. Type the new name first.',end:()=>lists.map(l=>l.name).join('\n')},
   dellist:{t:'#modal [data-act=dellist]',say:'Tap Delete twice. Press Stop if you’re only looking.',end:()=>lists.length},
@@ -2042,6 +2161,11 @@ const GUIDE=[
     ['Set a sleep timer','bed night stop turn off after minutes',SONG+' sleep','The music pauses when the time is up.'],
     ['Change the speed','faster slower tempo slow down rate',SONG+' speed','The pitch stays the same.'],
     ['Blend songs together','crossfade gapless fade gap between transition','settings xfade','If songs stop changing when your phone is locked, switch this back to Off.']]],
+  ['Playing together on two phones',[
+    ['Play the same music on two phones','together sync listen friend partner connect party at once both same time','settings together ltstart','The other phone joins from Settings, then Play together. You each need the songs in your own Crate. Once you’re connected, play, pause and pick songs on either phone.'],
+    ['Join someone who’s playing','together sync connect code scan camera friend','settings together ltjoin','They start it on their phone first: Settings, then Play together.'],
+    ['Line up the sound','echo delay late early bluetooth headphones speaker out of sync nudge together',['While you’re connected, tap Playing together near the top of the screen.','If this phone sounds late, tap Earlier. If it sounds early, tap Later.','Keep tapping until the echo goes.'],'Bluetooth headphones and speakers add a delay of their own, and Crate can’t measure it. You only need to do this on one phone.'],
+    ['Send a friend the songs first','share together same music copy',['Open a playlist and tap the three dots, then Share playlist.','On the other phone, save the file, then tap Playlists and Open shared.','Now connect the two phones and play.'],'Songs that are only on one phone play on that phone alone, and the other one waits for the next song.']]],
   ['Finding songs',[
     ['Search for a song','find look type','addfirst songs find',''],
     ['Sort your songs','order arrange alphabetical title artist recent longest loudest tempo','addfirst songs sort',''],
@@ -2058,6 +2182,8 @@ const GUIDE=[
     ['Change a playlist’s cover','picture photo image artwork',LIST+' cover coverpick',''],
     ['Rename a playlist','name title change',LIST+' listmenu rename renamed',''],
     ['Take a song out of a playlist','remove delete','addfirst '+LIST+' '+FILL+' plmore plremove','The song stays in Crate.'],
+    ['Share a playlist','send airdrop messages email whatsapp friend songs export','addfirst '+LIST+' pickany picksong pickadd plmenu plshare plsend','Send the list only is quicker, for someone who already has the songs. Your notes and markers aren’t sent.'],
+    ['Open a playlist someone sent you','receive shared import get friend zip file airdrop','lists plopen','Save the file to your phone first. If it came in parts, open every part. Songs you already have aren’t added twice.'],
     ['Delete a playlist','remove bin',LIST+' listmenu dellist','Its songs stay in Crate.'],
     ['Do something to several songs at once','select multiple bulk many batch move delete','addfirst songs clearq clearf select tick selbar','']]],
   ['Working on your tracks',[
@@ -2085,7 +2211,7 @@ const GUIDE=[
 const TOPICS=[],needs=s=>/^add(first|second) /.test(s)?s.replace(/^(\w+) (.*)/,'$2 tosongs $1'):s;
 GUIDE.forEach(g=>g[1].forEach(([title,words,st,note])=>{
   const steps=Array.isArray(st)?null:needs(st).split(' ').map(k=>k.endsWith('!')?Object.assign({},STEP[k.slice(0,-1)],{end:1}):STEP[k]);
-  TOPICS.push({i:TOPICS.length,group:g[0],title,words,note,steps,read:steps?null:st,page:steps?steps.filter(s=>!s.pre&&!(steps.includes(STEP.whichlist)&&/^name/.test(s.k))&&!(steps.includes(STEP.list)&&/^name/.test(s.k))&&!(steps.includes(STEP.pickfirst)&&/^pick/.test(s.k))):null})}));
+  TOPICS.push({i:TOPICS.length,group:g[0],title,words,note,steps,read:steps?null:st,page:steps?steps.filter(s=>!s.pre&&!(steps.includes(STEP.whichlist)&&/^name/.test(s.k))&&!(steps.includes(STEP.list)&&/^name/.test(s.k))&&!((steps.includes(STEP.pickfirst)||steps.includes(STEP.pickany))&&/^pick/.test(s.k))):null})}));
 
 /* search: every word has to match something; if nothing does, any word will do. Allows for one slip in longer words. */
 const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/g,'').replace(/[^a-z0-9]+/g,' ').trim(),HSTOP=new Set('a an the to do does how can i my me is it of in on for with and or what where want crate app get here there this that make'.split(' '));
