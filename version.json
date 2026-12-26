@@ -1,6 +1,12 @@
 {
- "v": "1.13.0",
+ "v": "1.14.0",
  "log": [
+  {
+   "v": "1.14.0",
+   "new": [
+    "Drag the thin line under the song at the top of the screen to move back or forward. It gets thicker while you hold it, and shows the time"
+   ]
+  },
   {
    "v": "1.13.0",
    "new": [

@@ -60,6 +60,7 @@ const dress=songs=>new Promise(done=>{const q=indexedDB.open('crate');q.onsucces
         case 'find':case 'note':await type('low');await p.waitForTimeout(2000);break;
         case 'sort':await p.selectOption('#sort','title');break;
         case 'drag':await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x,y+75,{steps:6});await p.waitForTimeout(120);await p.mouse.up();break;
+        case 'minibar':await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+80,y,{steps:6});await p.mouse.up();break;
         case 'queued':case 'facts':case 'shjoin':await p.click('#tip [data-h=done]');break;
         case 'editform':await p.fill('#eT','New title');await tap();break;
         case 'renamed':await p.fill('#nameIn','Other name');await tap();break;
