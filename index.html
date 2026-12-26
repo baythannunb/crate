@@ -2769,7 +2769,7 @@ function cards(k,again,at){
   const word=(t,d)=>'<b><span style="--d:'+d+'">'+esc(t)+'</span></b>',n=c.cards.length;
   openModal('<div class="cards" tabindex="0" aria-label="How '+esc(c.name)+' works">'+c.cards.map((x,i)=>'<section aria-label="Card '+(i+1)+' of '+n+'">'+(i?'<small>'+esc(c.name)+'</small>':'')+
     (x.hero?'<div class="hero"><div>'+MARK+word(x.hero,1)+'</div>'+(x.pic||DUO)+'</div>':'')+(x.art?'<svg class="art'+(x.tree?' tree':'')+'" viewBox="0 0 240 118" aria-hidden="true">'+pen(x.art)+'</svg>':'')+(x.h?word(x.h,2):'')+(x.p?'<p>'+esc(x.p)+'</p>':'')+
- (x.files&&IOS?'<a class="cbtn" href="shareddocuments://">Create folders</a><em class="sm">Opens Files. If it doesn\u2019t, find the Files app on your phone.</em>':'')+
+ (x.files&&IOS?'<a class="cbtn" href="shareddocuments://">Create folders</a><em class="sm">Nothing opens? Find Files on your phone.</em>':'')+
     (x.list?(x.num?'<ol>':'<ul>')+x.list.map((y,j)=>'<li>'+word(y[0],j*3+4)+(y[2]||'<i></i>')+(y[1]?'<em>'+esc(y[1])+'</em>':'')+'</li>').join('')+(x.num?'</ol>':'</ul>'):'')+(x.name?'<label class="namein">'+MARK+'<input type="text" id="cardName" maxlength="20" placeholder="Username" aria-label="Your username" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="next" value="'+esc(shNm)+'"></label>':'')+(x.pick?'<label class="cbtn" for="pick" tabindex="0" role="button">Import your music</label>':'')+(x.end?'<div class="end">'+word(x.end,17)+'</div>':'')+'</section>').join('')+'</div>'+
     '<div class="cardnav"><button data-h="cardend">Skip</button><div aria-hidden="true">'+'<i></i>'.repeat(n)+'</div><button class="p" data-h="cardnext">Next</button></div>');
   const b=$('.cards');b.addEventListener('scroll',cardAt,{passive:true});if(at)b.scrollLeft=at*b.clientWidth;cardAt()}
@@ -2794,7 +2794,7 @@ Object.assign(CARDS,{
     {h:'Create your folders',art:TREE,tree:1,num:1,files:1,p:'They keep your songs and backups safe, organised and easy to find.',list:[
       ['Make Crate Music',IOS?'Tap the three dots, then New Folder. Anywhere you like, but iCloud Drive is safest.':'A new folder, anywhere you like. Your files app may be called Files or My Files.'],
       ['Open it and make two more','Call them Music and Backups.'],
-      ['Put your songs in Music','New ones too, from now on. Then come back here.']]}]},
+      ['Put your songs in Music','New ones too, from now on. Then come back.']]}]},
   addsongs:{name:'Getting started',open:()=>tourGo(2),skip:()=>tourOff(),last:'Next',cards:[
     {h:'Import your music',num:1,pick:1,list:[['Tap the button below','If it asks, tap Choose Files.'],['Open Crate Music','Tap Browse first if you can\u2019t see it.'],['Open Music'],['Pick your songs','Then tap Open.']],p:'Crate keeps its own copy, so your files stay where they are.'}]},
   play:{name:'Getting started',open:()=>tourCoach('play'),skip:()=>tourOff(),last:'Show me',cards:[
