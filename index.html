@@ -1496,7 +1496,7 @@ applyTheme();
    To release: raise VER here and "v" in version.json together, and list what changed in version.json. */
 async function updCheck(manual){
   const st=m=>{const x=$('#updSt');if(x)x.textContent=m};
-  if(!manual&&(document.hidden||Date.now()-updAt<6e5))return;updAt=Date.now();
+  if(!manual&&(document.hidden||Date.now()-updAt<2e4))return;updAt=Date.now();
   if(manual)st('checking\u2026');
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();
     if(verNewer(j.v,VER)){const first=!newVer||newVer.v!==j.v;newVer=j;updBar();if(first&&!manual)updAsk();if(manual){settingsSheet();const x=$('#modal [data-act=updnow]');if(x)x.scrollIntoView({block:'center'})}}
@@ -1520,7 +1520,7 @@ async function updNow(){
   catch(e){updBusy=false;toast('Couldn\u2019t update. Check your connection and try again.')}}
 async function newsSheet(){let j=null;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});j=await r.json()}catch(e){}
   openModal('<h3>What\u2019s new</h3>'+(j&&Array.isArray(j.log)?j.log.map(g=>'<h4>'+esc(g.v)+(g.v===VER?' \u00b7 this version':'')+'</h4><ul class="news">'+g.new.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>').join(''):'<div class="note">Connect to the internet to see what changed.</div>')+'<div class="acts"><button class="btn pri" data-act="closemodal">Done</button></div>')}
-document.addEventListener('visibilitychange',()=>{updCheck();if(!document.hidden)updBar()});setInterval(()=>updCheck(),6e5);
+document.addEventListener('visibilitychange',()=>{updCheck();if(!document.hidden)updBar()});setInterval(()=>updCheck(),6e4);
 async function updBoot(){let was=null;try{was=localStorage.getItem('crate-ver');localStorage.setItem('crate-ver',VER)}catch(e){}
   if(was&&was!==VER){let n=0;try{n=await safeCheck()}catch(e){}if(n)render();
     toast('Updated to Crate '+VER+'. '+(n?'Some library details had gone missing, so Crate put them back.':'See what\u2019s new in Settings.'),false,n?9000:5000)}
