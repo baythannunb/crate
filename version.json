@@ -1,10 +1,17 @@
 {
- "v": "1.14.2",
+ "v": "1.15.1",
  "log": [
   {
-   "v": "1.14.2",
+   "v": "1.15.1",
    "new": [
     "The song, artwork and logo at the top sit a little lower, clear of the blur newer iPhones put behind the clock"
+   ]
+  },
+  {
+   "v": "1.15.0",
+   "new": [
+    "The setup pages open once more after this update, so you can go through them. Your songs, playlists and settings stay as they are",
+    "Every step has its own Skip, and Finish setting up later leaves the rest for another time"
    ]
   },
   {
