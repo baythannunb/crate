@@ -129,6 +129,7 @@ window.introDone=new Promise(done=>{
   </header>
   <div id="top"></div>
   <div id="upd" role="status" hidden></div>
+  <button id="ltbar" data-act="together" hidden></button>
   <main id="view" aria-live="polite"></main>
   <div id="selbar" hidden role="toolbar" aria-label="Selected songs"></div>
   <nav id="tabs">
@@ -173,6 +174,7 @@ window.introDone=new Promise(done=>{
     <button data-act="loop" id="chLoop" aria-label="A to B loop">A–B loop</button>
     <button data-act="sleep" id="chSleep" aria-label="Sleep timer">Sleep</button>
     <button data-act="markers" id="chMark" aria-label="Markers">Markers</button>
+    <button data-act="together" id="chTog">Together</button>
     <button data-act="compare" id="chCmp" aria-label="Compare versions">Compare</button>
     <button data-act="cmpend" id="chCmpEnd" aria-label="End compare" hidden>End compare</button>
     <button data-act="queue" id="chQ" aria-label="Queue">Queue</button>
@@ -415,6 +417,13 @@ svg.ic.sk{width:34px;height:34px}
 .btn.rep.on{color:var(--accent);border-color:var(--accent)}
 .qrow.now{border-color:var(--accent)}
 .sheet .note{color:var(--mute);font-size:12px;line-height:1.4;margin:2px 0}
+/* play together */
+#ltbar{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:9px 16px;background:var(--panel2);border-bottom:1px solid var(--accent);text-align:left;font-size:13px}#ltbar[hidden],.selecting #ltbar{display:none}
+#ltbar b{color:var(--accent);font-weight:600;white-space:nowrap}#ltbar span{color:var(--mute);min-width:0;text-align:right}
+.qr{align-self:center;width:min(100%,300px,46vh);aspect-ratio:1;background:#fff;margin:8px 0;overflow:hidden}.qr svg{display:block;width:100%;height:100%}.qr.cam{background:#000}.qr.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.sheet div.code,.sheet input.code{font-family:var(--mono);font-size:44px;font-weight:500;letter-spacing:.06em;text-align:center;padding:18px 0}.sheet input.code{font-size:32px;padding:14px;text-transform:uppercase}
+.sheet:has(.lt) .note{font-size:14px}.sheet .ltmsg{border:1px solid var(--accent);padding:12px;font-size:14px;line-height:1.4}
+.ltn{display:grid;grid-template-columns:1fr minmax(110px,auto) 1fr;gap:8px;align-items:center;text-align:center;font-family:var(--mono);font-size:13px}.ltn .btn{min-height:48px}
 /* help guide */
 #help{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;padding-top:calc(8px + var(--st))}#help[hidden]{display:none}
 .hp-top{display:flex;align-items:center;gap:4px;min-height:52px;padding:0 10px 0 16px;border-bottom:1px solid var(--line);flex:none}
@@ -529,6 +538,18 @@ async function loadAll(){
     lists=await reqP(db.transaction('lists').objectStore('lists').getAll());lists.sort((a,b)=>a.created-b.created)
   }catch(e){db=null;storageWarn=true}}
 
+/* ---------- the same song on two phones ----------
+   Exact: the files hold the same bytes. Loose: same title and artist, and lengths within 2 seconds. */
+async function songHash(t){
+  if(t.sha)return t.sha;const b=await dbGetBlob(t.id);if(!b)return '';
+  t.sha=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  dbPutTrack(t,null).catch(()=>{});return t.sha}
+async function matchSong(s,loose){
+  const all=[...tracks.values()].filter(t=>!t.missing);
+  if(s.sha)for(const t of all)if(t.size===s.size&&await songHash(t).catch(()=>'')===s.sha)return t;
+  if(!loose)return null;const k=plain(s.title||'')+'|'+plain(s.artist||'');
+  return all.filter(t=>plain(t.title)+'|'+plain(t.artist||'')===k&&Math.abs((t.dur||0)-(s.dur||0))<=2).sort((a,b)=>Math.abs(a.dur-s.dur)-Math.abs(b.dur-s.dur))[0]||null}
+
 /* ---------- artwork ---------- */
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 const phCache={};
@@ -595,7 +616,7 @@ async function importFiles(fl){
 let toastT=0;
 function toast(m,sticky,ms){const e=$('#toast');e.textContent=m;e.classList.add('show');clearTimeout(toastT);if(!sticky)toastT=setTimeout(()=>e.classList.remove('show'),ms||(storageWarn&&/Not saved/.test(m)?6000:2600))}
 function openModal(html){if(!/^Adding/.test($('#toast').textContent))$('#toast').classList.remove('show');const m=$('#modal');m.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+html+'</div>';m.hidden=false}
-function closeModal(){const m=$('#modal');m.hidden=true;m.innerHTML='';shr=null}
+function closeModal(){camStop();if(lt&&!lt.open)ltEnd('',true);const m=$('#modal');m.hidden=true;m.innerHTML='';shr=null}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 
 /* ---------- player ---------- */
@@ -605,6 +626,7 @@ const on=(ev,fn)=>els.forEach(el=>el.addEventListener(ev,e=>{if(el===au)fn(e)}))
 let queue=[],origQueue=[],qi=-1,cur=null,urlNow=null,loadTok=0,shuffle=false,repeat=0,dragging=false,lastPos=0,pre=null,preTok=0,advancing=false,compare=null;
 /* iPhones and iPads need extra care when the screen is locked: see syncLoop */
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let lt=null; /* playing together with another phone: see play together */
 let held=null; /* {at}: the song shown is paused where it was left and its audio isn't loaded yet */
 let want=false,intr=0,pausedAt=0; /* want: the person has music on. intr: when something else stopped it */
 const posNow=()=>held?held.at:au.currentTime||0;
@@ -630,16 +652,17 @@ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 function shuf(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function startQueue(ids,startId,sh){
   ids=ids.filter(id=>tracks.has(id));if(!ids.length)return;
+  if(guest()){lt.solo=false;ltAsk('start',{q:ltRefs(ids),s:startId?ids.indexOf(startId):-1,sh});return}
   endCompare(true);origQueue=ids.slice();if(sh!==undefined)shuffle=sh;
   if(shuffle){const rest=shuf(ids.filter(x=>x!==startId));queue=startId?[startId].concat(rest):rest}else queue=ids.slice();
   loadAndPlay(startId?queue.indexOf(startId):0);updateModes()}
 /* the song that's on was tapped inside a playlist, album or artist: carry on from there without starting it again */
-function requeue(){if(!ui.detail||compare)return;const a=new Set(viewIds),b=new Set(origQueue);if(a.size===b.size&&viewIds.every(x=>b.has(x)))return;
+function requeue(){if(!ui.detail||compare||guest())return;const a=new Set(viewIds),b=new Set(origQueue);if(a.size===b.size&&viewIds.every(x=>b.has(x)))return;
   origQueue=viewIds.slice();if(shuffle){queue=[cur.id].concat(shuf(viewIds.filter(x=>x!==cur.id)));qi=0}else{queue=viewIds.slice();qi=queue.indexOf(cur.id)}
   preloadNext();updateTools()}
 /* playable: pass over songs whose file is missing */
 function nextIndex(playable){const n=queue.length;
-  for(let k=1;k<=n;k++){let j=qi+k;if(j>=n){if(repeat!==1)return -1;j-=n}const t=tracks.get(queue[j]);if(!playable||(t&&!t.missing))return j}
+  for(let k=1;k<=n;k++){let j=qi+k;if(j>=n){if(repeat!==1)return -1;j-=n}const t=tracks.get(queue[j]);if(!playable||(t&&!t.missing))return j;if(guest())return -1} /* playing together: wait rather than skip a song that only the other phone has */
   return -1}
 /* When a song reaches its end on a locked iPhone, iOS closes the app's sound and won't let the next song open it again.
    A looping song never ends: it jumps back to the start, and wrapped() uses that moment to put the next song in its place. */
@@ -659,6 +682,7 @@ async function preloadNext(){
   const url=URL.createObjectURL(b);el.src=url;try{el.load()}catch(e){}applySpeed();pre={id,url,el,b};syncLoop()}
 async function loadAndPlay(i,auto,at){
   if(i<0||i>=queue.length)return;
+  if(lt){lt.load=Date.now();lt.auto=!!auto}
   qi=i;const t=tracks.get(queue[i]);if(!t){next(auto);return}
   if(t.missing){toast('"'+t.file+'" is missing. Add that file again to play it.');if(auto)next(true);return}
   endCompare(true);cur=t;const tok=++loadTok;if(at===undefined){loopA=loopB=null;clearInterval(loopTimer)}advancing=false;
@@ -666,7 +690,7 @@ async function loadAndPlay(i,auto,at){
   if(pre&&pre.id===t.id&&!held){
     const stay=IOS&&document.hidden; /* locked: iOS lets the player that's already going carry on, not a second one start */
     const old=au,nel=stay?au:pre.el,oldUrl=urlNow;urlNow=pre.url;curB=pre.b;curBId=t.id;goodPos=0;pre=null;au=nel;applySpeed();
-    const useX=!stay&&auto&&xf>0&&actx&&!old.paused;
+    const useX=!stay&&auto&&xf>0&&!together()&&actx&&!old.paused;
     if(useX){const now=actx.currentTime,oi=els.indexOf(old),ni=els.indexOf(nel);
       gains[oi].gain.cancelScheduledValues(now);gains[oi].gain.setValueAtTime(gains[oi].gain.value,now);gains[oi].gain.linearRampToValueAtTime(0,now+xf);
       gains[ni].gain.cancelScheduledValues(now);gains[ni].gain.setValueAtTime(0,now);gains[ni].gain.linearRampToValueAtTime(1,now+xf);
@@ -728,18 +752,25 @@ async function recover(){
   let kind='';try{kind=b?sniff(new Uint8Array(await b.slice(0,16).arrayBuffer())):''}catch(e){}
   toast(!b?'The saved copy of this track is unreadable. Add the file again.':!kind?'"'+t.file+'" doesn\u2019t look like a normal audio file. It may be protected or damaged.':'Couldn\u2019t play "'+t.file+'" ('+kind.replace('audio/','')+', error '+code+').',false,9000)}
 function toggle(){
+  if(guest()&&!lt.miss){const s=lt.st,on=s&&s.on;
+    if(on&&au.paused){lt.solo=false;lt.kick=lt.load=0;intr=0;ltFollow();ltBar();return} /* started inside the tap, which iPhones ask for */
+    ltAsk(on?'pause':'play');return}
+  if(ltAsk(lt&&lt.st&&lt.st.on?'pause':'play'))return;
   if(!cur){if(tracks.size)startQueue(sortedSongs().filter(t=>!t.missing).map(t=>t.id),null);return}
   if(held&&(au.paused||au.src===SIL)){loadAndPlay(qi,false,held.at);return}
   resumeCtx();
   if(au.paused){want=true;const p=au.play();if(p&&p.catch)p.catch(()=>{})}else halt()}
+function pauseBoth(){if(!ltAsk('pause'))halt()}
 function next(auto){
-  if(!queue.length)return;
+  if(!queue.length||(!auto&&ltAsk('next')))return;
   const ni=nextIndex(auto);
   if(ni>=0)loadAndPlay(ni,auto);
   else if(auto){halt();seekTo(0)}else loadAndPlay(0)}
-function prev(){if(!queue.length)return;if(posNow()>3||qi<=0){seekTo(0);updateProgress()}else loadAndPlay(qi-1)}
-function seekBy(d){if(!cur)return;const m=(!held&&au.duration)||cur.dur||0;seekTo(Math.max(0,Math.min(m?m-0.1:1e9,posNow()+d)));updateProgress()}
+function prev(){if(!queue.length||ltAsk('prev'))return;if(posNow()>3||qi<=0){seekTo(0);updateProgress()}else loadAndPlay(qi-1)}
+function userSeek(t){if(!ltAsk('seek',{p:t-(lt?lt.nudge:0)}))seekTo(t)}
+function seekBy(d){if(!cur)return;const m=(!held&&au.duration)||cur.dur||0;userSeek(Math.max(0,Math.min(m?m-0.1:1e9,posNow()+d)));updateProgress()}
 function toggleShuffle(){
+  if(ltAsk('shuffle'))return;
   shuffle=!shuffle;
   if(queue.length&&cur){
     const cid=queue[qi]||cur.id;
@@ -747,7 +778,7 @@ function toggleShuffle(){
     else{queue=origQueue.slice();qi=Math.max(0,queue.indexOf(cid))}
     preloadNext()}else savePlace();
   updateModes()}
-function toggleRepeat(){repeat=(repeat+1)%3;updateModes();preloadNext();toast(REP[repeat])}
+function toggleRepeat(){if(ltAsk('repeat'))return;repeat=(repeat+1)%3;updateModes();preloadNext();toast(REP[repeat])}
 const REP=['Repeat off','Repeat all','Repeat one song'];
 on('ended',()=>{if(!au.src||au.src===SIL)return;if(repeat===2){au.currentTime=0;au.play().catch(()=>{})}else next(true)});
 on('play',()=>{if(!held)want=true;updatePlayState()});
@@ -761,7 +792,7 @@ setInterval(()=>{
   const d=au.duration;if(!isFinite(d)||d<=0||repeat===2)return;
   const ni=nextIndex(true);if(ni<0||pre.id!==queue[ni])return;
   if(loopA!==null&&loopB!==null)return;
-  const th=(xf>0&&actx&&!(IOS&&document.hidden)?xf:0.12)*speed;
+  const th=(xf>0&&!together()&&actx&&!(IOS&&document.hidden)?xf:0.12)*speed;
   if(d-au.currentTime<=th){advancing=true;loadAndPlay(ni,true)}},60);
 
 const pngCache={};
@@ -775,9 +806,9 @@ async function setMedia(){
   try{navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:artistOf(t),album:t.album||'',artwork:[{src,sizes:'512x512',type:t.art?'image/jpeg':'image/png'}]})}catch(e){}}
 if('mediaSession' in navigator){
   const set=(n,f)=>{try{navigator.mediaSession.setActionHandler(n,f)}catch(e){}};
-  set('play',()=>{if(au.paused)toggle()});set('pause',halt);set('stop',halt);set('previoustrack',prev);set('nexttrack',()=>next());
+  set('play',()=>{if(au.paused)toggle()});set('pause',pauseBoth);set('stop',pauseBoth);set('previoustrack',prev);set('nexttrack',()=>next());
   set('seekbackward',()=>seekBy(-skipAmt));set('seekforward',()=>seekBy(skipAmt));
-  set('seekto',d=>{if(d&&typeof d.seekTime==='number')seekTo(d.seekTime)})}
+  set('seekto',d=>{if(d&&typeof d.seekTime==='number')userSeek(d.seekTime)})}
 
 /* ---------- player UI ---------- */
 const playSvg=on=>'<svg class="ic"><use href="#'+(on?'i-pause':'i-play')+'"/></svg>';
@@ -849,7 +880,7 @@ function updateModes(){
 function markPlaying(){$$('.row[data-id]').forEach(r=>r.classList.toggle('on',!!cur&&r.dataset.id===cur.id))}
 const seek=$('#seek');
 seek.addEventListener('input',()=>{dragging=true;requestAnimationFrame(drawWave);const d=+seek.max||1;seek.style.setProperty('--p',(seek.value/d*100)+'%');$('#tCur').textContent=fmt(+seek.value)});
-seek.addEventListener('change',()=>{if(cur&&isFinite(+seek.value))seekTo(+seek.value);dragging=false;drawWave()});
+seek.addEventListener('change',()=>{if(cur&&isFinite(+seek.value))userSeek(+seek.value);dragging=false;drawWave()});
 seek.addEventListener('pointerup',()=>{setTimeout(()=>{dragging=false},50)});
 
 /* ---------- library ---------- */
@@ -1068,6 +1099,269 @@ function selAct(v){
   v.addEventListener('touchmove',e=>{const t=e.touches[0];if(Math.hypot(t.clientX-x,t.clientY-y)>9)stop()},{passive:true});
   v.addEventListener('contextmenu',e=>{if(e.target.closest('.row'))e.preventDefault()})})();
 
+/* ---------- play together ----------
+   Two phones play their own copies of the same songs in time. The phone that starts it leads: it plays as usual and says twice a
+   second where it is. The other one follows, and sends its taps on play, next and so on to the leader instead of acting on them.
+   Clocks: the follower asks the leader the time over and over and trusts the quickest answers.
+   Keeping time: far out, it jumps; a little out, it plays very slightly faster or slower until it's back.
+   Two ways to connect. Scanning: each phone shows the other its address as a QR code, and nothing leaves the two of them.
+   A short code: the phones meet on a public channel of an online service. What they say there is locked with a key only they have,
+   and they switch to a direct link if one can be made. */
+const LTS={url:'wss://bxvynpdaxfjfjbwmzewk.supabase.co/realtime/v1/websocket',key:'sb_publishable_p1hfuhxJbFyNAk9QIfaSvg_b76TlcPC'};
+const guest=()=>!!(lt&&lt.open&&!lt.host),together=()=>!!(lt&&lt.open);
+const ltNow=()=>performance.now(),mid=a=>{const s=a.slice().sort((x,y)=>x-y),n=s.length;return n%2?s[n>>1]:(s[n/2-1]+s[n/2])/2};
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),unb64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const songFor=t=>({id:t.id,title:t.title,artist:t.artist||'',dur:t.dur||0,size:t.size||0,sha:t.sha||''});
+
+/* sending: long messages go in pieces */
+function ltRaw(s){const l=lt;if(!l)return;
+  if(l.dc&&l.dc.readyState==='open'){try{l.dc.send(s)}catch(e){}return}
+  if(l.key){l.out=l.out.then(async()=>{const iv=crypto.getRandomValues(new Uint8Array(12)),d=await crypto.subtle.encrypt({name:'AES-GCM',iv},l.key,new TextEncoder().encode(s));wsSay(l,{k:'x',to:l.peer,iv:b64(iv),d:bigB64(d)})}).catch(()=>{})}}
+const bigB64=d=>{const u=new Uint8Array(d);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
+function ltSend(o){if(!lt)return;const s=JSON.stringify(o),N=12000;if(s.length<=N){ltRaw(s);return}
+  const k=uid(),n=Math.ceil(s.length/N);for(let i=0;i<n;i++)ltRaw(JSON.stringify({t:'+',k,i,n,d:s.slice(i*N,i*N+N)}))}
+function ltRecv(l,s){
+  if(l!==lt||typeof s!=='string')return;let m;try{m=JSON.parse(s)}catch(e){return}if(!m||typeof m!=='object')return;
+  l.seen=Date.now();if(l.lost){l.lost=false;ltBar()}
+  if(m.t==='+'){if(!(m.n>0&&m.n<200))return;const p=l.bits[m.k]=l.bits[m.k]||[];p[m.i]=String(m.d);if(p.filter(x=>x!==undefined).length===m.n){delete l.bits[m.k];ltRecv(l,p.join(''))}return}
+  try{const r=ltGot(l,m);if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+
+/* direct link between the phones. Its description is squeezed to the few parts that matter, so the QR code stays easy to scan. */
+function pcNew(l){
+  const pc=new RTCPeerConnection({iceServers:[]});l.pcs.push(pc);
+  pc.onconnectionstatechange=()=>{if(l===lt&&pc===l.pc&&/failed|closed/.test(pc.connectionState)&&l.open&&!l.ws)ltEnd('The other phone dropped out. You can connect again.')};
+  return pc}
+function dcUse(l,pc,dc){dc.onopen=()=>{if(l!==lt)return;l.pc=pc;l.dc=dc;l.pings=[];l.direct=true;ltOpen()};dc.onmessage=e=>ltRecv(l,e.data);
+  dc.onclose=()=>{if(l!==lt||l.dc!==dc)return;l.dc=null;l.direct=false;l.pings=[];if(!l.ws)ltEnd('The other phone dropped out. You can connect again.')}}
+const pcReady=pc=>new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,2500);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}})});
+function pack(kind,sdp){
+  const g=r=>(r.exec(sdp)||[])[1]||'',fp=g(/a=fingerprint:sha-256 ([0-9A-F:]+)/i).split(':').map(x=>parseInt(x,16));
+  const c=[...sdp.matchAll(/a=candidate:\S+ 1 udp \d+ (\S+) (\d+) typ host/gi)].map(m=>m[1]+'!'+m[2]).filter(x=>!/^(127\.|::1|fe80)/i.test(x)).sort((a,b)=>/:/.test(a)-/:/.test(b)).slice(0,5);
+  return ['CRATE1'+kind,g(/a=ice-ufrag:(\S+)/),g(/a=ice-pwd:(\S+)/),b64(fp),c.join(',')].join('~')}
+function unpack(s,kind){
+  const p=String(s).split('~');if(p.length!==5||p[0]!=='CRATE1'+kind||!p.slice(1,4).every(x=>/^[\w+\/-]+$/.test(x)))return null;
+  const fp=[...unb64(p[3])].map(x=>x.toString(16).padStart(2,'0').toUpperCase()).join(':'),c=p[4].split(',').map(x=>x.split('!')).filter(x=>/^[\w.:-]+$/.test(x[0])&&/^\d+$/.test(x[1]));
+  return {type:kind==='o'?'offer':'answer',sdp:['v=0','o=- 1 2 IN IP4 127.0.0.1','s=-','t=0 0','a=group:BUNDLE 0','m=application 9 UDP/DTLS/SCTP webrtc-datachannel','c=IN IP4 0.0.0.0',
+    ...c.map((x,i)=>'a=candidate:'+(i+1)+' 1 udp '+(2122260223-i*256)+' '+x[0]+' '+x[1]+' typ host'),
+    'a=ice-ufrag:'+p[1],'a=ice-pwd:'+p[2],'a=fingerprint:sha-256 '+fp,'a=setup:'+(kind==='o'?'actpass':'active'),'a=mid:0','a=sctp-port:5000','a=max-message-size:262144',''].join('\r\n')}}
+async function pcOffer(l){const pc=pcNew(l);dcUse(l,pc,pc.createDataChannel('crate'));await pc.setLocalDescription(await pc.createOffer());await pcReady(pc);return {pc,text:pack('o',pc.localDescription.sdp)}}
+async function pcAnswer(l,text){const d=unpack(text,'o');if(!d)throw 0;const pc=pcNew(l);pc.ondatachannel=e=>dcUse(l,pc,e.channel);
+  await pc.setRemoteDescription(d);await pc.setLocalDescription(await pc.createAnswer());await pcReady(pc);return pack('a',pc.localDescription.sdp)}
+
+/* the online service: a small part of Supabase Realtime's protocol. It sees a channel name worked out from the code, and locked messages. */
+const ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',hex=u=>[...new Uint8Array(u)].map(x=>x.toString(16).padStart(2,'0')).join('');
+function wsSay(l,p){if(l.ws&&l.ws.readyState===1&&l.joined)l.ws.send(JSON.stringify({topic:l.topic,event:'broadcast',ref:String(++l.ref),payload:{type:'broadcast',event:'m',payload:Object.assign({f:l.me},p)}}))}
+async function wsStart(l,code){
+  l.code=code;l.me=uid();l.ref=0;l.topic='realtime:crate-'+hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('crate together '+code))).slice(0,32);
+  l.pair=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveBits']);l.pub=b64(await crypto.subtle.exportKey('raw',l.pair.publicKey));wsOpen(l)}
+function wsOpen(l){
+  if(l!==lt)return;const w=l.ws=new WebSocket(LTS.url+'?apikey='+LTS.key+'&vsn=1.0.0');l.joined=false;
+  const put=(topic,event,payload)=>{if(w.readyState===1)w.send(JSON.stringify({topic,event,payload,ref:String(++l.ref)}))};
+  w.onopen=()=>{put(l.topic,'phx_join',{config:{broadcast:{self:false,ack:false},presence:{key:''},private:false}});l.beat=setInterval(()=>put('phoenix','heartbeat',{}),25000)};
+  w.onmessage=e=>{if(l!==lt)return;let m;try{m=JSON.parse(e.data)}catch(x){return}
+    if(m.topic!==l.topic)return;
+    if(m.event==='phx_reply'&&!l.joined){if(m.payload&&m.payload.status==='ok'){l.joined=true;l.tries=0;l.up=true;if(!l.host&&!l.key)wsHi(l);ltWait()}else w.close();return}
+    if(m.event==='broadcast'&&m.payload&&m.payload.payload)wsGot(l,m.payload.payload).catch(()=>{})};
+  w.onclose=()=>{clearInterval(l.beat);if(l!==lt||l.ws!==w)return;l.joined=false;l.tries=(l.tries||0)+1;
+    if(!l.open&&l.tries>3){ltEnd('Couldn\u2019t reach the code service. Check your connection, or scan each other\u2019s screens instead.');return}
+    l.again=setTimeout(()=>wsOpen(l),Math.min(8000,700*l.tries))}}
+function wsHi(l){if(l!==lt||l.key)return;wsSay(l,{k:'hi',pub:l.pub});l.hi=(l.hi||0)+1;if(l.hi===8)ltWait('No answer yet. Check the code, and that the other phone is still showing it.');setTimeout(()=>wsHi(l),1500)}
+async function wsKey(l,pub){const k=await crypto.subtle.importKey('raw',unb64(pub),{name:'ECDH',namedCurve:'P-256'},false,[]),bits=await crypto.subtle.deriveBits({name:'ECDH',public:k},l.pair.privateKey,256);
+  const h=await crypto.subtle.importKey('raw',bits,'HKDF',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new TextEncoder().encode(l.code),info:new Uint8Array(0)},h,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function wsGot(l,m){
+  if(l.host&&m.k==='hi'){
+    if(l.peer&&l.peer!==m.f){wsSay(l,{k:'full',to:m.f});return}
+    if(!l.peer){l.peer=m.f;try{l.key=await wsKey(l,m.pub)}catch(e){l.peer='';return}}
+    wsSay(l,{k:'ok',to:m.f,pub:l.pub});return}
+  if(m.to!==l.me)return;
+  if(m.k==='full'&&!l.key){ltEnd('Someone has already joined with that code. Ask for a new one.');return}
+  if(m.k==='ok'&&!l.host&&!l.key&&!l.peer){l.peer=m.f;l.key=await wsKey(l,m.pub);ltSend({t:'hey'});ltOpen();return}
+  if(m.k==='x'&&m.f===l.peer&&l.key){l.in=l.in.then(async()=>{const d=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(m.iv)},l.key,unb64(m.d));ltRecv(l,new TextDecoder().decode(d))}).catch(()=>{});await l.in}}
+
+/* starting and ending */
+function ltNew(host){ltEnd('',true);lt={host,open:false,pcs:[],bits:{},out:Promise.resolve(),in:Promise.resolve(),peer:'',pings:[],off:null,A:[],E:[],nudge:0,z:0,lag:.05,cool:0,load:0,qv:0,map:new Map(),back:new Map(),names:new Map(),ask:{},seen:Date.now(),err:null};return lt}
+function ltOpen(){const l=lt;if(!l||l.open)return;l.open=true;l.seen=Date.now();camStop();
+  if(compare)endCompare();loopA=loopB=null;clearInterval(loopTimer);
+  l.tick=setInterval(ltTick,100);l.off=null;l.sig=null;if(l.host)ltPush();else for(let i=0;i<8;i++)setTimeout(ltPing,i*90);
+  updateTools();ltBar();ltSheet();
+  if(l.host&&l.ws)pcOffer(l).then(o=>{l.offer=o.pc;ltSend({t:'o',d:o.text})}).catch(()=>{})}
+function ltEnd(msg,quiet){const l=lt;camStop();if(!l){return}
+  if(l.open&&!quiet)ltSend({t:'bye'});lt=null;
+  clearInterval(l.tick);clearInterval(l.beat);clearTimeout(l.again);clearTimeout(l.slew);
+  setTimeout(()=>{l.pcs.forEach(p=>{try{p.close()}catch(e){}});if(l.ws)try{l.ws.close()}catch(e){}},300);
+  if(l.open){if(!l.host){const id=queue[qi];queue=queue.filter(x=>tracks.has(x));origQueue=queue.slice();qi=cur?Math.max(0,queue.indexOf(id)):-1;if(cur&&!queue.length){queue=[cur.id];origQueue=[cur.id];qi=0}applySpeed();preloadNext()}
+    updateTools();if($('#modal .lt'))closeModal()}
+  else if(msg&&$('#modal .lt'))ltHome(msg);
+  ltBar();if(msg&&l.open)toast(msg,false,6000)}
+
+/* clocks and the regular check */
+function ltPing(){if(guest())ltSend({t:'c',a:ltNow()})}
+function ltPong(m){const b=ltNow(),l=lt;if(!(m.a<=b))return;l.pings.push({rtt:b-m.a,off:m.b-(m.a+b)/2});if(l.pings.length>24)l.pings.shift();
+  const best=Math.min(...l.pings.map(p=>p.rtt)),good=l.pings.filter(p=>p.rtt<=best*1.3+2);l.off=mid(good.map(p=>p.off))}
+function ltTick(){const l=lt;if(!l||!l.open)return;const n=l.n=(l.n||0)+1,gap=Date.now()-l.seen;
+  if(gap>7000&&!l.lost){l.lost=true;ltBar()}
+  if(gap>(l.ws?18e4:3e4)){ltEnd('The other phone dropped out. You can connect again.');return}
+  if(l.host){if(n%(l.direct?4:10)===0)ltPush()}
+  else{if(n%(l.direct?10:16)===0)ltPing();if(n%2)ltFollow();ltKeep()}
+  if(n%10===0)ltBar()}
+
+/* the leader: say what's playing and where */
+const ltQ=()=>queue.filter(id=>{const t=tracks.get(id);return t&&!t.missing});
+function ltPush(){const l=lt;if(!l||!l.open||!l.host)return;
+  const q=ltQ(),sig=q.join();if(sig!==l.sig){l.sig=sig;l.qv++;ltSend({t:'q',v:l.qv,l:q.map(id=>songFor(tracks.get(id)))})}
+  const id=cur?queue[qi]:null,on=!!cur&&!held&&want&&!intr&&(!au.paused||Date.now()-pausedAt<1200||Date.now()-l.load<4000);
+  ltSend({t:'s',v:l.qv,h:id,i:queue.slice(0,qi).filter(x=>q.includes(x)).length,on,ok:on&&!au.paused&&!au.seeking&&au.readyState>2,p:posNow()-l.nudge,at:ltNow(),r:speed,rep:repeat,sh:shuffle,z:l.z})}
+['play','playing','pause','seeked'].forEach(ev=>on(ev,()=>{if(lt&&lt.host)setTimeout(ltPush,0)}));
+
+/* the follower: go where the leader is */
+function ltAsk(c,more){if(!guest())return false;ltSend(Object.assign({t:'do',c},more));return true}
+const ltRef=id=>id[0]==='~'?{h:id.slice(1)}:lt.back.has(id)?{h:lt.back.get(id)}:tracks.has(id)?{m:songFor(tracks.get(id))}:null;
+const ltRefs=ids=>ids.map(ltRef).filter(Boolean);
+/* where the leader's sound is right now, in seconds into the song */
+function ltWhere(){const l=lt,s=l.st;return (s.on&&l.A.length&&l.off!==null?mid(l.A)+(ltNow()+l.off)/1000*s.r:s.p)+l.nudge}
+function ltHear(s){const l=lt,o=l.st;l.st=s;if(!o||o.h!==s.h||o.r!==s.r||o.on!==s.on||o.z!==s.z){l.A=[];l.E=[];l.hops=0}
+  if(s.ok){const a=s.p-s.at/1000*s.r;if(l.A.length&&Math.abs(a-mid(l.A))>.2){l.A=[];l.E=[];l.hops=0}l.A.push(a);if(l.A.length>9)l.A.shift()}
+  ltFollow()}
+function ltFollow(){const l=lt,s=l.st,now=Date.now();if(!s||l.off===null||s.v!==l.qv)return;
+  if(speed!==s.r){speed=s.r;applySpeed();updateTools()}
+  if(repeat!==s.rep||shuffle!==s.sh){repeat=s.rep;shuffle=s.sh;updateModes();preloadNext()}
+  if(!s.h){if(!au.paused)halt();return}
+  const id=l.map.get(s.h);
+  if(!id){if(l.miss!==s.h){l.miss=s.h;if(!au.paused)halt();ltBar()}return}
+  if(l.miss){l.miss=null;ltBar()}
+  const i=queue[s.i]===id?s.i:queue.indexOf(id),at=Math.max(0,ltWhere()),go=s.on&&!l.solo;if(i<0)return;
+  if(!cur||cur.id!==id){
+    if(l.auto&&now-l.load<2500)return; /* this phone moved on a moment before the leader */
+    if(go&&cur&&!au.paused&&at<1.2&&queue[qi+1]===id&&au.duration-au.currentTime<1.2)return; /* or is just about to */
+    if(go)loadAndPlay(i,false,at>.6?at:undefined);
+    else{loadTok++;halt();qi=i;cur=tracks.get(id);held={at};clearPre();updateNP();updateProgress();markPlaying();setMedia();savePlace()}
+    l.E=[];l.err=null;return}
+  if(i!==qi){qi=i;preloadNext();updateTools()}
+  if(!go){if(l.solo)return;if(!au.paused&&now-l.load>300)halt();if(held)held.at=at;else if(au.paused&&Math.abs(au.currentTime-at)>.05&&!au.seeking)seekTo(at);if(!s.on)updateProgress();return}
+  if(held&&now-l.load<4000&&au.paused){held.at=at;return} /* still loading: start from wherever the leader has got to */
+  if(au.paused&&!intr&&now-(l.hush||0)>500&&now-l.load>1500&&now-(l.kick||0)>1500&&at<(cur.dur||1e9)-1){l.kick=now;
+    if(held)loadAndPlay(qi,false,at);else{want=true;resumeCtx();seekTo(at+l.lag);l.jumped=true;l.E=[];l.cool=now+500;const p=au.play();if(p&&p.catch)p.catch(playFail)}}}
+function ltKeep(){const l=lt,s=l.st,now=Date.now();
+  if(!s||!s.on||!l.A.length||l.off===null||l.solo||held||au.paused||au.seeking||now<l.cool||!cur||cur.id!==l.map.get(s.h))return;
+  const w=ltWhere();if(w<0||w>au.duration-1.2)return;
+  l.E.push(au.currentTime-w);if(l.E.length>7)l.E.shift();if(l.E.length<3)return;const m=mid(l.E),far=Math.abs(m);
+  if(far>.3){seekTo(w+l.lag);l.jumped=true;l.E=[];l.cool=now+700;return}
+  if(l.E.length<6)return;l.err=m;
+  if(l.jumped){l.jumped=false;l.lag=Math.max(0,Math.min(.8,l.lag-m))} /* how long this phone takes to get going after a jump */
+  if(far>.06&&l.hops<2){l.hops++;seekTo(ltWhere()+l.lag);l.jumped=true;l.E=[];l.cool=now+500;return} /* just started: two quick jumps at most, then only gently */
+  if(far>.02){const k=far>.1?.05:.025,ms=far/k*1000/speed,el=au;el.playbackRate=speed*(1-Math.sign(m)*k);clearTimeout(l.slew);l.slew=setTimeout(()=>{if(el===au)applySpeed()},ms);l.E=[];l.cool=now+ms+300}}
+/* headphones pulled out, or paused from outside Crate: stay quiet here until play is tapped, and let the other phone carry on */
+on('pause',()=>{const l=lt;if(!guest()||!want||intr||au.ended||Date.now()-l.load<1000)return;l.hush=Date.now();setTimeout(()=>{if(guest()&&want&&au.paused&&!intr&&Date.now()-l.load>1000){l.solo=true;want=false;ltBar()}},250)});
+
+/* which of the leader's songs are on this phone. Fingerprints are only asked for when the size matches and the name doesn't. */
+const ltHashes=ids=>new Promise(r=>{const k=uid();lt.ask[k]=r;ltSend({t:'f',k,ids});setTimeout(()=>r({}),25000)});
+async function ltMatch(list,first){
+  const out=new Map(),odd=[],size=new Map();tracks.forEach(t=>{if(!t.missing)size.set(t.size,(size.get(t.size)||0)+1)});
+  for(const s of list){const t=await matchSong(Object.assign({},s,{sha:''}),true);if(t)out.set(s.id,t.id);if(size.has(s.size)&&(!t||t.size!==s.size))odd.push(s)}
+  if(first)first(out);if(odd.length&&lt){const h=await ltHashes(odd.map(s=>s.id));for(const s of odd)if(h[s.id]){const t=await matchSong(Object.assign({},s,{sha:String(h[s.id])}),false);if(t)out.set(s.id,t.id)}}
+  return out}
+async function ltQueue(m){const l=lt,list=(Array.isArray(m.l)?m.l:[]).slice(0,5000).filter(s=>s&&typeof s.id==='string').map(s=>({id:s.id,title:String(s.title||''),artist:String(s.artist||''),dur:+s.dur||0,size:+s.size||0}));
+  const seq=l.qs=(l.qs||0)+1,use=map=>{if(l!==lt||seq!==l.qs)return;
+    l.map=new Map(map);l.back=new Map([...map].map(x=>[x[1],x[0]]));l.names=new Map(list.map(s=>[s.id,s]));l.list=list;l.lib=tracks.size;l.qv=m.v;
+    const at=queue[qi];queue=list.map(s=>map.get(s.id)||'~'+s.id);origQueue=queue.slice();if(cur)qi=Math.max(0,queue.indexOf(at));preloadNext();updateTools();
+    l.all=list.length;l.gone=list.filter(s=>!map.has(s.id));l.near=list.filter(s=>{const t=tracks.get(map.get(s.id));return t&&t.size!==s.size}).length;ltSend({t:'m',n:l.gone.length,of:l.all});ltFollow();ltBar();ltRefresh()};
+  use(await ltMatch(list,use))}
+/* a song in the queue that this phone doesn't have */
+const ltName=id=>lt&&id[0]==='~'?lt.names.get(id.slice(1)):null;
+
+/* the leader acts on the follower's taps */
+async function ltIds(refs){const list=Array.isArray(refs)?refs.slice(0,5000):[],own=list.filter(r=>r&&r.m&&typeof r.m.id==='string').map(r=>Object.assign({},r.m,{size:+r.m.size||0,dur:+r.m.dur||0,title:String(r.m.title||''),artist:String(r.m.artist||'')})),map=own.length?await ltMatch(own):new Map();
+  return list.map(r=>r&&r.m?map.get(r.m.id):r&&tracks.has(r.h)&&!tracks.get(r.h).missing?r.h:null)}
+async function ltDo(m){
+  const no=t=>ltSend({t:'say',m:t});
+  switch(m.c){
+    case 'play':if(!cur||au.paused||held)toggle();break;
+    case 'pause':halt();break;
+    case 'next':next();break;
+    case 'prev':prev();break;
+    case 'seek':if(cur&&isFinite(m.p)&&m.p>=0)seekTo(m.p+lt.nudge);updateProgress();break;
+    case 'shuffle':toggleShuffle();break;
+    case 'repeat':toggleRepeat();break;
+    case 'speed':cycleSpeed();break;
+    case 'jump':{const i=queue[m.i]===m.h?m.i:queue.indexOf(m.h);if(i>=0)loadAndPlay(i);break}
+    case 'start':{const ids=await ltIds(m.q),s=m.s>=0?ids[m.s]:null,ok=ids.filter(Boolean);if(m.s>=0&&!s){no('The other phone doesn\u2019t have that song.');return}
+      if(!ok.length){no('The other phone doesn\u2019t have any of those songs.');return}if(!lt)return;startQueue(ok,s,m.sh===undefined?undefined:!!m.sh);const n=ids.length-ok.length;if(n)no('Playing. '+plural(n)+' left out, as the other phone doesn\u2019t have '+(n===1?'it.':'them.'));break}
+    case 'after':{const [id]=await ltIds([m.s]);if(!id){no('The other phone doesn\u2019t have that song.');return}if(!cur)startQueue([id],id);else{queue.splice(qi+1,0,id);origQueue.push(id);preloadNext();updateTools()}no('Playing next');break}
+    case 'queue':{const ids=(await ltIds(m.q)).filter(Boolean),c=cur&&queue[qi];if(!c||!ids.includes(c))return;queue=ids;qi=ids[m.i]===c?m.i:ids.indexOf(c);syncOrig();preloadNext();updateTools();break}}
+  ltPush()}
+async function ltGot(l,m){
+  switch(m.t){
+    case 'hey':if(l.host)ltOpen();break;
+    case 'c':if(l.host)ltSend({t:'d',a:m.a,b:ltNow()});break;
+    case 'd':if(!l.host&&isFinite(m.b))ltPong(m);break;
+    case 's':if(!l.host&&isFinite(m.p)&&isFinite(m.at)&&SPEEDS.includes(m.r)&&[0,1,2].includes(m.rep))ltHear(Object.assign(m,{sh:!!m.sh}));break;
+    case 'q':if(!l.host)await ltQueue(m);break;
+    case 'do':if(l.host)await ltDo(m);break;
+    case 'm':if(l.host){l.gap=+m.n||0;l.all=+m.of||0;ltRefresh()}break;
+    case 'say':toast(String(m.m).slice(0,200),false,4000);break;
+    case 'f':{const sha={};for(const id of (Array.isArray(m.ids)?m.ids:[]).slice(0,5000)){const t=tracks.get(id);if(t&&!t.missing)sha[id]=await songHash(t).catch(()=>'')}ltSend({t:'g',k:m.k,sha});break}
+    case 'g':if(l.ask[m.k]){l.ask[m.k](m.sha||{});delete l.ask[m.k]}break;
+    case 'o':if(!l.host&&l.ws)ltSend({t:'w',d:await pcAnswer(l,m.d)});break;
+    case 'w':if(l.host&&l.offer){const d=unpack(m.d,'a');if(d)await l.offer.setRemoteDescription(d)}break;
+    case 'bye':ltEnd('',true);toast('The other phone left. You\u2019re playing on your own now.',false,5000);break}}
+
+/* screens */
+let cam=null;
+function camStop(){if(!cam)return;clearInterval(cam.t);cam.dead=true;if(cam.s)cam.s.getTracks().forEach(t=>t.stop());cam=null}
+const libOf=(src,name)=>window[name]?Promise.resolve():new Promise((r,j)=>{const s=document.createElement('script');s.src=src;s.onload=r;s.onerror=()=>{s.remove();j(new Error('lib'))};document.head.appendChild(s)});
+/* look through the camera until a code of ours comes by */
+async function camScan(kind,found){
+  camStop();const c=cam={},say=m=>{const e=$('#ltSay');if(e&&cam===c)e.textContent=m};
+  try{await libOf('lib/jsqr.min.js','jsQR');const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false});if(c.dead){s.getTracks().forEach(t=>t.stop());return}
+    c.s=s;const v=$('#ltCam');if(!v){camStop();return}v.srcObject=s;v.play().catch(()=>{});
+    const k=document.createElement('canvas'),g=k.getContext('2d',{willReadFrequently:true});let busy=false;
+    c.t=setInterval(()=>{if(busy||!v.videoWidth)return;busy=true;const z=Math.min(1,720/Math.max(v.videoWidth,v.videoHeight));k.width=v.videoWidth*z;k.height=v.videoHeight*z;g.drawImage(v,0,0,k.width,k.height);
+      const r=jsQR(g.getImageData(0,0,k.width,k.height).data,k.width,k.height,{inversionAttempts:'dontInvert'});busy=false;
+      if(r&&r.data){if(unpack(r.data,kind)){clearInterval(c.t);found(r.data)}else say(/^CRATE1/.test(r.data)?'That one is for a different step. Follow the words on the other phone.':'That code isn\u2019t from Crate.')}},160)}
+  catch(e){say(e&&e.name==='NotAllowedError'?'Crate can\u2019t use the camera. Allow it in your phone\u2019s settings for Crate or Safari, or use a short code.':'Couldn\u2019t start the camera. Try a short code instead.')}}
+async function qrSVG(text){await libOf('lib/qrcode.min.js','qrcode');const q=qrcode(0,'L');q.addData(text);q.make();const n=q.getModuleCount();let d='';
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+='M'+x+' '+y+'h1v1h-1z';
+  return '<svg viewBox="-4 -4 '+(n+8)+' '+(n+8)+'" role="img" aria-label="Code for the other phone to scan" shape-rendering="crispEdges"><path fill="#fff" d="M-4-4h'+(n+8)+'v'+(n+8)+'h-'+(n+8)+'z"/><path fill="#000" d="'+d+'"/></svg>'}
+const ltShow=(title,body,acts)=>openModal('<h3 class="lt">'+title+'</h3>'+body+'<div class="acts">'+(acts||'<button class="btn" data-act="ltback">Back</button>')+'</div>');
+function ltHome(msg){
+  ltShow('Play together',(msg?'<div class="ltmsg" role="alert">'+esc(msg)+'</div>':'')+'<div class="note">Hear the same songs at the same time on two phones. You each play your own copy, so you both need the music in your Crate.</div>'+
+    '<h4>Start it on this phone</h4><button class="item" data-act="lthost"><span>Scan each other\u2019s screens</span><small>same Wi-Fi or hotspot</small></button><button class="item" data-act="ltcode"><span>Get a short code</span><small>works on mobile data</small></button>'+
+    '<h4>Join the other phone</h4><button class="item" data-act="ltscan"><span>Scan their screen</span><small>camera</small></button><button class="item" data-act="lttype"><span>Type their code</span><small>6 letters or numbers</small></button>',
+    '<button class="btn" data-act="closemodal">Close</button>')}
+function ltOpenSheet(){if(together())ltSheet();else ltHome()}
+async function ltHost(){const l=ltNew(true);ltShow('Step 1 of 2','<div class="note">On the other phone, open Play together and tap <b>Scan their screen</b>. Point it at this:</div><div class="qr" id="ltQr"></div>','<button class="btn" data-act="ltback">Back</button><button class="btn pri" data-act="lthost2">Next: scan theirs</button>');
+  try{const o=await pcOffer(l),svg=await qrSVG(o.text);l.offer=o.pc;if(lt===l&&$('#ltQr'))$('#ltQr').innerHTML=svg}catch(e){if(lt===l)ltEnd('This phone couldn\u2019t set that up. Try a short code instead.')}}
+const CAMBOX='<div class="qr cam"><video id="ltCam" playsinline muted autoplay></video></div><div class="note" id="ltSay" role="status">';
+function ltHost2(){const l=lt;if(!l||!l.offer)return;ltShow('Step 2 of 2','<div class="note">The other phone now shows a code of its own. Point this phone at it.</div>'+CAMBOX+'</div>');
+  camScan('a',async t=>{camStop();$('#ltSay').textContent='Got it. Connecting\u2026';ltSlow(l);try{await l.offer.setRemoteDescription(unpack(t,'a'))}catch(e){if(lt===l)ltEnd('That didn\u2019t connect. Start again on both phones.')}})}
+function ltScan(){const l=ltNew(false);ltShow('Scan their screen','<div class="note">On the other phone, open Play together and tap <b>Scan each other\u2019s screens</b>. Point this phone at the code it shows.</div>'+CAMBOX+'</div>');
+  camScan('o',async t=>{$('#ltSay').textContent='Got it\u2026';try{const a=await pcAnswer(l,t),svg=await qrSVG(a);camStop(); /* the camera stays on till here: iPhones only give a usable address while it is */
+    if(lt===l)ltShow('Now show them this','<div class="note">On the other phone, tap <b>Next: scan theirs</b> and point it at this. You\u2019ll both connect by yourselves.</div><div class="qr">'+svg+'</div>')}catch(e){if(lt===l)ltEnd('That didn\u2019t work. Start again on both phones.')}})}
+const ltSlow=l=>setTimeout(()=>{if(lt===l&&!l.open)ltEnd('The phones can\u2019t reach each other. Put both on the same Wi-Fi or hotspot, or use a short code.')},15000);
+function ltCode(){const l=ltNew(true),r=crypto.getRandomValues(new Uint32Array(6)),code=[...r].map(x=>ABC[x%ABC.length]).join('');
+  ltShow('Your code','<div class="note">On the other phone, open Play together, tap <b>Type their code</b> and put this in:</div><div class="code" aria-label="'+code.split('').join(' ')+'">'+code.slice(0,3)+' '+code.slice(3)+'</div><div class="note" id="ltSay" role="status">Getting it ready\u2026</div>');
+  wsStart(l,code).catch(()=>ltEnd('This phone couldn\u2019t set that up.'))}
+function ltType(){camStop();ltShow('Type their code','<div class="note">On the other phone, open Play together and tap <b>Get a short code</b>.</div><input type="text" id="ltIn" class="code" maxlength="9" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="The code on the other phone" placeholder="ABC 234"><div class="note" id="ltSay" role="status"></div>','<button class="btn" data-act="ltback">Back</button><button class="btn pri" data-act="ltjoin">Join</button>');setTimeout(()=>{const i=$('#ltIn');if(i)i.focus()},50)}
+function ltJoin(){const i=$('#ltIn');if(!i)return;const c=i.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==6||[...c].some(x=>!ABC.includes(x))){$('#ltSay').textContent='Codes have 6 letters or numbers. Check it and try again.';return}
+  const l=ltNew(false);$('#ltSay').textContent='Connecting\u2026';wsStart(l,c).catch(()=>ltEnd('This phone couldn\u2019t set that up.'))}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ltIn'){e.preventDefault();ltJoin()}});
+function ltWait(m){const e=$('#ltSay');if(e&&lt&&!lt.open)e.textContent=m||(lt.host?'Waiting for them to join\u2026':'Looking for the other phone\u2026')}
+const ltStep=()=>{const l=lt;if(l.lost)return 'Lost touch, trying again\u2026';if(l.host)return cur?'This phone leads':'Pick something to play';
+  if(l.solo)return 'Paused here. Tap play to rejoin';if(l.miss){const s=l.names.get(l.miss);return 'You don\u2019t have \u201c'+(s?s.title:'this song')+'\u201d. Waiting for the next one'}
+  if(!l.st||!l.st.h)return 'Pick something to play';if(!l.st.on)return 'Paused';return l.err!==null&&Math.abs(l.err)<.04?'In time':'Getting in time\u2026'};
+function ltBar(){const b=$('#ltbar');b.hidden=!together();if(b.hidden)return;const t=ltStep();if(b.dataset.t!==t){b.dataset.t=t;b.innerHTML='<b>Playing together</b><span>'+esc(t)+'</span>'}const e=$('#ltNow');if(e&&e.textContent!==t)e.textContent=t}
+const ltMs=()=>{const n=Math.round(lt.nudge*1000);return n?Math.abs(n)+' ms '+(n>0?'earlier':'later'):'none'};
+function ltSheet(){const l=lt;
+  const have=l.host?(l.all?(l.gap?(l.all-l.gap)+' of '+l.all+' songs in the queue are on both phones':'Every song in the queue is on both phones'):''):l.all?(l.gone.length?(l.all-l.gone.length)+' of '+l.all+' songs in the queue are on both phones':'Every song in the queue is on both phones'):'';
+  ltShow('Playing together','<div class="sub" id="ltNow">'+esc(ltStep())+'</div><div class="note">Play, pause and pick songs on either phone. '+(l.direct?'You\u2019re connected directly to each other.':'You\u2019re connected through the internet.')+'</div>'+
+    (have?'<h4>Songs</h4><div class="note">'+have+'.'+(l.near?' '+(l.near===1?'One is':l.near+' are')+' a different file with the same name, so it may be slightly out.':'')+'</div>'+(l.gone||[]).slice(0,30).map(s=>'<div class="qrow"><div class="qm"><b>'+esc(s.title)+'</b><span>'+esc(s.artist||'Unknown artist')+' \u00b7 not on this phone</span></div></div>').join(''):'')+
+    '<h4>Line up the sound</h4><div class="note">Bluetooth headphones and speakers add a delay. If this phone sounds late, tap Earlier. If it sounds early, tap Later.</div>'+
+    '<div class="ltn"><button class="btn" data-act="ltnudge" data-v="0.02">Earlier</button><output id="ltMs">'+ltMs()+'</output><button class="btn" data-act="ltnudge" data-v="-0.02">Later</button></div>',
+    '<button class="btn warn" data-act="ltleave">Stop playing together</button><button class="btn pri" data-act="closemodal">Done</button>')}
+function ltRefresh(){if(together()&&$('#modal .ltn')){const y=$('#modal .sheet').scrollTop;ltSheet();$('#modal .sheet').scrollTop=y}}
+function ltNudge(d){const l=lt;if(!together())return;l.nudge=Math.max(-1,Math.min(1,Math.round((l.nudge+d)*1000)/1000));l.E=[];l.cool=0;if(l.host){l.z++;ltPush()}$('#ltMs').textContent=ltMs()}
+
 /* ---------- visualiser ----------
    The movement comes from reading each song's audio once, then following the playhead. Playback itself is never routed through it, so it can't interrupt the sound. */
 const VIS=[['pulse','Pulse'],['edge','Edge bars'],['wave','Logo wave'],['glow','Glow'],['off','Off']];
@@ -1232,7 +1526,7 @@ document.addEventListener('click',e=>{
     case 'repeat':toggleRepeat();break;
     case 'closemodal':closeModal();break;
     case 'share':shareSong(id);break;
-    case 'pnext':{closeModal();if(!cur){startQueue([id],id);break}queue.splice(qi+1,0,id);origQueue.push(id);preloadNext();updateTools();toast('Playing next');break}
+    case 'pnext':{closeModal();if(ltAsk('after',guest()&&{s:ltRef(id)}))break;if(!cur){startQueue([id],id);break}queue.splice(qi+1,0,id);origQueue.push(id);preloadNext();updateTools();toast('Playing next');break}
     case 'addlist':if(!lists.length){askName('New playlist','',n=>createList(n,id),'Create and add')}else listPicker(id);break;
     case 'addto':{const l=lists.find(x=>x.id===el.dataset.list);if(l){if(!l.ids.includes(id))l.ids.push(id);dbSaveLists();closeModal();render();toast('Added to '+l.name)}break}
     case 'newlist-add':askName('New playlist','',n=>createList(n,id),'Create and add');break;
@@ -1241,6 +1535,16 @@ document.addEventListener('click',e=>{
     case 'dellist':{if(delArm!==id){delArm=id;el.textContent='Tap again to delete';setTimeout(()=>{delArm=null;if(el.isConnected)el.textContent='Delete'},3000)}else{delArm=null;lists=lists.filter(x=>x.id!==id);dbSaveLists();ui.detail=null;closeModal();render();toast('Playlist deleted')}break}
     case 'rmlist':{const l=lists.find(x=>ui.detail&&x.id===ui.detail.key);if(l){l.ids=l.ids.filter(x=>x!==id);dbSaveLists();closeModal();render()}break}
     case 'filter':ui.filter=id;render();break;
+    case 'together':ltOpenSheet();break;
+    case 'lthost':ltHost();break;
+    case 'lthost2':ltHost2();break;
+    case 'ltscan':ltScan();break;
+    case 'ltcode':ltCode();break;
+    case 'lttype':ltType();break;
+    case 'ltjoin':ltJoin();break;
+    case 'ltback':ltEnd('',true);ltHome();break;
+    case 'ltnudge':ltNudge(+el.dataset.v);break;
+    case 'ltleave':ltEnd('');closeModal();toast('Playing on your own now.');break;
     case 'settings':settingsSheet();break;
     case 'settheme':themePref=id;try{localStorage.setItem('crate-theme',themePref)}catch(x){}applyTheme();paint();settingsSheet();break;
     case 'settint':tint=id;try{localStorage.setItem('crate-tint',id)}catch(x){}paint();settingsSheet();break;
@@ -1249,14 +1553,14 @@ document.addEventListener('click',e=>{
     case 'restore':closeModal();$('#restore').click();break;
     case 'reanaall':{closeModal();let n=0;tracks.forEach(t=>{if(!t.missing){t.av=0;analyseQueue(t)}n++});toast('Analysing in the background…');break}
     case 'queue':queueSheet();break;
-    case 'qjump':{const i=+el.dataset.i;closeModal();loadAndPlay(i);break}
+    case 'qjump':{const i=+el.dataset.i;closeModal();const h=guest()?{i,h:(ltRef(queue[i])||{}).h}:null;if(!ltAsk('jump',h))loadAndPlay(i);break}
     case 'qup':qMove(+el.dataset.i,-1);break;
     case 'qdown':qMove(+el.dataset.i,1);break;
     case 'qrm':qEdit(()=>{queue.splice(+el.dataset.i,1)});break;
     case 'qclear':qEdit(()=>{queue.length=qi+1});break;
     case 'markers':markersSheet();break;
     case 'mkadd':mkAdd();break;
-    case 'mkgo':{const m=(cur.markers||[]).find(x=>x.id===id);if(m){seekTo(m.t);updateProgress();closeModal()}break}
+    case 'mkgo':{const m=(cur.markers||[]).find(x=>x.id===id);if(m){userSeek(m.t);updateProgress();closeModal()}break}
     case 'mkdel':{cur.markers=(cur.markers||[]).filter(x=>x.id!==id);saveCur();drawWave();updateTools();markersSheet();break}
     case 'mkren':{const m=(cur.markers||[]).find(x=>x.id===id);if(m)askName('Rename marker',m.name,n=>{m.name=n;saveCur();markersSheet()});break}
     case 'compare':compareSheet();break;
@@ -1368,6 +1672,7 @@ function drawWave(){
   if(loopA!==null)g.fillRect(loopA/d*W-dpr,0,2*dpr,H);
   if(loopB!==null)g.fillRect(loopB/d*W-dpr,0,2*dpr,H)}
 function cycleLoop(){
+  if(guest()){toast('Set the loop on the other phone. It leads.');return}
   if(!cur)return;const p=posNow();
   if(loopA===null)loopA=p;
   else if(loopB===null){if(p-loopA<0.5){toast('Move on a bit from A, then tap again to set B.');return}loopB=p}
@@ -1375,14 +1680,14 @@ function cycleLoop(){
   clearInterval(loopTimer);
   if(loopA!==null&&loopB!==null)loopTimer=setInterval(()=>{if(!au.paused&&au.currentTime>=loopB)seekTo(loopA)},40);
   updateTools();drawWave()}
-function cycleSpeed(){speed=SPEEDS[(SPEEDS.indexOf(speed)+1)%SPEEDS.length];applySpeed();updateTools()}
+function cycleSpeed(){if(ltAsk('speed'))return;speed=SPEEDS[(SPEEDS.indexOf(speed)+1)%SPEEDS.length];applySpeed();updateTools()}
 let sleepIdx=0;
 function cycleSleep(){
   const opts=[0,15,30,60];sleepIdx=(sleepIdx+1)%opts.length;const m=opts[sleepIdx];
   clearTimeout(sleepTimer);
   if(m){sleepEnd=Date.now()+m*60000;sleepTimer=setTimeout(tickSleep,m*60000+200);toast('Sleep timer: '+m+' minutes')}else{sleepEnd=0;toast('Sleep timer off')}
   updateTools()}
-function tickSleep(){if(sleepEnd&&Date.now()>=sleepEnd){sleepEnd=0;sleepIdx=0;halt();updateTools();toast('Sleep timer: paused')}else updateTools()}
+function tickSleep(){if(sleepEnd&&Date.now()>=sleepEnd){sleepEnd=0;sleepIdx=0;pauseBoth();updateTools();toast('Sleep timer: paused')}else updateTools()}
 function updateTools(){
   const sp=$('#chSpeed');if(!sp)return;
   sp.textContent=speed+'×';sp.classList.toggle('on',speed!==1);
@@ -1390,6 +1695,7 @@ function updateTools(){
   const s=$('#chSleep');s.textContent=sleepEnd?'Sleep '+Math.max(1,Math.ceil((sleepEnd-Date.now())/60000))+'m':'Sleep';s.classList.toggle('on',!!sleepEnd);
   const mk=$('#chMark');mk.textContent=cur&&cur.markers&&cur.markers.length?'Markers '+cur.markers.length:'Markers';mk.classList.toggle('on',!!(cur&&cur.markers&&cur.markers.length));
   const cm=$('#chCmp'),ce=$('#chCmpEnd');ce.hidden=!compare;cm.textContent=compare?'Now: '+'AB'[compare.idx]+' · swap':'Compare';cm.classList.toggle('on',!!compare);
+  $('#chTog').classList.toggle('on',together());
   const q=$('#chQ');q.textContent=queue.length>1?'Queue '+(queue.length-qi-1<0?0:queue.length-qi-1):'Queue';
   const f=$('#npFav'),on=!!(cur&&cur.fav);f.classList.toggle('on',on);f.setAttribute('aria-pressed',on)}
 function toggleFav(id){
@@ -1453,15 +1759,15 @@ sortable($('#modal'),'.qrow',()=>$('#modal .sheet'),(a,b)=>{const st=$('#modal .
 /* ---------- queue ---------- */
 function syncOrig(){if(!shuffle)origQueue=queue.slice();else{const set=new Set(queue);origQueue=origQueue.filter(x=>set.has(x))}}
 function queueSheet(){
-  if(!cur){toast('Nothing playing yet.');return}
+  if(!cur&&!guest()){toast('Nothing playing yet.');return}
   const up=queue.slice(qi+1);
-  const row=(id,i,now)=>{const t=tracks.get(id);if(!t)return '';
-    return '<div class="qrow'+(now?' now':'')+'"><button class="qm" data-act="qjump" data-i="'+i+'"><b>'+esc(t.title)+'</b><span>'+esc(artistOf(t))+' · '+fmt(t.dur)+'</span></button>'+
+  const row=(id,i,now)=>{const own=tracks.get(id),t=own||ltName(id||'');if(!t)return '';
+    return '<div class="qrow'+(now?' now':'')+'"><button class="qm" data-act="qjump" data-i="'+i+'"><b>'+esc(t.title)+'</b><span>'+esc(artistOf(t))+' · '+(own?fmt(t.dur):'not on this phone')+'</span></button>'+
     (now?'':'<button class="ibtn" data-act="qrm" data-i="'+i+'" aria-label="Remove from queue">✕</button><button class="ibtn grip" aria-label="Move '+esc(t.title)+'. Use the up and down arrow keys, or drag"><svg class="ic"><use href="#i-grip"/></svg></button>')+'</div>'};
   openModal('<h3>Queue</h3><div class="sub">'+(shuffle?'Shuffled · ':'')+(repeat===1?'Repeat all · ':'')+up.length+' up next</div><h4>Playing</h4>'+row(queue[qi],qi,true)+'<h4>Up next</h4>'+
     (up.length?up.map((id,k)=>row(id,qi+1+k,false)).join(''):'<div class="note">Nothing queued after this. Use “Play next” in a track’s ⋯ menu.</div>')+
     '<div class="acts"><button class="btn" data-act="closemodal">Close</button>'+(up.length?'<button class="btn warn" data-act="qclear">Clear up next</button>':'')+'</div>')}
-function qEdit(fn){fn();syncOrig();preloadNext();updateTools();queueSheet()}
+function qEdit(fn){fn();syncOrig();ltAsk('queue',guest()&&{q:ltRefs(queue),i:qi});preloadNext();updateTools();queueSheet()}
 function qMove(i,d){const j=i+d;if(j<=qi||j>=queue.length)return;qEdit(()=>{[queue[i],queue[j]]=[queue[j],queue[i]]})}
 
 /* ---------- markers ---------- */
@@ -1477,6 +1783,7 @@ function mkAdd(){const n=(cur.markers=cur.markers||[]);n.push({id:uid(),t:Math.r
 /* ---------- compare ---------- */
 function compareSheet(){
   if(!cur)return;
+  if(together()){toast('Compare isn\u2019t available while you\u2019re playing together.',false,4000);return}
   if(compare){swapCompare();return}
   if(held){toast('Press play first, then compare.');return}
   const others=[...tracks.values()].filter(t=>t.id!==cur.id&&!t.missing).sort(sorters.title);
@@ -1528,7 +1835,7 @@ function saveBlob(f){const u=URL.createObjectURL(f),a=document.createElement('a'
 function settingsSheet(){
   const seg=(act,opts,curV)=>'<div class="seg">'+opts.map(o=>'<button class="'+(curV===o[0]?'on':'')+'" data-act="'+act+'" data-id="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>';
   const upd=newVer?'<button class="item" data-act="updnow"><span>Restart to update to '+esc(newVer.v)+'</span><small>ready</small></button>':'<button class="item" data-act="updcheck"><span>Check for updates</span><small id="updSt"></small></button>';
-  openModal('<h3 class="seth">Settings<small>Version '+VER+'</small></h3><button class="item" data-h="open"><span>How to use Crate</span><small>help</small></button><h4>Theme</h4>'+seg('settheme',[['system','Phone'],['light','Light'],['dark','Dark']],themePref)+
+  openModal('<h3 class="seth">Settings<small>Version '+VER+'</small></h3><button class="item" data-h="open"><span>How to use Crate</span><small>help</small></button><button class="item" data-act="together"><span>Play together</span><small>'+(together()?'connected':'two phones')+'</small></button><h4>Theme</h4>'+seg('settheme',[['system','Phone'],['light','Light'],['dark','Dark']],themePref)+
     '<h4>Now Playing colours</h4>'+seg('settint',[['art','From artwork'],['red','Crate red']],tint)+
     '<h4>Visualiser</h4>'+seg('setvis',VIS,vis)+'<div class="note">Shows behind the artwork on Now Playing. The first time you play a song it takes a moment to start moving.</div>'+
     '<h4>Opening intro</h4>'+seg('setintro',[['on','On'],['off','Off']],(()=>{try{return localStorage.getItem('crate-intro')||'on'}catch(e){return 'on'}})())+
