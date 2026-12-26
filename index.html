@@ -87,6 +87,8 @@ svg.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;strok
   <symbol id="i-songs" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol>
   <symbol id="i-artists" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
   <symbol id="i-albums" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8" fill="currentColor"/></symbol>
+  <symbol id="i-deck" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></symbol>
+  <symbol id="i-waves" viewBox="0 0 24 24"><path d="M3 10v4M7.5 6v12M12 3v18M16.5 7v10M21 10v4"/></symbol>
   <symbol id="i-lists" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h9"/><path d="M17 15v6M14 18h6"/></symbol>
 </svg>
 
@@ -175,6 +177,7 @@ window.introDone=new Promise(done=>{
     <button data-act="sleep" id="chSleep" aria-label="Sleep timer">Sleep</button>
     <button data-act="markers" id="chMark" aria-label="Markers">Markers</button>
     <button data-act="together" id="chTog">Together</button>
+    <button data-act="dj" id="chDj">DJ</button>
     <button data-act="compare" id="chCmp" aria-label="Compare versions">Compare</button>
     <button data-act="cmpend" id="chCmpEnd" aria-label="End compare" hidden>End compare</button>
     <button data-act="queue" id="chQ" aria-label="Queue">Queue</button>
@@ -189,6 +192,7 @@ window.introDone=new Promise(done=>{
   <div id="fsCtl"><div class="fsm" id="fsModes"></div><div class="fsp"><button class="ibtn big" data-act="prev" aria-label="Previous track"><svg class="ic"><use href="#i-prev"/></svg></button><button class="playbtn" data-act="toggle" id="fsPlay" aria-label="Play"><svg class="ic"><use href="#i-play"/></svg></button><button class="ibtn big" data-act="next" aria-label="Next track"><svg class="ic"><use href="#i-next"/></svg></button></div></div>
 </section>
 <input type="file" id="pickCover" class="sr" accept="image/*">
+<section id="dj" hidden aria-label="DJ mode" data-view="decks"></section>
 <div id="modal" hidden></div>
 <section id="help" hidden aria-label="Help">
   <div class="hp-top"><button class="backbtn" data-h="back" id="hpBack" hidden><svg class="ic"><use href="#i-back"/></svg>Back</button><h1 tabindex="-1" id="hpTitle">Help</h1><button class="btn" data-h="close">Close</button></div>
@@ -521,6 +525,45 @@ svg.ic.sk{width:34px;height:34px}
 @keyframes ink{from{stroke-dashoffset:1.02;opacity:0}1%{opacity:1}}
 @keyframes write{from{clip-path:inset(-20% 100% -20% 0)}to{clip-path:inset(-20% -5% -20% 0)}}
 @keyframes nudge{to{transform:translateY(var(--nudge,5px))}}
+/* ---------- DJ mode ----------
+   Two songs side by side. Always dark, green on the left and orange on the right. data-view picks round decks or big waveforms. */
+#dj{--bg:#0a0a0b;--panel:#151516;--line:#2c2c2f;--text:#f2f1ef;--mute:#a2a2a8;position:fixed;inset:0;z-index:30;background:var(--bg);color:var(--text);color-scheme:dark;display:grid;gap:10px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow:hidden;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto auto;grid-template-areas:"m m" "h0 h0" "h1 h1" "s s" "c0 c1" "x x";padding:max(10px,var(--clr)) 14px calc(14px + env(safe-area-inset-bottom))}
+#dj[hidden]{display:none}#dj [data-d="0"]{--c:#45b878}#dj [data-d="1"]{--c:#ff7a3d}
+.djm{grid-area:m;justify-self:center;display:flex;border:1px solid #3a3a3e}.djm button{width:52px;height:44px;display:grid;place-items:center}.djm button.on{background:var(--text);color:var(--bg)}
+.djh{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;min-width:0}.djh[data-d="0"]{grid-area:h0}.djh[data-d="1"]{grid-area:h1}
+.djh .pic{width:52px;height:52px;background:var(--panel);border:1px dashed #55555b;display:grid;place-items:center;color:var(--c)}.djh .pic:has(img){border:0}.djh img{width:52px;height:52px;object-fit:cover;display:block}
+.djh .l{display:flex;align-items:baseline;gap:8px;width:100%;min-height:26px;text-align:left}.djh .l b{flex:1;min-width:0;font:700 21px/1.1 var(--display);text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.djh .l span{font:500 12px var(--mono);color:var(--mute);white-space:nowrap}
+.djo{position:relative;height:26px}.djo canvas{position:absolute;inset:0;width:100%;height:100%}.djo i{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff}.djo::after{content:"";position:absolute;inset:-4px 0 -8px}.djh.none .djo{visibility:hidden}
+.djs{grid-area:s;position:relative;display:grid;gap:10px;min-height:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(90px,1fr) auto;grid-template-areas:"w w" "d0 d1"}
+.djw{grid-area:w;position:relative;min-height:0;min-width:0}.djw canvas{position:absolute;inset:0;width:100%;height:100%}
+.djd{position:relative;aspect-ratio:1;width:100%;max-width:260px;justify-self:center;align-self:center;min-height:0}.djd[data-d="0"]{grid-area:d0}.djd[data-d="1"]{grid-area:d1}
+.djd svg{width:100%;height:100%;display:block;border-radius:50%;background:var(--panel)}.djd svg .p{stroke:var(--c)}.djd svg .n{fill:var(--c)}
+.djb{font-family:var(--mono);color:var(--mute);font-size:11px;font-weight:500;text-align:center}.djb :is(span,em){display:block;font-style:normal}.djb em{min-height:1.4em}.djb b{display:block;font:700 34px/1 var(--display);color:var(--text)}
+.djd .djb{position:absolute;inset:0;margin:auto;width:44%;height:44%;border-radius:50%}
+.djsy{position:relative;width:58px;height:34px;border:1px solid var(--c);color:var(--c);background:var(--panel);font-weight:600;font-size:12px}.djsy::after{content:"";position:absolute;inset:-6px}.djsy.on{background:var(--c);color:var(--bg)}
+.djw .djsy{position:absolute}.djw .djsy[data-d="0"]{left:8px;top:8px}.djw .djsy[data-d="1"]{right:8px;bottom:8px}
+.djr{display:none;background:var(--panel);border-left:4px solid var(--c);flex-direction:column;align-items:center;justify-content:center;gap:8px}.djr .djb b{font-size:26px}
+#dj[data-view=waves] .djd,#dj[data-view=waves] .djw>.djsy{display:none}#dj[data-view=waves] .djr{display:flex}
+#dj[data-view=waves] .djs{gap:8px;grid-template-columns:78px minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"r0 w" "r1 w"}.djr[data-d="0"]{grid-area:r0}.djr[data-d="1"]{grid-area:r1}
+.djc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.djc[data-d="0"]{grid-area:c0}.djc[data-d="1"]{grid-area:c1}
+.djc button{height:52px;border:1px solid #3a3a3e;background:var(--panel);font-weight:600;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}.djc button small{font:500 11px var(--mono);color:var(--mute)}.djc .pl{grid-column:1/-1;background:var(--c);border-color:var(--c);color:var(--bg)}
+.djc button:active,.djsy:active{filter:brightness(1.3)}.none:is(.djc,.djr) button,.none.djd .djb{opacity:.35}
+.djx{grid-area:x;position:relative;height:52px;margin:0 16px;touch-action:none}.djx::before{content:"";position:absolute;left:0;right:0;top:24px;height:4px;background:linear-gradient(90deg,#45b878,#2c2c2f 50%,#ff7a3d)}.djx::after{content:"";position:absolute;left:50%;top:17px;height:18px;width:2px;margin-left:-1px;background:#55555b}
+.djx i{position:absolute;z-index:1;top:2px;width:30px;height:48px;margin-left:-15px;background:var(--text)}.djx i::after{content:"";position:absolute;left:14px;top:8px;width:2px;height:32px;background:var(--bg)}.djx:focus-visible{outline:2px solid var(--text)}
+#djt{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:min(300px,calc(100% - 28px));background:var(--panel);border:1px solid var(--c);padding:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}#djt[hidden]{display:none}
+#djt .djb{grid-column:1/-1}#djt button{height:46px;border:1px solid #3a3a3e;font-weight:600;font-size:14px}#djt .w{grid-column:span 2}
+#dj:not([hidden])~#toast{bottom:auto;top:calc(var(--clr) + 62px)}
+.djl{display:flex;flex-direction:column;border:1px solid var(--line)}.djl button{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:7px 10px;min-height:58px}.djl button+button{border-top:1px solid var(--line)}.djl img{width:44px;height:44px;object-fit:cover}.djl b,.djl span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.djl b{font-weight:600}.djl span{color:var(--mute);font-size:13px}.djl small{font-family:var(--mono);font-size:12px;color:var(--mute);text-align:right}
+.sheet:has(.djl) .chips{padding:0 0 4px;flex:none}
+@media (orientation:landscape){
+  #dj{column-gap:10px;row-gap:12px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) 52px;grid-template-areas:"h0 m h1" "s s s" "c0 x c1";padding:calc(10px + var(--st)) calc(14px + max(var(--sl),var(--sr))) calc(12px + env(safe-area-inset-bottom))}
+  .djh{--in:calc((102px - min(34vw,420px))/2)}.djh[data-d="0"]{margin-right:var(--in)}.djh[data-d="1"]{margin-left:var(--in)} /* the crossfader sets the middle column's width; the names can use some of it */
+  .djm button{width:44px}.djh[data-d="1"]{grid-template-columns:minmax(0,1fr) 52px}.djh[data-d="1"] .pic{order:1}.djh[data-d="1"] .l{flex-direction:row-reverse}.djh[data-d="1"] .l b{text-align:right}
+  .djs{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);grid-template-areas:"d0 w d1"}.djd{width:auto;height:100%;max-width:33vw;max-height:33vw}
+  .djc{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr)}.djc .pl{grid-column:auto}.djc[data-d="1"]{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr)}.djc[data-d="1"] .pl{order:3}.djc[data-d="1"] .cu{order:2}.djx{width:min(34vw,420px)}
+}
+@media (orientation:portrait) and (max-height:700px){.djd{max-width:130px}.djb b{font-size:26px}}
 /* ---------- screens of other shapes ----------
    Upright phones are what everything above is drawn for. Wider screens use their whole width. Sideways, the tabs, Settings and Add files
    move to a strip on the left, and Now Playing puts the artwork beside the controls. The last part squeezes things for a phone on its side. */
@@ -641,7 +684,7 @@ async function cleanBlob(b){
   const out=new Blob([buf],{type:sniff(new Uint8Array(buf,0,Math.min(16,buf.byteLength)))||b.type||'audio/mpeg'});
   if(buf.byteLength<6e7)out._buf=buf;return out}
 /* Songs saved by older versions: re-save as plain bytes, and flag any the phone has lost so they can be added again. */
-const idle=async()=>{while(!au.paused&&cur)await new Promise(r=>setTimeout(r,1500))};
+const idle=async()=>{while(!au.paused&&cur||dj.on)await new Promise(r=>setTimeout(r,1500))};
 async function upgradeSaved(){
   if(!db)return;let lost=0;
   for(const t of [...tracks.values()].filter(t=>!t.raw&&!t.missing)){
@@ -871,6 +914,7 @@ async function recover(){
   let kind='';try{kind=b?sniff(new Uint8Array(await b.slice(0,16).arrayBuffer())):''}catch(e){}
   toast(!b?'The saved copy of this track is unreadable. Add the file again.':!kind?'"'+t.file+'" doesn\u2019t look like a normal audio file. It may be protected or damaged.':'Couldn\u2019t play "'+t.file+'" ('+kind.replace('audio/','')+', error '+code+').',false,9000)}
 function toggle(){
+  if(dj.on){if(djAny())djStop();return}
   if(guest()&&!lt.miss){const s=lt.st,on=s&&s.on;
     if(on&&au.paused){lt.solo=false;lt.kick=lt.load=0;intr=0;ltFollow();ltBar();return} /* started inside the tap, which iPhones ask for */
     ltAsk(on?'pause':'play');return}
@@ -880,14 +924,15 @@ function toggle(){
   if(held&&(au.paused||au.src===SIL)){loadAndPlay(qi,false,held.at);return}
   resumeCtx();
   if(au.paused){want=true;const p=au.play();if(p&&p.catch)p.catch(()=>{})}else halt()}
-function pauseBoth(){if(!ltAsk('pause'))halt()}
+function pauseBoth(){if(dj.on){djStop();return}if(!ltAsk('pause'))halt()}
 function next(auto){
+  if(dj.on)return;
   if(!queue.length||(!auto&&ltAsk('next')))return;
   const ni=nextIndex(auto);
   if(ni>=0)loadAndPlay(ni,auto);
   else if(auto){halt();seekTo(0);if(ltBusy()&&lt.host)lt.dry=true}else loadAndPlay(0)}
-function prev(){if(!queue.length||ltAsk('prev'))return;if(posNow()>3||qi<=0){seekTo(0);updateProgress()}else loadAndPlay(qi-1)}
-function userSeek(t){if(!ltAsk('seek',{p:t-(lt?lt.nudge:0)}))seekTo(t)}
+function prev(){if(dj.on)return;if(!queue.length||ltAsk('prev'))return;if(posNow()>3||qi<=0){seekTo(0);updateProgress()}else loadAndPlay(qi-1)}
+function userSeek(t){if(dj.on)return;if(!ltAsk('seek',{p:t-(lt?lt.nudge:0)}))seekTo(t)}
 function seekBy(d){if(!onNow())return;const m=durOn();userSeek(Math.max(0,Math.min(m?m-0.1:1e9,posOn()+d)));updateProgress()}
 function toggleShuffle(){
   if(ltAsk('shuffle'))return;
@@ -1037,7 +1082,7 @@ miniBar.addEventListener('click',e=>{e.stopPropagation();if(!miniTap||!e.detail)
 miniBar.addEventListener('keydown',e=>{const k={ArrowLeft:-5,ArrowDown:-5,ArrowRight:5,ArrowUp:5}[e.key];if(k){e.preventDefault();e.stopPropagation();seekBy(k)}});
 
 /* ---------- library ---------- */
-const VER='1.18.1';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.19.0';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -2165,9 +2210,9 @@ if(!VIS.some(v=>v[0]===vis))vis='pulse';
 const NB=16,CH=NB+1,FPS=30,envMem=new Map(),envBusy=new Set();
 function setVis(v){vis=v;try{localStorage.setItem('crate-vis',v)}catch(e){}rings=[];$('#npArt').style.transform='';visLabel();visWake()}
 function visLabel(){$('#npStage').dataset.vis=vis;const b=$('#chVis');b.textContent='Visual: '+VIS.find(v=>v[0]===vis)[1];b.classList.toggle('on',vis!=='off')}
-/* A WAV is plain numbers, so read it a piece at a time and keep a small mono copy. Decoding a long one whole can need more memory than a phone gives.
+/* A WAV is plain numbers, so it can be read a piece at a time. Decoding a long one whole can need more memory than a phone gives.
    Returns null when it isn't a WAV this can read. */
-async function wavPcm(b){
+async function wavHead(b){
   const view=async(p,n)=>new DataView(await b.slice(p,p+n).arrayBuffer()),h=await view(0,12);
   if(h.byteLength<12||h.getUint32(0)!==0x52494646||h.getUint32(8)!==0x57415645)return null; /* RIFF, WAVE */
   let p=12,fmt=0,ch=0,sr=0,al=0,bits=0,size=0;
@@ -2182,6 +2227,10 @@ async function wavPcm(b){
   const B=bits/8;if(!ch||!sr||al!==ch*B||!(fmt===1?[1,2,3,4].includes(B):fmt===3&&(B===4||B===8)))return null;
   const get=fmt===3?(B===4?(v,o)=>v.getFloat32(o,true):(v,o)=>v.getFloat64(o,true)):
     B===1?(v,o)=>(v.getUint8(o)-128)/128:B===2?(v,o)=>v.getInt16(o,true)/32768:B===3?(v,o)=>(v.getInt8(o+2)*65536+v.getUint16(o,true))/8388608:(v,o)=>v.getInt32(o,true)/2147483648;
+  return {sr,ch,al,B,size,at:p,view,get}}
+/* a small mono copy, for the visualiser */
+async function wavPcm(b){
+  const w=await wavHead(b);if(!w)return null;const {sr,ch,al,B,size,at:p,view,get}=w;
   const k=Math.max(1,Math.floor(sr/11025)),two=ch>1,n=Math.floor(size/al/k),out=new Float32Array(n),step=Math.max(1,Math.floor(2e6/(al*k)));
   if(!n)return null;
   for(let i=0;i<n;i+=step){
@@ -2292,6 +2341,18 @@ document.addEventListener('click',e=>{
   switch(a){
     case 'fsopen':fsOpen();break;
     case 'fsclose':fsClose();break;
+    case 'dj':djOpen(id);break;
+    case 'djclose':djClose();break;
+    case 'djview':dj.view=el.dataset.v;try{localStorage.setItem('crate-dj',dj.view)}catch(x){}djUI(true);break;
+    case 'djpick':djPick(+el.dataset.d);break;
+    case 'djlist':djPick(+el.dataset.d,id);break;
+    case 'djset':closeModal();djLoad(+el.dataset.d,id);break;
+    case 'djplay':djPlay(+el.dataset.d);break;
+    case 'djsync':djSync(+el.dataset.d);break;
+    case 'djcue':if(Date.now()-(dj.held||0)>900)djCue(+el.dataset.d);break;
+    case 'djjump':djJump(+el.dataset.d);break;
+    case 'djtempo':djTempo(+el.dataset.d);break;
+    case 'djrate':djRate(+el.dataset.v);break;
     case 'fstap':if($('#fs').classList.contains('clean'))fsShow();else{clearTimeout(fsT);$('#fs').classList.add('clean')}break;
     case 'fsmode':fsMode(id);fsShow();break;
     case 'ordstart':ord=true;render();break;
@@ -2319,7 +2380,7 @@ document.addEventListener('click',e=>{
     case 'selnewlist':{const mv=el.dataset.v==='move';askName('New playlist','',n=>{const l={id:uid(),name:n,ids:[],created:Date.now()};lists.push(l);selAddTo(l.id,mv)},mv?'Create and move':'Create and add');break}
     case 'selstatus':selEach(t=>{t.status=el.dataset.v},el.dataset.v?'Marked '+el.dataset.v:'Status cleared');break;
     case 'seldel':{const ids=selIds();closeModal();sel=null;deleteTracks(ids);break}
-    case 'listmenu':{const l=lists.find(x=>x.id===id);if(l)openModal('<h3>'+esc(l.name)+'</h3><button class="item" data-act="renamelist" data-id="'+id+'">Rename playlist</button><button class="item" data-act="'+(l.sh?'shsheet':'shstart')+'" data-id="'+id+'"><span>'+(l.sh?'Sharing':'Add songs with someone')+'</span>'+(l.sh?'<small>'+(shAnd(shOthers(l).map(n=>user(n)))||'no one yet')+'</small>':'')+'</button>'+(plSongs(l).length?'<button class="item" data-act="plshare" data-id="'+id+'">Share playlist</button><button class="item" data-act="plsave" data-id="'+id+'">'+SVL+'</button>':'')+'<button class="item" data-act="cover" data-id="'+id+'">Change cover</button><button class="item warn" data-act="dellist" data-id="'+id+'">Delete playlist</button><div class="note">Deleting a playlist keeps its songs in Crate.'+(l.sh?' Anyone you share it with keeps theirs.':'')+'</div>');break}
+    case 'listmenu':{const l=lists.find(x=>x.id===id);if(l)openModal('<h3>'+esc(l.name)+'</h3><button class="item" data-act="renamelist" data-id="'+id+'">Rename playlist</button>'+(plSongs(l).length?'<button class="item" data-act="dj" data-id="'+id+'">DJ with this playlist</button>':'')+'<button class="item" data-act="'+(l.sh?'shsheet':'shstart')+'" data-id="'+id+'"><span>'+(l.sh?'Sharing':'Add songs with someone')+'</span>'+(l.sh?'<small>'+(shAnd(shOthers(l).map(n=>user(n)))||'no one yet')+'</small>':'')+'</button>'+(plSongs(l).length?'<button class="item" data-act="plshare" data-id="'+id+'">Share playlist</button><button class="item" data-act="plsave" data-id="'+id+'">'+SVL+'</button>':'')+'<button class="item" data-act="cover" data-id="'+id+'">Change cover</button><button class="item warn" data-act="dellist" data-id="'+id+'">Delete playlist</button><div class="note">Deleting a playlist keeps its songs in Crate.'+(l.sh?' Anyone you share it with keeps theirs.':'')+'</div>');break}
     case 'viscycle':setVis(VIS[(VIS.findIndex(v=>v[0]===vis)+1)%VIS.length][0]);break;
     case 'setintro':try{localStorage.setItem('crate-intro',id)}catch(x){}settingsSheet();break;
     case 'setvis':setVis(id);settingsSheet();break;
@@ -2696,7 +2757,7 @@ function saveBlob(f){const u=URL.createObjectURL(f),a=document.createElement('a'
 function settingsSheet(){
   const seg=(act,opts,curV)=>'<div class="seg">'+opts.map(o=>'<button class="'+(curV===o[0]?'on':'')+'" data-act="'+act+'" data-id="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>';
   const upd=newVer?'<button class="item" data-act="updnow"><span>Restart to update to '+esc(newVer.v)+'</span><small>ready</small></button>':'<button class="item" data-act="updcheck"><span>Check for updates</span><small id="updSt"></small></button>';
-  openModal(backBar('Settings','closemodal','Version '+VER,'settings')+'<button class="item" data-h="open"><span>How to use Crate</span><small>help</small></button><button class="item" data-act="username"><span>Your username</span>'+meTag()+'</button><button class="item" data-act="together"><span>Play together</span><small>'+(together()?'connected':'two phones')+'</small></button><h4>Theme</h4>'+seg('settheme',[['system','Phone'],['light','Light'],['dark','Dark']],themePref)+
+  openModal(backBar('Settings','closemodal','Version '+VER,'settings')+'<button class="item" data-h="open"><span>How to use Crate</span><small>help</small></button><button class="item" data-act="username"><span>Your username</span>'+meTag()+'</button><button class="item" data-act="together"><span>Play together</span><small>'+(together()?'connected':'two phones')+'</small></button><button class="item" data-act="dj"><span>DJ mode</span><small>mix two songs</small></button><h4>Theme</h4>'+seg('settheme',[['system','Phone'],['light','Light'],['dark','Dark']],themePref)+
     '<h4>Now Playing colours</h4>'+seg('settint',[['art','From artwork'],['red','Crate red']],tint)+
     '<h4>Visualiser</h4>'+seg('setvis',VIS,vis)+'<div class="note">Shows behind the artwork on Now Playing. The first time you play a song it takes a moment to start moving.</div>'+
     '<h4>Opening intro</h4>'+seg('setintro',[['on','On'],['off','Off']],(()=>{try{return localStorage.getItem('crate-intro')||'on'}catch(e){return 'on'}})())+
@@ -2751,7 +2812,7 @@ function updBar(){const b=$('#upd');$('#app').classList.toggle('hasupd',!!newVer
   if(bk){b.innerHTML='<div><b>Time for a backup</b>Saves playlists and notes</div><button class="btn" data-act="bklater">Later</button><button class="btn pri" data-act="backup">Back up</button>';return}
   b.innerHTML='<div><b>Crate '+esc(newVer.v)+' is ready</b>'+(cur&&!au.paused?'Restarting stops the music':'Restart Crate to get it')+'</div><button class="btn" data-act="updlater">Later</button><button class="btn pri" data-act="updnow">Restart</button>'}
 /* a pop-up when nothing else is going on; otherwise the bar at the top does the telling */
-function updAsk(){if(!newVer||coach||updLater===newVer.v||!$('#modal').hidden||sel||ord||fsOn||$('#np').classList.contains('open')||(cur&&!au.paused))return;
+function updAsk(){if(!newVer||coach||updLater===newVer.v||!$('#modal').hidden||sel||ord||fsOn||dj.on||$('#np').classList.contains('open')||(cur&&!au.paused))return;
   const g=(newVer.log||[]).find(x=>x.v===newVer.v);
   openModal('<h3>Update ready</h3><div class="note">Crate '+esc(newVer.v)+' is ready. Restart Crate to get it. Your songs, playlists and notes stay as they are.</div>'+(g&&Array.isArray(g.new)?'<ul class="news">'+g.new.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'')+'<div class="acts"><button class="btn" data-act="updlater">Later</button><button class="btn pri" data-act="updnow">Restart Crate</button></div>')}
 async function updNow(){
@@ -2842,6 +2903,15 @@ const STEP={
   together:{t:'#modal [data-act=together]',say:'Tap Play together.'},
   ltstart:{t:'#modal [data-act=lthost],#modal [data-act=ltcode]',all:1,say:'Tap a way to connect. To scan, both phones must be on the same Wi-Fi or hotspot. If they’re not, use a short code.',end:1},
   ltjoin:{t:'#modal [data-act=ltscan],#modal [data-act=lttype]',all:1,say:'Tap Scan or Type to match the other phone. To scan, both phones must be on the same Wi-Fi or hotspot.',end:1},
+  /* DJ mode */
+  dj:{t:'#modal [data-act=dj]',say:'Tap DJ mode.'},
+  djpick:{t:()=>$$('#dj .djh .pic').filter((x,i)=>!dj.d[i].t),all:1,say:'Tap a plus to pick a song. You need one on each side.'},
+  djset:{t:'#modal [data-act=djset]',all:1,say:'Tap a song.'},
+  djplay:{t:'#dj .djc[data-d="0"] .pl',when:()=>dj.d[0].n&&dj.d[1].n&&!dj.d[0].play,say:'Tap play. This starts the song on the left.'},
+  djsync:{t:'#dj .djsy[data-d="1"]',when:()=>dj.d[0].play&&!dj.d[1].sync,say:'Tap Sync. The song on the right matches the speed of the other one.'},
+  djplay2:{t:'#dj .djc[data-d="1"] .pl',when:()=>dj.d[0].play&&dj.d[1].sync&&!dj.d[1].play,say:'Tap play on the right. It comes in on the beat.'},
+  djfade:{t:'#dj .djx',when:()=>dj.d[0].play&&dj.d[1].play,say:'Slide this across. The left song fades out as the right one comes in.',end:()=>dj.x>.4,wait:500},
+  djview:{t:'#dj .djm [data-act=djview]:not(.on)',say:'Tap to swap. One is round decks, the other is big waveforms.',end:1},
   /* finding songs */
   find:{t:'#q',say:'Tap and type. Use a song, artist, album or a word from your notes.',end:()=>ui.q,wait:1500},
   sort:{t:'#sort',say:'Tap to pick an order.',end:'change'},
@@ -2934,6 +3004,11 @@ const GUIDE=[
     ['Line up the sound','echo delay late early bluetooth headphones speaker out of sync nudge together',['While you’re connected, tap the line near the top of the screen that starts with Playing.','If this phone sounds late, tap Earlier. If it sounds early, tap Later.','Keep tapping until the echo goes.'],'Bluetooth headphones and speakers add a delay of their own, and Crate can’t measure it. You only need to do this on one phone.'],
     ['Vote on what plays next','voting queue thumbs up down like dislike democratic choose together friend party request',['While you’re connected, tap the line near the top of the screen that starts with Playing, then Vote on what’s next.','Tap Add songs, tick the ones you want and tap Add. You can both do this.','Tap a thumb up or down on each song. Tap it again to take your vote back.','The song with the most thumbs up plays next. When the voted songs run out, your playlist carries on.'],'Adding a song counts as your thumbs up. If it’s a tie, you take turns. A song with more thumbs down than up won’t play. You can also add a song from its three dots. If a song is only on one phone, it waits until it’s been sent across.'],
     ['Get songs the other phone is missing','send transfer copy friend share together music missing same download',['Connect the two phones by scanning, on the same Wi-Fi or hotspot.','Pick a playlist. The songs one of you is missing go across by themselves, both ways if need be.','Keep Crate open on both phones until they’re all there. Songs you both have play meanwhile.'],'The songs go straight into Crate, so there’s nothing to download or unzip, and the playlist turns up in Playlists on the other phone. On mobile data, Crate shows what’s playing but can’t send songs. Put both phones on the same Wi-Fi, or turn on Personal Hotspot on one and join it with the other. If they don’t start within a minute, stop and connect again by scanning.']]],
+  ['DJ mode',[
+    ['Mix two songs','dj mix deck decks crossfader crossfade blend beat match sync party','addsecond settings dj djpick djset djplay djsync djplay2 djfade','Once the first song has faded out, pick the next one for that side and carry on. You can also start from a playlist’s three dots, or DJ on Now Playing. Turn your phone sideways for more room.'],
+    ['Swap between decks and waveforms','dj view waveform vinyl record platter','settings dj djview','Turn a round deck like a record. Drag a big waveform to slide its beats against the other song’s.'],
+    ['Line up the beats by hand','dj beatmatch tempo bpm speed pitch nudge offbeat out of time',['In DJ mode, tap a song’s BPM and use plus and minus until both numbers match.','Tap the waveform button at the top, and play both songs.','Drag one waveform left or right until its beats sit under the other’s.'],'Sync does this for you when both songs have a steady beat. Live drums and songs that change speed are better by hand. A song’s pitch goes up or down a little with its speed.'],
+    ['Set a cue point','dj cue marker start drop jump come back',['In DJ mode, move to the spot you want and tap Set cue.','Tap Cue to jump back to it.','Hold Cue to move it to where the song is now.'],'Crate remembers it, and the song starts there next time you load it in DJ mode.']]],
   ['Finding songs',[
     ['Search for a song','find look type','addfirst songs find',''],
     ['Sort your songs','order arrange alphabetical title artist recent longest loudest tempo','addfirst songs sort',''],
@@ -3018,6 +3093,12 @@ const CARDS={together:{name:'Play together',open:()=>ltHome(),cards:[
     art:[penPhone(90),'<text x="119" y="64">JOIN ME</text>','M72 40C62 50 62 68 72 78M58 30C42 48 42 72 58 90','M168 40C178 50 178 68 168 78M182 30C198 48 198 72 182 90']},
   {h:'Join the other phone',p:'Have they started already? Tap Scan their screen or Type their code, whichever matches what they picked.',
     art:[penPhone(150),'M168 58C172 64 176 68 178 74C184 60 190 50 198 42','M40 62C66 46 96 46 132 58M118 44L134 59L115 69']}]}};
+const DJPIC='<svg class="duo" viewBox="0 0 240 140" aria-hidden="true">'+[24,44,72,50,30,58,80,46,26].map((h,i)=>'<rect class="bar" style="--d:'+(i*4%7)+'" x="'+(88+i*7.400).toFixed(1)+'" y="'+(62-h*.5).toFixed(1)+'" width="4.600" height="'+h+'"/>').join('')+
+  [[50,'#45b878',60],[190,'#ff7a3d',10]].map(x=>'<circle cx="'+x[0]+'" cy="62" r="40" fill="#0a0a0b" style="stroke:#f2f1ef;stroke-width:3"/><circle cx="'+x[0]+'" cy="62" r="14" fill="'+x[1]+'"/><path d="M'+x[0]+' 27V43" stroke="'+x[1]+'" stroke-width="5" transform="rotate('+x[2]+' '+x[0]+' 62)"/>').join('')+'<path d="M70 124H170" stroke="#66666c" stroke-width="3"/><rect x="104" y="112" width="12" height="24" fill="#ffe600"/></svg>';
+CARDS.dj={name:'DJ mode',open:()=>djShow(),cards:[
+  {hero:'DJ mode',pic:DJPIC,list:[['Pick two songs','One on each side. Tap the plus.'],['Tap Sync','It matches the speed and lines up the beats.'],['Slide across','The slider at the bottom fades from one to the other.']],end:'Turn your phone sideways'},
+  {h:'Two ways to mix',p:'Turn the round decks like records, or drag the big waveforms to line up the beats. The buttons at the top swap between them.',
+    art:['M60 20C84 20 98 38 98 59C98 82 82 98 60 98C38 98 22 82 22 59C22 38 38 20 61 21','wM60 26V46','M60 52C65 52 68 55 68 59C68 64 65 67 60 67C55 67 52 64 52 59C52 55 55 52 60 52','M108 50C116 44 126 44 134 50M126 42L135 51L124 55','wM150 48V70M160 34V84M170 22V96M180 40V78M190 30V88M200 44V74M210 36V82M220 50V68']}]};
 let cardKey='';
 function cards(k,again,at){
   const c=CARDS[k];let seen={};try{seen=JSON.parse(localStorage.getItem('crate-cards'))||{}}catch(e){}
@@ -3108,14 +3189,15 @@ function helpTopic(t){
 /* the walkthrough */
 let coach=null;
 const seen=e=>e&&e.getClientRects().length>0;
-const layerOf=e=>e.closest('#modal,#fs,#np')||$('#app');
-const topLayer=()=>!$('#modal').hidden?$('#modal'):fsOn?$('#fs'):$('#np').classList.contains('open')?$('#np'):$('#app');
+const layerOf=e=>e.closest('#modal,#fs,#dj,#np')||$('#app');
+const topLayer=()=>!$('#modal').hidden?$('#modal'):fsOn?$('#fs'):dj.on?$('#dj'):$('#np').classList.contains('open')?$('#np'):$('#app');
 const stepEls=s=>{let e=typeof s.t==='function'?s.t():$$(s.t);e=!e?[]:Array.isArray(e)?e:[e];const top=topLayer();return e.filter(x=>seen(x)&&layerOf(x)===top)};
 /* ways back when nothing on this screen is part of the topic */
 const OUT=[
   {k:'o1',t:'#modal [data-act=closemodal],#modal [data-act=updlater]',say:'Tap to close this first.'},
   {k:'o2',t:'#modal .sheet h3',say:'Tap above this to close it.'},
   {k:'o3',t:'#fs:not(.clean) [data-act=fsclose]',say:'Tap to close full screen.'},{k:'o4',t:'#fsTap',say:'Tap the screen. The controls come back.'},
+  {k:'o7',t:'#dj [data-act=djclose]',say:'Tap to close DJ mode.'},
   {k:'o5',t:'#np [data-act=close-np]',say:'Tap to close Now Playing.'},
   {k:'o6',t:'#top [data-act=seldone],#top [data-act=pickcancel],#top [data-act=orddone]',say:'Tap to finish here first.'}];
 function coachStart(t){helpClose();coachStop();coach={t,mem:{},ends:new Map(),step:null,els:[],touch:0,look:0};['spot','ink','tip'].forEach(k=>{$('#'+k).toggleAttribute('hidden',false)});coachFrame(performance.now())}
@@ -3188,6 +3270,252 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cardN
 $('#pick').addEventListener('change',()=>{const c=$('.cards .cbtn[for=pick]');if(c&&$('#pick').files.length){c.classList.add('busy');c.textContent='Importing\u2026'}},true);
 document.addEventListener('input',e=>{if(e.target.id==='hpQ'){hpQ=e.target.value;$('#hpList').innerHTML=hpList();$('#hpBody').scrollTop=0}});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(coach){if(coach.t.tour)tourOff();else coachStop()}else if(!$('#help').hidden){helpBack()}});
+
+/* ---------- DJ mode ----------
+   Two songs at once, mixed by hand. Each is unpacked into plain 16-bit sound and handed to djCore, which runs on the audio thread and does the
+   playing, speed, sync and crossfade, so a busy screen can't make it stutter and both songs share one clock.
+   16-bit sound takes half the memory of what a browser unpacks to. WAVs are read a piece at a time and never unpacked whole.
+   Positions are counted in samples of the song itself. per and off say where its beats are: off + any whole number of per. */
+function djCore(rate){
+  const D=[0,1].map(()=>({L:null,R:null,n:0,sr:44100,per:0,off:0,pos:0,rate:1,play:false,sync:false,grab:false,to:0,v:0,slip:0,env:0,g:0,gt:0,old:0,oi:0,of:0})),FADE=Math.round(rate*.006);
+  let lim=1;const fold=r=>{while(r>1.42)r/=2;while(r<.705)r*=2;return r}; /* half or double time counts as the same tempo */
+  const eff=d=>{const o=D[1-D.indexOf(d)];return d.sync&&d.per&&o.per&&o.n?fold(o.rate*(d.per/d.sr)/(o.per/o.sr)):d.rate};
+  const jump=(d,p)=>{d.old=d.pos;d.of=FADE;d.pos=Math.max(0,Math.min(d.n,p));d.slip=0}; /* the old place fades out under the new one, so there's no click */
+  const align=(d,o)=>{if(!d.per||!o.per||!o.play||!d.n)return;const k=eff(d)*d.sr/d.per/(eff(o)*o.sr/o.per),a=k*(o.pos-o.off)/o.per,b=(d.pos-d.off)/d.per;let e=a-b;e-=Math.round(e);let p=d.pos+e*d.per;if(p<0)p+=d.per;jump(d,p)};
+  const locked=()=>D[0].sync||D[1].sync;
+  const at=(a,n,p)=>{const i=Math.floor(p),f=p-i;if(i<1||i+2>=n)return i>=0&&i<n?a[i]:0;const x=a[i-1],y=a[i],z=a[i+1],w=a[i+2],c=(z-x)*.5,t=x-2.5*y+2*z-.5*w,u=(w-x)*.5+1.5*(y-z);return ((u*f+t)*f+c)*f+y};
+  return {
+    msg(m){const d=D[m.d],o=D[1-m.d];switch(m.t){
+      case 'load':Object.assign(d,{L:m.L,R:m.R||m.L,n:m.L.length,sr:m.sr,per:m.per,off:m.off,pos:m.pos||0,rate:m.rate||1,play:false,grab:false,slip:0,env:0,of:0});break;
+      case 'free':Object.assign(d,{L:null,R:null,n:0,per:0,play:false,grab:false});break;
+      case 'play':if(m.on&&!d.play&&locked())align(d,o);d.play=m.on&&d.n>0;break;
+      case 'seek':jump(d,m.pos);if(d.play&&locked())align(d,o);break;
+      case 'by':jump(d,d.pos+m.by);break;
+      case 'rate':d.rate=m.rate;break;
+      case 'sync':if(m.on){const r=eff(o);o.sync=false;o.rate=r;d.sync=true;if(d.play)align(d,o)}else if(d.sync){d.rate=eff(d);d.sync=false}break;
+      case 'grab':d.grab=m.on;d.to=d.pos;d.v=0;break;
+      case 'drag':d.to=Math.max(0,Math.min(d.n,d.to+m.by));break;
+      case 'nudge':d.slip+=m.by;break;
+      case 'mix':D[0].gt=m.a;D[1].gt=m.b}},
+    run(L,R){
+      const N=L.length;L.fill(0);if(R!==L)R.fill(0);
+      for(const d of D){
+        if(!d.n)continue;const base=eff(d)*d.sr/rate;let inc=0,want=0;
+        if(d.grab){const v=Math.max(-12,Math.min(12,(d.to-d.pos)/(rate*.02)));d.v+=(v-d.v)*.35;inc=d.v;want=Math.min(1,Math.abs(inc)*5)}
+        else if(d.play){inc=base;want=1;if(d.slip){let s=Math.max(-base*.7,Math.min(base*.7,d.slip/(rate*.05)));if(Math.abs(d.slip)<1)s=d.slip/N;d.slip-=s*N;inc+=s}}
+        else inc=d.env>.001?base:0;
+        const st=1/FADE,dg=(d.gt-d.g)/N;
+        for(let i=0;i<N;i++){
+          d.env+=Math.max(-st,Math.min(st,want-d.env));d.g+=dg;const a=d.env*d.g/32768;
+          if(a>1e-9){let l=at(d.L,d.n,d.pos),r=d.R===d.L?l:at(d.R,d.n,d.pos);
+            if(d.of>0){const f=d.of/FADE;l=l*(1-f)+at(d.L,d.n,d.old)*f;r=r*(1-f)+at(d.R,d.n,d.old)*f}
+            L[i]+=l*a;R[i]+=r*a}
+          if(d.of>0){d.of--;d.old+=inc}
+          d.pos+=inc}
+        if(d.pos<0)d.pos=0;if(d.pos>=d.n){d.pos=d.n;if(!d.grab)d.play=false}}
+      /* two loud songs together can go over the top: turn down at once, come back slowly */
+      for(let i=0;i<N;i++){const p=Math.max(Math.abs(L[i]),Math.abs(R[i]));lim=Math.min(1,lim+.4/rate);if(p*lim>.98)lim=.98/p;L[i]*=lim;if(R!==L)R[i]*=lim}},
+    say:()=>D.map(d=>({pos:d.pos,rate:eff(d),play:d.play,sync:d.sync,hold:d.grab}))}}
+const DJW=()=>'const core=('+djCore+')(sampleRate);registerProcessor("crate-dj",class extends AudioWorkletProcessor{constructor(){super();this.k=0;this.port.onmessage=e=>{core.msg(e.data);this.k=0}}process(i,o){const c=o[0];core.run(c[0],c[1]||c[0]);if(this.k--<=0){this.k=7;this.port.postMessage({at:currentTime,d:core.say()})}return true}})';
+const djDeck=()=>({t:null,busy:0,tok:0,n:0,sr:44100,per:0,off:0,pos:0,at:0,rate:1,play:false,sync:false,hold:false,hi:null,lo:null,cue:null});
+const DJPS=100; /* waveform points a second */
+let dj={on:false,ctx:null,send:null,x:0,view:'decks',d:[djDeck(),djDeck()],list:'all',lag:0,raf:0,lock:null,leave:0,tempo:-1};
+try{if(localStorage.getItem('crate-dj')==='waves')dj.view='waves'}catch(e){}
+const djAny=()=>dj.d.some(d=>d.play);
+
+/* ---- reading a song: its sound, its waveform and where its beats are ---- */
+function djReader(sr,n,two){
+  const L=new Int16Array(n),R=two?new Int16Array(n):null,F=Math.ceil(n*DJPS/sr)+1,hi=new Float32Array(F),lo=new Float32Array(F),H=Math.round(sr/344),O=Math.floor(n/H)+1,el=new Float32Array(O),eh=new Float32Array(O),k=1-Math.exp(-2*Math.PI*150/sr);
+  let a=0,b=0,q=0;
+  return {L,R,scan(from,to){
+    for(let i=from;i<to;i++){const x=(R?(L[i]+R[i])*.5:L[i])/32768;a+=(x-a)*k;b+=(a-b)*k;const f=i*DJPS/sr|0,o=i/H|0,h=x-q;q=x;
+      const p=x<0?-x:x,l=b<0?-b:b;if(p>hi[f])hi[f]=p;if(l>lo[f])lo[f]=l;el[o]+=b*b;eh[o]+=h*h}},
+    done(){const top=Math.max(.05,hi.reduce((m,v)=>v>m?v:m,0)),u=v=>Uint8Array.from(v,x=>Math.min(255,x/top*255));return Object.assign({L,R,n,sr,hi:u(hi),lo:u(lo)},djBeat(el,eh,H,sr))}}}
+/* The beat: how much louder each moment is than the one before, in the bass and in the treble. The spacing comes from comparing that with itself
+   shifted, then is tuned over longer and longer stretches until it holds from one end of the song to the other. */
+function djBeat(el,eh,H,sr){
+  const n=el.length,fps=sr/H,o=new Float32Array(n),lo=new Float32Array(n),none={per:0,off:0,bpm:0};if(n<fps*8)return none;
+  for(const [e,w] of [[el,1],[eh,.5]]){const r=e.map(Math.sqrt),d=new Float32Array(n);let s=0;for(let i=3;i<n;i++){d[i]=Math.max(0,r[i]-r[i-3]);s+=d[i]}if(s>1e-6*n)for(let i=0;i<n;i++){o[i]+=d[i]*n/s*w;lo[i]+=d[i]*n/s*(w===1?1:.15)}}
+  let mean=0;for(const v of o)mean+=v;mean/=n;if(!mean)return none;for(let i=0;i<n;i++)o[i]=Math.min(o[i]/mean,12);mean=0;for(const v of o)mean+=v;mean/=n;
+  const m0=Math.max(0,Math.floor(n/2-fps*45)),m1=Math.min(n,m0+Math.floor(fps*90)),max=Math.ceil(fps*60/60*4)+2,ac=new Float32Array(max);
+  for(let l=20;l<max;l++){let s=0,c=0;for(let i=m0;i+l<m1;i+=2){s+=(o[i]-mean)*(o[i+l]-mean);c++}ac[l]=c?s/c:0}
+  let best=0,P=0;for(let l=fps*60/180;l<=fps*60/66;l+=.25){let s=0;for(const k of [1,2,3,4]){const i=Math.round(l*k);s+=Math.max(ac[i]||0,ac[i-1]||0,ac[i+1]||0)}s*=Math.exp(-.5*Math.pow(Math.log2(fps*60/l/122)/.8,2));if(s>best){best=s;P=l}}
+  if(!P)return none;
+  const fit=(p,a,b)=>{let sum=0;for(const h of [1,2,4]){const w=2*Math.PI*h/p,c=Math.cos(w),s=Math.sin(w);let x=1,y=0,re=0,im=0;for(let i=a;i<b;i++){const v=o[i];re+=v*x;im+=v*y;const t=x*c-y*s;y=x*s+y*c;x=t}sum+=Math.hypot(re,im)}return sum};
+  /* where in the beat a stretch of the song hits hardest, and how much harder than its average */
+  const comb=(v,p,a,b)=>{let top=-1,ph=0,m=0;for(let i=a;i<b;i++)m+=v[i];m/=b-a;for(let q=0;q<p;q+=.5){let s=0,c=0;for(let x=Math.ceil((a-q)/p)*p+q;x<b-1;x+=p){const i=Math.round(x);s+=v[i]+.5*((v[i-1]||0)+v[i+1]);c++}s/=c;if(s>top){top=s;ph=q}}return {ph,k:m?top/2/m:0}};
+  /* a pattern over three beats can pass for the beat itself: try its neighbours, and move only for a clear win */
+  {const len=Math.min(n,fps*24),a=Math.floor((n-len)/2),b=Math.floor(a+len),P0=P;let win=0;
+    for(const q of [1,2/3,3/4,4/3,3/2]){const p0=P0*q;if(fps*60/p0>185||fps*60/p0<66)continue;const st=p0*p0/len/24;let bs=-1,bp=p0;for(let k=-Math.ceil(p0*.012/st);k<=p0*.012/st;k++){const f=fit(p0+k*st,a,b);if(f>bs){bs=f;bp=p0+k*st}}
+      const k=comb(o,bp,a,b).k*(q===1?1.12:1);if(k>win){win=k;P=bp}}}
+  for(let len=Math.min(n,fps*24),first=true;;len=Math.min(n,len*2)){
+    const a=Math.max(0,Math.floor((n-len)/2)),b=Math.min(n,Math.floor(a+len)),st=P*P/len/24,K=first?Math.ceil(P*.015/st):8;let bs=-1,bk=0;const sc=[];
+    for(let k=-K;k<=K;k++){const s=sc[k+K]=fit(P+k*st,a,b);if(s>bs){bs=s;bk=k}}
+    const y0=sc[bk+K-1],y2=sc[bk+K+1],q=y0-2*bs+y2;P+=(bk+(y0!==undefined&&y2!==undefined&&q?.5*(y0-y2)/q:0))*st;first=false;if(len>=n)break}
+  const all=comb(o,P,0,n),{ph}=comb(lo,P,0,n),bpm=fps*60/P;let sure=0,off=0; /* the bass says which hit is the beat and which is in between */
+  for(let i=0;i<20;i++){const c=comb(o,P,Math.floor(n*i/20),Math.floor(n*(i+1)/20));if(c.k<1.7)continue;sure++;let e=(c.ph-all.ph)/P;e-=Math.round(e);e=Math.abs(e);if(Math.min(e,Math.abs(e-.5))>.1)off++}
+  return all.k<1.6||off>sure/3?Object.assign(none,{loose:bpm}):{per:P*H,off:(ph-1)*H,bpm}}
+async function djRead(t){
+  const b=await dbGetBlob(t.id);if(!b)throw new Error('lost');
+  const w=await wavHead(b);
+  if(w){
+    const k=Math.max(1,Math.round(w.sr/48000)),n=Math.floor(w.size/w.al/k),sr=w.sr/k,two=w.ch>1;if(!n)throw new Error('empty');if(n/sr>1500)throw new Error('long');
+    const r=djReader(sr,n,two),step=Math.max(1,Math.floor(2e6/(w.al*k))),c=v=>v>32767?32767:v<-32768?-32768:v;
+    for(let i=0;i<n;i+=step){const m=Math.min(step,n-i),v=await w.view(w.at+i*k*w.al,m*k*w.al);
+      for(let j=0,o=0;j<m;j++){let x=0,y=0;for(let q=0;q<k;q++,o+=w.al){x+=w.get(v,o);if(two)y+=w.get(v,o+w.B)}r.L[i+j]=c(x/k*32768);if(two)r.R[i+j]=c(y/k*32768)}
+      r.scan(i,i+m);await tick()}
+    return r.done()}
+  if(t.dur>900)throw new Error('long');
+  const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext,raw=await b.arrayBuffer();let a;
+  try{a=await new AC(2,1,44100).decodeAudioData(raw)}catch(e){throw new Error('decode')}
+  const n=a.length,two=a.numberOfChannels>1,x=a.getChannelData(0),y=two?a.getChannelData(1):null,r=djReader(a.sampleRate,n,two),c=v=>v>=1?32767:v<=-1?-32768:v*32768;
+  for(let i=0;i<n;i+=5e5){const m=Math.min(n,i+5e5);for(let j=i;j<m;j++){r.L[j]=c(x[j]);if(two)r.R[j]=c(y[j])}r.scan(i,m);await tick()}
+  return r.done()}
+
+/* ---- the decks ---- */
+async function djStart(){
+  if(dj.ctx){dj.ctx.resume().catch(()=>{});return !!dj.send}
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+  const c=dj.ctx=new AC({latencyHint:'interactive'});c.resume().catch(()=>{});
+  const heard=m=>{const now=performance.now()/1000,l=m.at-now;dj.lag=dj.lag&&Math.abs(l-dj.lag)<.15?dj.lag+(l-dj.lag)*.05:l;m.d.forEach((s,i)=>{const d=dj.d[i];if(!d.n)return;const ch=d.play!==s.play||d.sync!==s.sync||Math.abs(d.rate-s.rate)>1e-5;Object.assign(d,s,{at:m.at});if(ch)djUI()})};
+  c.onstatechange=()=>{if(dj.on&&c.state!=='running'&&!document.hidden)c.resume().catch(()=>{});djUI()};
+  try{
+    if(!c.audioWorklet)throw 0;const u=URL.createObjectURL(new Blob([DJW()],{type:'text/javascript'}));try{await c.audioWorklet.addModule(u)}finally{URL.revokeObjectURL(u)}
+    const n=new AudioWorkletNode(c,'crate-dj',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});n.connect(c.destination);n.port.onmessage=e=>heard(e.data);dj.send=(m,x)=>n.port.postMessage(m,x||[])}
+  catch(e){ /* no audio thread to run on: do it here instead */
+    if(!c.createScriptProcessor){c.close().catch(()=>{});dj.ctx=null;return false}
+    const core=djCore(c.sampleRate),n=dj.keep=c.createScriptProcessor(2048,0,2);n.onaudioprocess=e=>{const o=e.outputBuffer;core.run(o.getChannelData(0),o.getChannelData(1));heard({at:e.playbackTime,d:core.say()})};n.connect(c.destination);dj.send=m=>core.msg(m)}
+  djMix();return true}
+const djNow=i=>{const d=dj.d[i];if(!d.play||d.hold||!dj.ctx||dj.ctx.state!=='running')return d.pos;const t=performance.now()/1000+dj.lag-(dj.ctx.outputLatency||0)-d.at;return Math.max(0,Math.min(d.n,d.pos+Math.max(-.3,Math.min(.3,t))*d.rate*d.sr))};
+const djGain=i=>i?Math.sin(dj.x*Math.PI/2):Math.cos(dj.x*Math.PI/2);
+function djMix(){if(dj.send)dj.send({t:'mix',d:0,a:djGain(0),b:djGain(1)});const x=$('.djx');if(x){x.firstChild.style.left=dj.x*100+'%';x.setAttribute('aria-valuenow',Math.round(dj.x*100))}}
+async function djLoad(i,id,at){
+  const t=tracks.get(id),d=dj.d[i],o=dj.d[1-i];if(!t)return;
+  const tok=d.tok+1,follow=o.sync; /* the other song was following this one: it keeps its speed, and the new song follows it */
+  if(!await djStart()){toast('DJ mode isn\u2019t supported on this phone.');return}
+  if(follow)dj.send({t:'sync',d:1-i,on:false});
+  dj.send({t:'free',d:i});dj.d[i]=Object.assign(djDeck(),{tok,t,busy:1,sync:d.sync||follow});djUI(true);
+  let r=null,why='';try{r=await djRead(t)}catch(e){why=e.message}
+  const k=dj.d[i];if(!dj.on||k.tok!==tok)return;
+  if(!r){dj.d[i]=Object.assign(djDeck(),{tok});djUI(true);toast(why==='lost'?'Your phone lost the saved copy of "'+t.title+'". Add that file again.':why==='long'?'"'+t.title+'" is too long for DJ mode. It takes songs up to 15 minutes, or 25 for a WAV.':'Couldn\u2019t open "'+t.title+'" for mixing.',false,6000);return}
+  const cue=t.cue>0&&t.cue*r.sr<r.n?Math.round(t.cue*r.sr):null,pos=Math.min(r.n,Math.round((at||0)*r.sr)||cue||0);
+  Object.assign(k,{busy:0,n:r.n,sr:r.sr,per:r.per,off:r.off,pos,hi:r.hi,lo:r.lo,cue,rate:1});
+  if(r.bpm&&!t.bpm){t.bpm=Math.round(r.bpm*10)/10;dbPutTrack(t,null).catch(()=>{})}
+  dj.send({t:'load',d:i,L:r.L,R:r.R,sr:r.sr,per:r.per,off:r.off,pos},r.R?[r.L.buffer,r.R.buffer]:[r.L.buffer]);
+  if(k.sync){k.sync=false;if(k.per&&dj.d[1-i].per)dj.send({t:'sync',d:i,on:true})}
+  djUI(true)}
+const djBpm=(d,r)=>d.per?d.sr*60/d.per*(r||d.rate):0;
+function djSync(i){
+  const d=dj.d[i],o=dj.d[1-i];if(!d.n)return;
+  if(d.sync){dj.send({t:'sync',d:i,on:false});return}
+  if(!o.n){toast('Pick a song on the other side first.');return}
+  if(!d.per||!o.per){toast('"'+(d.per?o:d).t.title+'" has no steady beat to follow. Match it by hand: tap its BPM to change the speed.',false,6000);return}
+  dj.send({t:'sync',d:i,on:true});
+  let r=djBpm(o)/djBpm(d,1);while(r>1.42)r/=2;while(r<.705)r*=2;if(Math.abs(r-1)>.12)toast('These two are far apart in speed, so this one will sound '+(r>1?'higher':'lower')+' than usual.',false,5000)}
+function djPlay(i){const d=dj.d[i];if(d.busy)return;if(!d.n){djPick(i);return}dj.ctx.resume().catch(()=>{});if(!d.play&&d.pos>=d.n-1)dj.send({t:'seek',d:i,pos:0});dj.send({t:'play',d:i,on:!d.play})}
+function djStop(){dj.d.forEach((d,i)=>{if(d.play)dj.send({t:'play',d:i,on:false})})}
+function djCue(i,move){
+  const d=dj.d[i];if(!d.n)return;
+  if(d.cue!==null&&!move){dj.send({t:'seek',d:i,pos:d.cue});return}
+  let p=djNow(i);if(d.per&&d.play)p=d.off+Math.round((p-d.off)/d.per)*d.per;d.cue=Math.max(0,Math.round(p));
+  d.t.cue=d.cue/d.sr;dbPutTrack(d.t,null).catch(()=>{});djUI();toast(move?'Cue moved here':'Cue set here. Tap to come back to it, or hold to move it.',false,3500)}
+function djJump(i){const d=dj.d[i];if(d.n)dj.send({t:'by',d:i,by:d.per?d.per*4:d.sr*2})}
+function djTempo(i){dj.tempo=dj.tempo===i||i<0||!dj.d[i].n?-1:i;djUI()}
+function djRate(by){
+  const i=dj.tempo,d=dj.d[i];if(!d)return;if(d.sync){dj.send({t:'sync',d:i,on:false})}
+  const b=djBpm(d,1),r=by?b?(Math.round(djBpm(d)*10)/10+by)/b:d.rate+by/120:1;dj.send({t:'rate',d:i,rate:Math.max(.5,Math.min(1.8,r))})}
+
+/* ---- the screen ---- */
+function djHTML(){
+  const ic=n=>'<svg class="ic"><use href="#'+n+'"/></svg>',two=f=>f(0)+f(1),side=['left','right'];
+  const bpm=i=>'<button class="djb" data-act="djtempo" data-d="'+i+'" aria-label="Speed, '+side[i]+' song"><b>\u2013</b><span></span><em></em></button>',sync=i=>'<button class="djsy" data-act="djsync" data-d="'+i+'" aria-label="Sync, '+side[i]+' song">SYNC</button>';
+  return '<div class="djm"><button data-act="djclose" aria-label="Close DJ mode">'+ic('i-down')+'</button><button data-act="djview" data-v="decks" aria-label="Decks">'+ic('i-deck')+'</button><button data-act="djview" data-v="waves" aria-label="Waveforms">'+ic('i-waves')+'</button></div>'+
+    two(i=>'<div class="djh" data-d="'+i+'"><button class="pic" data-act="djpick" data-d="'+i+'" aria-label="Pick the '+side[i]+' song"></button><div><button class="l" data-act="djpick" data-d="'+i+'"><b></b><span></span></button><div class="djo"><canvas></canvas><canvas></canvas><i></i></div></div></div>')+
+    '<div class="djs"><div class="djw"><canvas></canvas>'+two(sync)+'</div>'+
+    two(i=>'<div class="djd" data-d="'+i+'"><svg viewBox="0 0 218 218" aria-hidden="true"><circle cx="109" cy="109" r="103" fill="none" stroke="#2c2c2f" stroke-width="7"/><circle class="p" cx="109" cy="109" r="103" fill="none" stroke-width="7" pathLength="1" stroke-dasharray="0 2" transform="rotate(-90 109 109)"/><g><circle cx="109" cy="109" r="84" fill="none" stroke="#222224"/><circle cx="109" cy="109" r="70" fill="none" stroke="#222224"/><rect class="n" x="105" y="14" width="8" height="42"/></g><circle cx="109" cy="109" r="48" fill="#0a0a0b"/></svg>'+bpm(i)+'</div><div class="djr" data-d="'+i+'">'+bpm(i)+sync(i)+'</div>')+'</div>'+
+    two(i=>'<div class="djc" data-d="'+i+'"><button class="pl" data-act="djplay" data-d="'+i+'"></button><button class="cu" data-act="djcue" data-d="'+i+'"></button><button data-act="djjump" data-d="'+i+'" aria-label="Jump on 4 beats">+4<small>beats</small></button></div>')+
+    '<div class="djx" role="slider" tabindex="0" aria-label="Crossfader" aria-valuemin="0" aria-valuemax="100"><i></i></div>'+
+    '<div id="djt" hidden><div class="djb"><b></b><span></span></div>'+[[-1,'\u22121'],[-.1,'\u22120.1'],[.1,'+0.1'],[1,'+1']].map(x=>'<button data-act="djrate" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'<button class="w" data-act="djrate" data-v="0">Normal speed</button><button class="w" data-act="djtempo" data-d="-1">Done</button></div>'}
+const djKey=k=>k?k.replace(' major',' maj').replace(' minor',' min'):'';
+function djUI(all){
+  const s=$('#dj');if(!dj.on||!s.firstChild)return;s.dataset.view=dj.view;$$('.djm [data-v]').forEach(b=>{b.classList.toggle('on',b.dataset.v===dj.view);b.setAttribute('aria-pressed',b.dataset.v===dj.view)});
+  dj.d.forEach((d,i)=>{const q=c=>$$(c+'[data-d="'+i+'"]',s),pc=(d.rate-1)*100;
+    ['.djh','.djd','.djr','.djc'].forEach(c=>q(c).forEach(e=>e.classList.toggle('none',!d.n)));
+    q('.djb').forEach(b=>{b.firstChild.textContent=d.n?d.per?djBpm(d).toFixed(1):Math.round(d.rate*100)+'%':'\u2013';b.children[2].textContent=d.n?djKey(d.t.key):'';b.children[1].textContent=!d.n?'BPM':!d.per?'no beat':Math.abs(pc)<.05?'BPM':(pc>0?'+':'\u2212')+Math.abs(pc).toFixed(1)+'%'});
+    q('.djsy').forEach(b=>{b.classList.toggle('on',d.sync);b.setAttribute('aria-pressed',d.sync)});
+    const pl=q('.djc')[0];pl.children[0].innerHTML=playSvg(d.play);pl.children[0].setAttribute('aria-label',(d.play?'Pause':'Play')+' the '+(i?'right':'left')+' song');pl.children[1].innerHTML=d.cue===null?'Set cue':'Cue<small>'+fmt(d.cue/d.sr)+'</small>';
+    if(all){const h=q('.djh')[0],p=h.querySelector('.pic');p.innerHTML=d.t?'<img src="'+esc(artOf(d.t))+'" alt="">':'<svg class="ic"><use href="#i-plus"/></svg>';h.querySelector('b').textContent=d.t?d.t.title:'Pick a song';h.querySelector('.l span').textContent=d.busy?'getting it ready\u2026':'';djOver(i)}});
+  const t=$('#djt'),d=dj.d[dj.tempo];t.hidden=!d||!d.n;if(!t.hidden){t.style.setProperty('--c',dj.tempo?'#ff7a3d':'#45b878');const b=$('.djb[data-d="'+dj.tempo+'"]').children;t.firstChild.children[0].textContent=b[0].textContent;t.firstChild.children[1].textContent=b[1].textContent}
+  djWake()}
+/* the whole song, small, at the top: drawn once in grey and once in colour, and the coloured one is uncovered as it plays */
+function djOver(i){
+  const d=dj.d[i],o=$('.djh[data-d="'+i+'"] .djo'),W=Math.round(o.clientWidth*2),H=52;if(!W||!d.hi)return;
+  [...o.querySelectorAll('canvas')].forEach((c,k)=>{c.width=W;c.height=H;const g=c.getContext('2d'),n=Math.floor(W/4),F=d.hi.length;g.fillStyle=k?(i?'#ff7a3d':'#45b878'):'#55555b';for(let x=0;x<n;x++){let m=0,a=0,q=0;for(let f=Math.floor(x*F/n);f<(x+1)*F/n;f++){a+=d.hi[f]||0;q++}m=a/(q||1)/255;const h=Math.max(3,m*H*1.15);g.fillRect(x*4,(H-Math.min(H,h))/2,2.6,Math.min(H,h))}})}
+function djWake(){if(!dj.raf&&dj.on)dj.raf=requestAnimationFrame(djFrame)}
+const djPps=()=>dj.view==='waves'?200:125; /* how wide a second is drawn */
+function djFrame(){
+  dj.raf=0;if(!dj.on||document.hidden)return;
+  const c=$('.djw canvas'),W=c.clientWidth,H=c.clientHeight,r=Math.min(devicePixelRatio||1,2),g=c.getContext('2d'),wv=dj.view==='waves',pps=djPps(),col=['#45b878','#ff7a3d'];
+  if(c.width!==Math.round(W*r)||c.height!==Math.round(H*r)){c.width=Math.round(W*r);c.height=Math.round(H*r)}
+  g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);const gap=wv?8:0,h=(H-gap)/2,mid=Math.round(W*(wv?.45:.5));
+  dj.d.forEach((d,i)=>{
+    const top=i*(h+gap),cy=top+h/2,p=djNow(i);g.fillStyle='#111113';g.fillRect(0,top,W,h);
+    if(!d.n){g.fillStyle='#a2a2a8';g.font='500 14px "IBM Plex Sans",sans-serif';g.textAlign='center';if(!d.busy||wv)g.fillText(d.busy?'Getting it ready\u2026':wv?'Tap + at the top to pick a song':'Pick a song',W/2,cy+5);return}
+    const px=pps/d.rate/d.sr; /* drawn at the speed it plays, so songs in time have their beats the same distance apart */
+    if(d.per){g.fillStyle='#46464c';for(let k=Math.ceil((p-mid/px-d.off)/d.per);;k++){const x=mid+(d.off+k*d.per-p)*px;if(x>W)break;if(d.off+k*d.per>=0)g.fillRect(x-.5,top,1,h)}}
+    const f=d.sr/DJPS,w=f*px,st=Math.max(1,Math.round(2.4/w)),a0=Math.max(0,Math.floor((p-mid/px)/f/st)*st),a1=Math.min(d.hi.length,(p+(W-mid)/px)/f+1),bw=Math.max(1,w*st*.62);g.fillStyle=col[i];
+    for(const [arr,al,sc] of [[d.hi,.45,.94],[d.lo,1,.94]])for(let a=a0;a<a1;a+=st){let v=0;for(let q=0;q<st;q++)v=Math.max(v,arr[a+q]||0);const x=mid+(a*f-p)*px,y=Math.max(1,v/255*h/2*sc);g.globalAlpha=al*(x<mid?.55:1);g.fillRect(x,cy-y,bw,y*2)}
+    g.globalAlpha=1;
+    if(d.cue!==null){const x=mid+(d.cue-p)*px;if(x>-8&&x<W+8){g.fillStyle='#ffe600';g.fillRect(x-1,top,2,h);g.beginPath();g.moveTo(x-6,top);g.lineTo(x+6,top);g.lineTo(x,top+9);g.fill()}}});
+  if(dj.d.some(d=>d.n)){g.fillStyle='#fff';g.fillRect(mid-1,0,2,H)}
+  dj.d.forEach((d,i)=>{
+    const p=djNow(i),k=d.n?p/d.n:0,v=$('.djd[data-d="'+i+'"] svg'),o=$('.djh[data-d="'+i+'"]');
+    if(!wv){v.querySelector('.p').setAttribute('stroke-dasharray',k.toFixed(4)+' 2');v.querySelector('g').setAttribute('transform','rotate('+(d.n?p/d.sr/1.8*360%360:0).toFixed(2)+' 109 109)')}
+    if(d.n){const x=o.querySelector('.djo');x.children[1].style.clipPath='inset(0 '+((1-k)*100).toFixed(2)+'% 0 0)';x.children[2].style.left=(k*100).toFixed(2)+'%';const s='\u2212'+fmt((d.n-p)/d.sr),e=o.querySelector('.l span');if(e.textContent!==s)e.textContent=s}});
+  djWake()}
+
+/* ---- hands ----
+   A round deck is a record: it stops under a finger and plays as fast as it's turned. A waveform that's playing keeps going and slides
+   against the other one, which is how to line up beats by hand. Paused, it goes where it's dragged. */
+$('#dj').addEventListener('pointerdown',e=>{
+  if(!dj.on)return;const el=e.target,i=el.closest('[data-d]')?+el.closest('[data-d]').dataset.d:-1;let move=null,end=null;
+  if(el.closest('.djx')){const x=el.closest('.djx'),b=x.getBoundingClientRect();move=q=>{dj.x=Math.max(0,Math.min(1,(q.clientX-b.left)/b.width));if(Math.abs(dj.x-.5)<.015)dj.x=.5;djMix()};move(e)}
+  else if(el.closest('.djo')){const d=dj.d[i],b=el.closest('.djo').getBoundingClientRect();if(!d.n)return;move=q=>{dj.send({t:'seek',d:i,pos:Math.max(0,Math.min(.999,(q.clientX-b.left)/b.width))*d.n})};move(e)}
+  else if(el.closest('.djd')&&!el.closest('button')){const d=dj.d[i],b=el.closest('.djd').getBoundingClientRect(),an=q=>Math.atan2(q.clientY-b.top-b.height/2,q.clientX-b.left-b.width/2);if(!d.n)return;let a=an(e);
+    dj.send({t:'grab',d:i,on:true});move=q=>{let z=an(q),y=z-a;a=z;if(y>Math.PI)y-=2*Math.PI;if(y<-Math.PI)y+=2*Math.PI;dj.send({t:'drag',d:i,by:y/2/Math.PI*1.8*d.sr})};end=()=>dj.send({t:'grab',d:i,on:false})}
+  else if(el.closest('.djw')&&!el.closest('button')){const b=el.closest('.djw').getBoundingClientRect(),w=e.clientY-b.top<b.height/2?0:1,d=dj.d[w];if(!d.n)return;let x=e.clientX;const live=d.play;
+    if(!live)dj.send({t:'grab',d:w,on:true});move=q=>{const by=-(q.clientX-x)/djPps()*d.rate*d.sr;x=q.clientX;dj.send({t:live?'nudge':'drag',d:w,by})};end=()=>{if(!live)dj.send({t:'grab',d:w,on:false})}}
+  else if(el.closest('.cu')){const b=el.closest('.cu');clearTimeout(dj.press);dj.press=setTimeout(()=>{dj.held=Date.now();djCue(i,true)},600);end=()=>clearTimeout(dj.press);move=()=>{}}
+  if(!move)return;const id=e.pointerId,m=q=>{if(q.pointerId===id)move(q)},u=q=>{if(q.pointerId!==id)return;['pointermove','pointerup','pointercancel'].forEach(n=>document.removeEventListener(n,n==='pointermove'?m:u));if(end)end()};
+  document.addEventListener('pointermove',m);document.addEventListener('pointerup',u);document.addEventListener('pointercancel',u)});
+$('#dj').addEventListener('contextmenu',e=>e.preventDefault());
+$('#dj').addEventListener('keydown',e=>{if(e.target.closest('.djx')&&/^Arrow(Left|Right)$/.test(e.key)){dj.x=Math.max(0,Math.min(1,dj.x+(e.key==='ArrowLeft'?-.05:.05)));djMix()}});
+
+/* ---- picking a song ---- */
+function djPick(i,from){
+  const d=dj.d[i];if(d.play&&djGain(i)>.05){toast('That song is playing. Pause it, or slide all the way to the other side first.',false,4500);return}
+  if(from)dj.list=from;const l=dj.list==='fav'?{name:'Favourites',songs:[...tracks.values()].filter(t=>t.fav)}:lists.find(x=>x.id===dj.list);
+  const a=(l?l.songs||l.ids.map(x=>tracks.get(x)).filter(Boolean):[...tracks.values()].sort((x,y)=>coll.compare(x.title,y.title))).filter(t=>!t.missing),chip=(k,n)=>'<button data-act="djlist" data-d="'+i+'" data-id="'+k+'" class="'+((l?dj.list:'all')===k?'on':'')+'">'+esc(n)+'</button>';
+  openModal(backBar(i?'Right song':'Left song','closemodal')+'<div class="chips" role="group" aria-label="Where from">'+chip('all','All songs')+([...tracks.values()].some(t=>t.fav)?chip('fav','Favourites'):'')+lists.map(x=>chip(x.id,x.name)).join('')+'</div>'+
+    (a.length?'<div class="djl">'+a.map(t=>'<button data-act="djset" data-d="'+i+'" data-id="'+t.id+'"><img src="'+esc(artOf(t))+'" alt="" loading="lazy"><div><b>'+esc(t.title)+'</b><span>'+esc(artistOf(t))+'</span></div><small>'+(t.bpm?Math.round(t.bpm)+' bpm':'')+(t.key?'<br>'+esc(djKey(t.key)):'')+'</small></button>').join('')+'</div>':'<div class="note">'+(tracks.size?'No songs in here yet.':'Add some songs to Crate first.')+'</div>'))}
+
+/* ---- in and out ---- */
+function djOpen(list){
+  if(together()){toast('Leave Play together first, then open DJ mode.');return}
+  closeModal();dj.list=list||'all';cards('dj')}
+async function djShow(){
+  closeModal();if(dj.on)return;const c=cur&&!cur.missing?{id:cur.id,at:posNow()}:null;halt();endCompare(true);if(!await djStart()){toast('DJ mode isn\u2019t supported on this phone.');return}
+  dj.on=true;dj.x=0;dj.tempo=-1;dj.leave=0;const s=$('#dj');s.innerHTML=djHTML();s.hidden=false;djUI(true);djMix();djAwake();
+  if(c)djLoad(0,c.id,c.at)}
+function djClose(sure){
+  if(!dj.on)return;if(!sure&&djAny()&&Date.now()-dj.leave>3000){dj.leave=Date.now();toast('Tap again to stop the music and leave.',false,3000);return}
+  dj.on=false;cancelAnimationFrame(dj.raf);dj.raf=0;dj.d=dj.d.map(d=>Object.assign(djDeck(),{tok:d.tok+1}));
+  const c=dj.ctx;dj.ctx=dj.send=dj.keep=null;dj.lag=0;if(c){c.onstatechange=null;c.close().catch(()=>{})} /* gives the memory back */
+  if(dj.lock){dj.lock.release().catch(()=>{});dj.lock=null}$('#dj').hidden=true;$('#dj').innerHTML='';$('#toast').classList.remove('show')}
+/* keep the screen lit while mixing */
+async function djAwake(){try{if(dj.on&&!document.hidden&&navigator.wakeLock){const l=await navigator.wakeLock.request('screen');if(dj.on)dj.lock=l;else l.release()}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!dj.on||document.hidden)return;if(dj.ctx)dj.ctx.resume().catch(()=>{});djAwake();djWake()});
+addEventListener('resize',()=>{if(dj.on)setTimeout(()=>djUI(true),60)});
 
 /* ---------- offline ---------- */
 if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker.register('sw.js').catch(()=>{});

@@ -1,6 +1,14 @@
 {
- "v": "1.18.1",
+ "v": "1.19.0",
  "log": [
+  {
+   "v": "1.19.0",
+   "new": [
+    "DJ mode: mix two songs with a crossfader. Tap Sync to match their speed and line up the beats. It's in Settings, under DJ on Now Playing, and in a playlist's three dots",
+    "Swap between round decks you turn like records and big waveforms you drag",
+    "Set a cue point on a song and jump back to it"
+   ]
+  },
   {
    "v": "1.18.1",
    "new": [
