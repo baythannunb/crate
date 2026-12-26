@@ -1115,7 +1115,7 @@ miniBar.addEventListener('click',e=>{e.stopPropagation();if(!miniTap||!e.detail)
 miniBar.addEventListener('keydown',e=>{const k={ArrowLeft:-5,ArrowDown:-5,ArrowRight:5,ArrowUp:5}[e.key];if(k){e.preventDefault();e.stopPropagation();seekBy(k)}});
 
 /* ---------- library ---------- */
-const VER='1.20.0';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.21.0';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -1916,7 +1916,7 @@ async function ltGot(l,m){
     case 'g':if(l.ask[m.k]){l.ask[m.k](m.sha||{});delete l.ask[m.k]}break;
     case 'o':if(!l.host&&l.ws&&!l.dc)ltSend({t:'w',d:await pcAnswer(l,m.d,true)});break;
     case 'w':if(l.host&&l.offer){const d=unpack(m.d,'a');if(d)await l.offer.setRemoteDescription(d)}break;
-    case 'dj':case 'djs':case 'dji':case 'djd':case 'djn':case 'djo':djGot(m);break;
+    case 'dj':case 'djs':case 'dji':case 'djd':case 'djn':case 'djo':case 'djw':djGot(m);break;
     case 'bye':ltEnd('',true);toast((l.them||'The other phone')+' left. You\u2019re playing on your own now.',false,5000);break}}
 
 /* screens */
@@ -3551,6 +3551,7 @@ function djGot(m){
     dj.raw({t:'fix',d:i^2,pos:x.p,at:djThen(x.w),rate:x.r,play:!!x.on,sync:!!x.y,to:x.o^2,ph:x.f,la:x.a,lb:x.b,hard:!!m.h})})
   else if(m.t==='djd')djFarSongs(m);
   else if(m.t==='djn')djAll();
+  else if(m.t==='djw'){const t=tracks.get(str(m.id,80)),g=t&&lt.give.get(t.id);if(t&&!t.missing&&!(g&&g.st==='get')){lt.give.delete(t.id);ltAdd(lt.give,[Object.assign(songFor(t),{own:t.id,dj:true})])}} /* it hasn't got this one */
   else if(m.t==='djo'){dj.two.live=!!m.on;toast(m.on?'Your mix is on '+djThem()+'\u2019s decks now.':'Your turn\u2019s over. Line up your next songs: nobody else hears them until your mix is put on again.',false,6000);djUI()}}
 const djThem=()=>lt&&lt.them||'your friend',djTheir=()=>lt&&lt.them?lt.them+'\u2019s mix':'Friend\u2019s mix';
 /* saying hello. Each phone says when it goes into DJ mode, and as what: with decks of its own, or only to play the other one's mix out loud (spk) */
@@ -3565,7 +3566,7 @@ function djAsk(){
 function djPair(){dj.two=djTwo();lt.nudge=lt.nudge||0;djTellDecks();djAll();if(dj.spk)djSlot(0);else if(lt.dj==='spk')toast('The other device is your speaker now. What you do with the headphone button stays in your ears.',false,6000);else toast('You\u2019re DJing with '+djThem()+'. Their mix is at the top when you pick a song.',false,6000);djUI(true)}
 /* which songs are on this phone's decks, so the other one can fetch and get them ready */
 function djTellDecks(){
-  if(!dj.two||!together()||dj.spk)return;dj.d.forEach(d=>{if(d.t&&!lt.give.has(d.t.id))ltAdd(lt.give,[Object.assign(songFor(d.t),{own:d.t.id})])});
+  if(!dj.two||!together()||dj.spk)return;
   ltSend({t:'djd',d:dj.d.map(d=>d.t&&d.n?{s:songFor(d.t),per:d.per,off:d.off,k:d.t.key||''}:null)})}
 async function djFarSongs(m){
   const l=lt,w=dj.two,a=(Array.isArray(m.d)?m.d:[]).slice(0,2),tok=w.songs=(w.songs||0)+1;
@@ -3574,14 +3575,16 @@ async function djFarSongs(m){
     if(f.song&&f.song.id===s.id&&f.song.dur===s.dur){f.per=num(x.per);f.off=num(x.off);continue}
     djFarFree(i);const n=dj.far[i];Object.assign(n,{song:s,key:str(x.k,20),per:num(x.per),off:num(x.off),g:f.g});
     const map=await ltMatch([s]);if(l!==lt||dj.two!==w)return;if(dj.far[i]!==n){if(w.songs!==tok)return;continue}
-    if(map.has(s.id))djFarHave(n,map.get(s.id));else{const o=l.need.get(s.id);if(o&&o.st!=='get')l.need.delete(s.id);ltAdd(l.need,[s]);ltAuto()}
+    if(map.has(s.id))djFarHave(n,map.get(s.id));else{const o=l.need.get(s.id);if(o&&o.st!=='get')l.need.delete(s.id);ltSend({t:'djw',id:s.id});ltAdd(l.need,[Object.assign(s,{dj:true})]);ltAuto()}
     if(w.songs!==tok)return}
   djUI(true)}
 /* a song of theirs is on this phone now */
 function djFarHave(f,id){f.id=id;f.t=tracks.get(id);if(dj.slot>=0)djFarRead(dj.far.indexOf(f));djUI(true)}
 function djLanded(listId,id){dj.far.forEach(f=>{if(f.song&&f.song.id===listId&&!f.id)djFarHave(f,id)})}
 function djFarFree(i){const f=dj.far[i];if(f.n&&dj.raw)dj.raw({t:'free',d:i+2});dj.far[i]=Object.assign(djFar(),{g:f.g,tok:f.tok+1})}
-const djFarGone=()=>[0,1].forEach(djFarFree);
+const djFarGone=()=>{[0,1].forEach(djFarFree);djAsksOff()};
+/* songs still waiting to be sent when the mixing ends aren't needed any more, and would hold up Play together */
+const djAsksOff=()=>{if(lt)[lt.need,lt.give].forEach(m=>m.forEach((s,id)=>{if(s.dj&&s.st==='ask')m.delete(id)}))};
 /* get a song of theirs ready to play. Only while their mix is on a deck, since each one takes a lot of memory */
 async function djFarRead(i){
   const f=dj.far[i];if(!f||!f.id||f.n||f.busy)return;f.busy=1;djUI(true);let r=null;const still=()=>dj.on&&dj.two&&dj.far[i]===f&&dj.slot>=0;
@@ -3819,7 +3822,7 @@ async function djEnter(solo){ /* solo: only the grid page, for one song */
   if(dj.on)return false;dj.on=true;dj.solo=solo;dj.split=false;dj.x=0;dj.tempo=-1;dj.grid=null;dj.cueing=-1;dj.leave=0;const s=$('#dj');s.innerHTML=dj.spk?spkHTML():djHTML();s.setAttribute('aria-label',solo?'Beat grid':'DJ mode');s.hidden=false;djUI(true);djMix();djTone(0);djTone(1);djAwake();return true}
 function djClose(sure){
   if(!dj.on)return;if(!sure&&(djAny()||dj.slot>=0&&dj.far.some(f=>f.play))&&Date.now()-dj.leave>3000){dj.leave=Date.now();toast('Tap again to stop the music and leave.',false,3000);return}
-  dj.on=false;if(dj.two||together()&&!dj.solo)djHello();dj.two=null;dj.slot=-1;dj.far=[djFar(),djFar()];dj.spk=false;cancelAnimationFrame(dj.raf);dj.raf=0;dj.d=dj.d.map(d=>Object.assign(djDeck(),{tok:d.tok+1}));
+  dj.on=false;if(dj.two||together()&&!dj.solo){djHello();djAsksOff()}dj.two=null;dj.slot=-1;dj.far=[djFar(),djFar()];dj.spk=false;cancelAnimationFrame(dj.raf);dj.raf=0;dj.d=dj.d.map(d=>Object.assign(djDeck(),{tok:d.tok+1}));
   dj.spare.forEach(djDrop);dj.spare=[];dj.back=null;
   const c=dj.ctx;dj.ctx=dj.send=dj.raw=dj.keep=dj.two=null;dj.lag=0;if(c){c.onstatechange=null;c.close().catch(()=>{})} /* gives the memory back */
   if(dj.lock){dj.lock.release().catch(()=>{});dj.lock=null}$('#dj').hidden=true;$('#dj').innerHTML='';if(!dj.solo)$('#toast').classList.remove('show');dj.solo=null}
