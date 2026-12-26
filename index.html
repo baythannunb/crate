@@ -235,7 +235,12 @@ svg.mark .bgr{fill:var(--mb)}svg.mark .wv{fill:var(--mi);opacity:.34}svg.mark .c
 .row .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .row .t b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .t span{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row .d{font-family:var(--mono);font-size:12px;color:var(--mute);flex:none}
+.row .m{display:flex;align-items:center;height:20px}
+.row .m>span{font-family:var(--mono);font-size:12px;min-width:0}
+.row .m .ibtn{flex:none;height:44px;margin:-12px 0 -12px -8px;color:var(--mute)}
+.row .rc{display:flex;flex:none;margin-left:-8px}
+.rc .ibtn{width:46px;height:56px}
+.row.on [data-act=rowplay]{color:var(--accent)}
 .tag{font-family:var(--mono);font-size:10px;border:1px solid var(--line);color:var(--mute);padding:0 4px;margin-right:6px;vertical-align:1px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 14px;padding:16px}
 .card{text-align:left;display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -836,6 +841,7 @@ function updatePlayState(){
   $('#bPlay').innerHTML=playSvg(playing);$('#bPlay').setAttribute('aria-label',playing?'Pause':'Play');
   $('#fsPlay').innerHTML=playSvg(playing);$('#fsPlay').setAttribute('aria-label',playing?'Pause':'Play');
   $('#miniPlay').innerHTML=playSvg(playing);$('#miniPlay').setAttribute('aria-label',playing?'Pause':'Play');
+  markPlaying();
   if('mediaSession' in navigator)try{navigator.mediaSession.playbackState=playing?'playing':'paused'}catch(e){}}
 let tint='art';try{tint=localStorage.getItem('crate-tint')||'art'}catch(e){}
 const hueMem=new Map(),TV=['--accent','--accent-ink','--bg','--line','--mute','--panel','--panel2'];
@@ -896,14 +902,16 @@ function updateModes(){
   $('#bPlay').parentNode&&0;
   $('[data-act="skipback"]').setAttribute('aria-label','Back '+skipAmt+' seconds');
   $('[data-act="skipfwd"]').setAttribute('aria-label','Forward '+skipAmt+' seconds')}
-function markPlaying(){$$('.row[data-id]').forEach(r=>r.classList.toggle('on',!!cur&&r.dataset.id===cur.id))}
+const rowOn=id=>!!cur&&cur.id===id&&!au.paused&&!held;
+function markPlaying(){$$('.row[data-id]').forEach(r=>{const id=r.dataset.id,b=r.querySelector('[data-act=rowplay]');r.classList.toggle('on',!!cur&&id===cur.id);
+  if(b){const on=rowOn(id),u=b.querySelector('use'),i=on?'#i-pause':'#i-play';if(u.getAttribute('href')!==i){u.setAttribute('href',i);b.setAttribute('aria-label',(on?'Pause ':'Play ')+tracks.get(id).title)}}})}
 const seek=$('#seek');
 seek.addEventListener('input',()=>{dragging=true;requestAnimationFrame(drawWave);const d=+seek.max||1;seek.style.setProperty('--p',(seek.value/d*100)+'%');$('#tCur').textContent=fmt(+seek.value)});
 seek.addEventListener('change',()=>{if(cur&&isFinite(+seek.value))userSeek(+seek.value);dragging=false;drawWave()});
 seek.addEventListener('pointerup',()=>{setTimeout(()=>{dragging=false},50)});
 
 /* ---------- library ---------- */
-const VER='1.6.1';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.7.0';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -921,12 +929,14 @@ function sortedSongs(){
   return [...tracks.values()].filter(t=>(!q||(t.title+' '+artistOf(t)+' '+albumOf(t)+' '+(t.notes||'')).toLowerCase().includes(q))&&(fl==='all'||(fl==='fav'?t.fav:t.status===fl))).sort(sorters[ui.sort])}
 function group(keyFn){const m=new Map();tracks.forEach(t=>{const k=keyFn(t);if(!m.has(k))m.set(k,[]);m.get(k).push(t)});return [...m.entries()].sort((a,b)=>coll.compare(a[0],b[0]))}
 function rowHTML(t){
-  const inn=pickTo&&(pickList()||{ids:[]}).ids.includes(t.id);
+  const inn=pickTo&&(pickList()||{ids:[]}).ids.includes(t.id),on=rowOn(t.id);
   return '<div class="row'+(cur&&cur.id===t.id?' on':'')+(t.missing?' miss':'')+(sel&&sel.has(t.id)?' sel':'')+(inn?' inpl':'')+'" data-act="'+(ord||inn?'none':sel?'seltog':'play')+'" data-id="'+t.id+'" tabindex="0" '+(sel?'role="checkbox" aria-checked="'+(inn||sel.has(t.id))+'"'+(inn?' aria-disabled="true"':''):'role="button"')+'>'+(sel?'<span class="ck2"><svg class="ic"><use href="#i-check"/></svg></span>':'')+
     '<img src="'+esc(artOf(t))+'" alt="" loading="lazy">'+
-    '<div class="t"><b>'+esc(t.title)+(t.fav?'<svg class="fvi" viewBox="0 0 24 24" aria-label="Favourite"><use href="#i-heart"/></svg>':'')+'</b><span>'+(inn?'<i class="tag">IN PLAYLIST</i>':'')+(t.missing?'<i class="tag">MISSING</i>':'')+(t.status?'<i class="tag st">'+esc(t.status)+'</i>':'')+(t.kind==='WAV'?'<i class="tag">WAV</i>':'')+esc(artistOf(t))+(t.bpm?' · '+Math.round(t.bpm)+' bpm':'')+(t.album?' · '+esc(t.album):'')+'</span></div>'+
-    '<span class="d">'+fmt(t.dur)+'</span>'+
-    (ord?'<button class="ibtn grip" aria-label="Move '+esc(t.title)+'. Use the up and down arrow keys, or drag"><svg class="ic"><use href="#i-grip"/></svg></button>':sel?'':'<button class="ibtn" data-act="more" data-id="'+t.id+'" aria-label="Options for '+esc(t.title)+'"><svg class="ic"><use href="#i-more"/></svg></button>')+'</div>'}
+    '<div class="t"><b>'+esc(t.title)+(t.fav?'<svg class="fvi" viewBox="0 0 24 24" aria-label="Favourite"><use href="#i-heart"/></svg>':'')+'</b><span>'+(inn?'<i class="tag">IN PLAYLIST</i>':'')+(t.missing?'<i class="tag">MISSING</i>':'')+(t.status?'<i class="tag st">'+esc(t.status)+'</i>':'')+(t.kind==='WAV'?'<i class="tag">WAV</i>':'')+esc(artistOf(t))+(t.album?' · '+esc(t.album):'')+'</span>'+
+    '<div class="m"><span>'+(t.bpm?Math.round(t.bpm)+' bpm · ':'')+fmt(t.dur)+'</span>'+
+    (ord||sel?'':'<button class="ibtn" data-act="more" data-id="'+t.id+'" aria-label="Options for '+esc(t.title)+'"><svg class="ic"><use href="#i-more"/></svg></button>')+'</div></div>'+
+    (ord?'<button class="ibtn grip" aria-label="Move '+esc(t.title)+'. Use the up and down arrow keys, or drag"><svg class="ic"><use href="#i-grip"/></svg></button>':sel?'':
+      '<div class="rc"><button class="ibtn" data-act="rowplay" data-id="'+t.id+'" aria-label="'+(on?'Pause ':'Play ')+esc(t.title)+'">'+playSvg(on)+'</button><button class="ibtn" data-act="rowskip" data-id="'+t.id+'" aria-label="Next track"><svg class="ic"><use href="#i-next"/></svg></button></div>')+'</div>'}
 function emptyHTML(){
   return '<div class="empty">'+MARK+'<h2>Your crate is empty</h2><p>Add MP3, WAV or M4A files from your phone. Artwork and tags come with them when the file has any.</p>'+
     '<label class="addbtn" for="pick" tabindex="0"><svg class="ic"><use href="#i-plus"/></svg>Add files</label>'+(pickTo?'':'<p style="margin:18px 0 0"><button class="btn" data-h="open">How to use Crate</button></p>')+'</div>'+
@@ -1791,6 +1801,8 @@ document.addEventListener('click',e=>{
     case 'detail':ui.detail={kind:el.dataset.kind,key:el.dataset.key};$('#view').scrollTop=0;render();break;
     case 'back':ui.detail=null;render();break;
     case 'play':if(cur&&cur.id===id){requeue();openNP()}else startQueue(viewIds,id);break;
+    case 'rowplay':if(cur&&cur.id===id){if(au.paused||held)requeue();toggle()}else startQueue(viewIds,id);break;
+    case 'rowskip':if(cur||guest())next();else{const i=viewIds.indexOf(id);startQueue(viewIds,viewIds[(i+1)%viewIds.length])}break; /* skips whatever is playing, like the one at the top */
     case 'playall':startQueue(viewIds,null,false);break;
     case 'shuffleall':startQueue(viewIds,null,true);break;
     case 'more':e.stopPropagation();trackMenu(id);break;
@@ -2232,7 +2244,7 @@ const STEP={
   clearf:{pre:1,t:'.chips [data-id=all]',when:()=>ui.filter!=='all'&&!viewIds.length,say:'Tap All. There are no songs under this filter.'},
   song:{t:'#view .row[data-act=play]:not(.miss)',all:1,say:'Tap a song. Any one you like.'},
   np:{t:'#mini .mini-main',say:'Tap the song name. This opens Now Playing.'},
-  more:{t:'#view .row [data-act=more]',all:1,say:'Tap the three dots. Use the ones next to the song you want.'},
+  more:{t:'#view .row [data-act=more]',all:1,say:'Tap the three dots. Use the ones under the song you want.'},
   add:{t:'#dock label[for=pick]',say:'Tap Add files. Then pick your songs.',end:1},
   /* on Now Playing */
   play:{t:'#bPlay',say:'Tap to pause. Tap again to carry on.',end:1},
@@ -2314,7 +2326,7 @@ const STEP={
   rename:{t:'#modal [data-act=renamelist]',say:'Tap Rename.'},
   renamed:{t:'#nameOk',hole:'#modal .sheet',when:()=>/^Rename/.test($('#modal h3').textContent),say:'Tap Save. Type the new name first.',end:()=>lists.map(l=>l.name).join('\n')},
   dellist:{t:'#modal [data-act=dellist]',say:'Tap Delete twice. Press Stop if you’re only looking.',end:()=>lists.length},
-  plmore:{t:'#view .row [data-act=more]',all:1,when:inPl,say:'Tap the three dots. Use the ones next to the song you want.'},
+  plmore:{t:'#view .row [data-act=more]',all:1,when:inPl,say:'Tap the three dots. Use the ones under the song you want.'},
   plremove:{t:'#modal [data-act=rmlist]',say:'Tap Remove.',end:1},
   /* settings */
   settings:{t:'#setBtn',say:'Tap Settings.'},
@@ -2337,8 +2349,8 @@ const GUIDE=[
   ['Playing music',[
     ['Play a song','start listen music','addfirst songs clearq clearf song!','Playing a song from a list carries on through the rest of that list.'],
     ['Open Now Playing','player big screen artwork full controls current',SONG+'!','Everything for the song that’s playing is here. You can also tap the song that’s on in any list. The arrow at the top left closes it.'],
-    ['Pause or carry on','stop resume halt play button',SONG+' play','There’s also a pause button at the top of every screen.'],
-    ['Go to the next or previous song','skip track forward back change',SONG+' nextsong','The left arrow goes back to the start of the song first. Tap it again for the song before.'],
+    ['Pause or carry on','stop resume halt play button',SONG+' play','There’s also a play and pause button on every song in a list, and one at the top of every screen.'],
+    ['Go to the next or previous song','skip track forward back change',SONG+' nextsong','The left arrow goes back to the start of the song first. Tap it again for the song before. The skip button on any song in a list also goes to the next one.'],
     ['Jump back or forward a few seconds','skip rewind fast forward 5 10 30 seconds',SONG+' skip',''],
     ['Change how far the jump goes','skip length amount 5 10 30 seconds',SONG+' skiplen',''],
     ['Move to a part of the song','scrub seek playhead waveform position drag timeline',SONG+' seek',''],
