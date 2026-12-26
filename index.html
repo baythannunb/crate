@@ -691,7 +691,7 @@ function getDur(f){return new Promise(res=>{
   const fin=d=>{if(done)return;done=true;URL.revokeObjectURL(u);a.removeAttribute('src');res(isFinite(d)?d:0)};
   a.preload='metadata';a.onloadedmetadata=()=>fin(a.duration);a.onerror=()=>fin(0);setTimeout(()=>fin(0),5000);a.src=u})}
 async function importFiles(fl){
-  const z=pickTo?null:[...fl].filter(f=>/\.zip$/i.test(f.name));if(z&&z.length){for(const f of z)await plOpen(f);if(z.length===fl.length)return}
+  const z=pickTo?null:[...fl].filter(f=>/\.zip$/i.test(f.name));if(z&&z.length){for(const f of z)await plOpen(f);if(z.length===fl.length){svAsk();return}}
   const files=[...fl].filter(f=>/^audio\//.test(f.type)||/\.(mp3|wav|wave|m4a|aac|flac|ogg|oga|aiff?|aifc)$/i.test(f.name));
   if(!files.length){toast('No audio files picked. Crate takes MP3, WAV, M4A, AAC, FLAC, OGG and AIFF.');return}
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
@@ -702,11 +702,11 @@ async function importFiles(fl){
     const miss=all.find(t=>t.missing&&t.file===f.name&&t.size===f.size);
     if(miss){
       toast('Adding '+(i+1)+' of '+files.length+'…',true);
-      miss.missing=false;if(!miss.dur)miss.dur=await getDur(f);if(!miss.art){const g=await readTags(f);if(g.picture)miss.art=await makeArt(g.picture)}
+      miss.missing=false;miss.rx=0;if(!miss.dur)miss.dur=await getDur(f);if(!miss.art){const g=await readTags(f);if(g.picture)miss.art=await makeArt(g.picture)}
       try{await dbPutTrack(miss,f)}catch(e){memBlobs.set(miss.id,f);storageWarn=true}
       tracks.set(miss.id,miss);tick(miss.id);back++;analyseIfNeeded(miss,f);continue}
     const same=all.find(t=>!t.missing&&t.file===f.name&&t.size===f.size);
-    if(same){try{await dbPutTrack(same,f)}catch(e){memBlobs.set(same.id,f)}tick(same.id);dup++;continue}
+    if(same){same.rx=0;try{await dbPutTrack(same,f)}catch(e){memBlobs.set(same.id,f)}tick(same.id);dup++;continue}
     toast('Adding '+(i+1)+' of '+files.length+'…',true);
     const tags=await readTags(f),dur=await getDur(f);
     const base=f.name.replace(/\.[^.]+$/,'').replace(/_+/g,' ').trim()||'Untitled';
@@ -728,7 +728,7 @@ function openModal(html){if(!/^Adding/.test($('#toast').textContent))$('#toast')
 /* a page's title with a Back button that stays in view. fromSet: this page was opened from Settings, so Back returns there */
 let addRuns=0,fromSet=false;const inSet=()=>!!$('#modal .bbar[data-p=settings]');
 const backBar=(title,act,note,p)=>'<div class="bbar"'+(p?' data-p="'+p+'"':'')+'><button class="backbtn" data-act="'+act+'"><svg class="ic"><use href="#i-back"/></svg>Back</button><h3>'+title+'</h3>'+(note?'<small>'+note+'</small>':'')+'</div>';
-function closeModal(){camStop();if(lt&&!lt.open)ltEnd('',true);const m=$('#modal');m.hidden=true;m.innerHTML='';shr=pls=null}
+function closeModal(){camStop();if(lt&&!lt.open)ltEnd('',true);const m=$('#modal');m.hidden=true;m.innerHTML='';shr=pls=sv=null}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'){if($('.cards')&&CARDS[cardKey].skip)tourOff();else closeModal()}});
 
 /* ---------- player ---------- */
@@ -1030,7 +1030,7 @@ miniBar.addEventListener('click',e=>{e.stopPropagation();if(!miniTap||!e.detail)
 miniBar.addEventListener('keydown',e=>{const k={ArrowLeft:-5,ArrowDown:-5,ArrowRight:5,ArrowUp:5}[e.key];if(k){e.preventDefault();e.stopPropagation();seekBy(k)}});
 
 /* ---------- library ---------- */
-const VER='1.16.1';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.17.0';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -1163,8 +1163,8 @@ async function shareSong(id){
     if(!s.file){say('getting it ready…');try{await s.p}catch(e){closeModal();toast("Couldn't read the saved copy of \""+t.title+'". Try adding that file again.',false,7000);return}if(shr!==s)return}
     const how=await sendFile(s.file);say(how==='again'?'ready, tap again':'');if(how==='sent'&&shr===s)closeModal()}
   finally{s.busy=false}}
-async function sendFile(f){ /* sent, cancel, again (the phone wants a fresh tap) or fail */
-  try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else{saveBlob(f);toast('Saved to your downloads')}return 'sent'}
+async function sendFile(f){ /* one file or several. sent, cancel, again (the phone wants a fresh tap) or fail */
+  const files=[].concat(f);try{if(navigator.canShare&&navigator.canShare({files}))await navigator.share({files});else{files.forEach(saveBlob);toast('Saved to your downloads')}return 'sent'}
   catch(e){const n=e&&e.name;if(n==='AbortError')return 'cancel';if(n==='NotAllowedError')return 'again';toast("Couldn't share that.");return 'fail'}}
 
 /* ---------- the same song on two phones ----------
@@ -1209,15 +1209,15 @@ async function zipRead(f){
     throw new Error('zip')}}}
 
 let pls=null;
+const batches=songs=>{const g=[[]];let n=0;songs.forEach(t=>{if(n&&n+(t.size||0)>PLMAX){g.push([]);n=0}g[g.length-1].push(t);n+=t.size||0});return g};
 const plSongs=l=>l.ids.map(id=>tracks.get(id)).filter(t=>t&&!t.missing);
 function plShare(id){
   const l=lists.find(x=>x.id===id);if(!l)return;const songs=plSongs(l),gone=l.ids.filter(x=>tracks.has(x)).length-songs.length;if(!songs.length)return;
-  const groups=[[]];let n=0;songs.forEach(t=>{if(n&&n+(t.size||0)>PLMAX){groups.push([]);n=0}groups[groups.length-1].push(t);n+=t.size||0});
-  const size=songs.reduce((a,t)=>a+(t.size||0),0),many=groups.length>1;
+  const groups=batches(songs),size=songs.reduce((a,t)=>a+(t.size||0),0),many=groups.length>1;
   openModal('<h3>Share playlist</h3><div class="sub">'+esc(l.name)+' · '+plural(songs.length)+' · '+fmtSize(size)+'</div>'+
     '<button class="item" data-act="plsend"><span id="plGo">'+(many?'Send part 1 of '+groups.length:'Send with the songs')+'</span><small id="plSt"></small></button>'+
     '<button class="item" data-act="pllist"><span>Send the list only</span><small id="plSt2"></small></button>'+
-    '<div class="note">'+(many?'It\u2019s a big one, so it goes in '+groups.length+' files. Send them all, and they join up on the other phone. ':'')+'The other person saves the file, then in Crate taps Playlists and Open shared. The list only is for someone who already has the songs. Your notes and markers aren\u2019t sent.'+
+    '<div class="note">'+(many?'It\u2019s a big one, so it goes in '+groups.length+' files. Send them all, and they join up on the other phone. ':'')+'The other person saves the file, then in Crate taps Playlists and Open shared. Crate then helps them put the songs in their Music folder. The list only is for someone who already has the songs. Your notes and markers aren\u2019t sent.'+
     (gone?' '+plural(gone)+' marked MISSING won\u2019t be sent.':'')+'</div><div class="acts"><button class="btn" data-act="closemodal">Close</button></div>');
   pls={l,songs,groups,part:0,file:null,only:null,busy:false,names:new Map(songs.map((t,i)=>[t.id,'songs/'+String(i+1).padStart(2,'0')+' '+shareName(t,'')]))};plPack(pls,0)}
 /* Packing starts when the sheet opens. pack: null for the list only. Closing the sheet stops it. */
@@ -1262,7 +1262,7 @@ async function songKeep(s,buf,i,fix){ /* fix: the MISSING song it's for */
   const x=(/\.([a-z0-9]{2,4})$/i.exec(s.file)||[])[1]||EXT[type],kind=x.toUpperCase()==='WAVE'?'WAV':x.toUpperCase();
   if(t){t.missing=false;t.sha=s.sha;if(t.size!==buf.byteLength){t.size=buf.byteLength;t.file=s.file||t.file;t.kind=kind;t.av=0;envMem.delete(t.id)}}
   else{t={id:uid(),title:s.title,artist:s.artist,album:s.album,dur:s.dur||await getDur(b),added:Date.now()+(i||0),file:s.file||s.title+'.'+x,size:buf.byteLength,kind,art:pic(s.art),no:s.no,sha:s.sha}}
-  try{await dbPutTrack(t,b)}catch(e){memBlobs.set(t.id,b);storageWarn=true}
+  t.rx=1;try{await dbPutTrack(t,b)}catch(e){memBlobs.set(t.id,b);storageWarn=true}
   tracks.set(t.id,t);analyseIfNeeded(t);return t}
 async function plOpen(f){
   let z,m,base='';
@@ -1285,8 +1285,57 @@ async function plOpen(f){
   if(l)l.ids=uniq(got.concat(l.ids));else{l={id:uid(),name,ids:got,created:Date.now(),from:m.id.slice(0,60)};lists.push(l)}
   if(!l.cover){const v=c.k==='mix'?{k:'mix'}:c.k==='name'&&COVC.some(x=>x[0]===c.c)?{k:'name',c:c.c}:c.k==='photo'&&pic(c.d)?{k:'photo',d:c.d}:c.k==='song'&&ids[c.i]?{k:'song',id:ids[c.i]}:null;if(v)l.cover=v}
   await dbSaveLists();closeModal();sel=null;ord=false;ui.tab='lists';ui.detail={kind:'list',key:l.id};$('#view').scrollTop=0;render();
+  svFor=parts&&away.length?null:l.id;
   const what=(was?'Updated ':'Added ')+l.name+': '+plural(got.length)+(storageWarn?'. Not saved: storage is full or blocked, so new songs stay only until you close Crate.':'');toast(what,false,storageWarn?8000:4000);
   if(bad.length||away.length)openModal('<h3>'+esc(l.name)+'</h3><div class="note" style="font-size:14px">'+(bad.length?plural(bad.length)+' couldn\u2019t be read. Ask for the file again.':parts?'This was part '+(Math.floor(num(m.part))||1)+' of '+Math.floor(num(m.parts))+'. Open the other parts to add the rest:':m.withSongs?'Some songs weren\u2019t in the file:':'You don\u2019t have these songs, so they were left out. To get them, ask for the playlist to be sent with the songs.')+'</div><div class="note">'+(bad.length?bad:away).slice(0,40).map(esc).join('<br>')+((bad.length?bad:away).length>40?'<br>and more':'')+'</div><div class="acts"><button class="btn pri" data-act="closemodal">OK</button></div>')}
+/* ---------- saving songs to the Music folder ----------
+   Songs that come from another phone are only inside Crate, so this helps put a copy in the phone's own files. rx on a song: it came
+   from another phone and hasn't been saved since. An iPhone doesn't let a web app write to a folder or say which one to open, so it is
+   one tap here, then Save to Files. All the songs go in one go, but the phone reads them all into memory first, so a lot of them go in parts.
+   Files keep their own names, because that's how a song marked MISSING is matched up when it's added again.
+   Elsewhere, browsers that can write to a folder ask for it and Crate puts the songs in; the rest download them. */
+let sv=null,svFor=null; /* svFor: the playlist just opened */
+const svDirs=()=>!IOS&&!!window.showDirectoryPicker,SVL='Save to Music folder',svAll=()=>[...tracks.values()].filter(t=>t.rx&&!t.missing);
+const numbered=(n,used)=>{const d=n.lastIndexOf('.');let x=n;for(let i=2;used.has(x.toLowerCase());i++)x=n.slice(0,d)+' '+i+n.slice(d);used.add(x.toLowerCase());return x};
+function svName(t,used){const n=(t.file||'').replace(/[\/\\:*?"<>|\u0000-\u001f]+/g,' ').replace(/^[ .]+|[ .]+$/g,'');return numbered(/.\.[a-z0-9]{2,4}$/i.test(n)?n:shareName(t,''),used)}
+/* after opening a shared playlist */
+function svAsk(){
+  const l=lists.find(x=>x.id===svFor);svFor=null;const a=l?plSongs(l).filter(t=>t.rx):[];if(!a.length)return;
+  if($('#modal').hidden)svOpen(a);else{const b=$('#modal .acts [data-act=closemodal]');if(b){b.dataset.act='svlist';b.dataset.id=l.id}}} /* it's saying what was left out: OK comes here next */
+function svOpen(songs){
+  songs=songs.filter(t=>t&&!t.missing);if(!songs.length){toast('Those songs are missing. Add the files again first.');return}
+  const groups=IOS?batches(songs):[songs],used=new Set(),many=groups.length>1;
+  openModal('<h3>'+'Save to your Music folder'+'</h3><div class="sub">'+plural(songs.length)+' · '+fmtSize(songs.reduce((a,t)=>a+(t.size||0),0))+'</div>'+
+    '<div class="note" style="font-size:14px">'+(IOS?'Tap the button, then:<br>1. Tap <b>Save to Files</b><br>2. Open <b>Crate Music</b>, then <b>Music</b>. If they aren\u2019t there yet, you can make them on that screen<br>3. Tap <b>Save</b>':svDirs()?'Pick the <b>Music</b> folder inside <b>Crate Music</b>, and Crate puts the songs in.':'They go to your downloads. Move them to <b>Music</b>, inside <b>Crate Music</b>.')+'</div>'+
+    '<div class="note">They already play in Crate. This keeps a copy in your own files too, in case Crate is ever deleted.'+(many?' There\u2019s a lot here, so it goes in '+groups.length+' parts.':'')+'</div>'+
+    '<div class="acts"><button class="btn" data-act="closemodal">Not now</button><button class="btn pri" data-act="svgo" id="svGo"></button></div><div class="note" id="svSt" role="status"></div>');
+  sv={songs,groups,part:0,files:null,busy:false,names:new Map(songs.map(t=>[t.id,svName(t,used)]))};svReady(sv)}
+/* the files are fetched before the tap, because the share sheet only opens straight after one */
+function svReady(s){
+  $('#svGo').textContent=s.groups.length>1?'Save part '+(s.part+1)+' of '+s.groups.length:'Save '+plural(s.songs.length);s.files=null;
+  s.p=(async()=>{const out=[];for(const t of s.groups[s.part]){const b=await dbGetBlob(t.id);if(!b||!b.size)throw Object.assign(new Error('lost'),{song:t});
+    const type=sniff(new Uint8Array(await b.slice(0,16).arrayBuffer()))||b.type||'audio/mpeg';out.push(new File([b],s.names.get(t.id),{type}))}return s.files=out})();s.p.catch(()=>{})}
+async function svDir(s){ /* the same file already there is left alone; another one with that name is kept too */
+  let dir;try{dir=await window.showDirectoryPicker({id:'crate-music',mode:'readwrite',startIn:'music'})}catch(e){if(e&&e.name==='AbortError')return 'cancel';throw e}
+  const files=await s.p,there=new Map();for await(const [n,h] of dir.entries())there.set(n.toLowerCase(),h);const used=new Set(there.keys());
+  for(let i=0;i<files.length;i++){const f=files[i],old=there.get(f.name.toLowerCase());if(old&&old.kind==='file'&&(await old.getFile()).size===f.size)continue;
+    if(sv===s)$('#svSt').textContent='Saving '+(i+1)+' of '+files.length+'…';const name=old?numbered(f.name,used):f.name;
+    const w=await(await dir.getFileHandle(name,{create:true})).createWritable();await w.write(f);await w.close();s.names.set(s.groups[s.part][i].id,name)}
+  return 'sent'}
+async function svGo(){
+  const s=sv;if(!s||s.busy)return;s.busy=true;const say=m=>{if(sv===s)$('#svSt').textContent=m};
+  try{
+    let how;
+    if(svDirs())how=await svDir(s);
+    else{if(!s.files){say('Getting them ready…');await s.p;if(sv!==s)return}
+      if(IOS)how=await sendFile(s.files);else{s.files.forEach(saveBlob);how='sent'}}
+    if(how!=='sent'){say(how==='again'?'Ready. Tap the button again.':'');return}
+    for(const t of s.groups[s.part])if(t.rx){t.rx=0;t.file=s.names.get(t.id);if(tracks.has(t.id))await dbPutTrack(t,null).catch(()=>{})}
+    if(sv!==s)return;
+    if(s.part+1<s.groups.length){s.part++;svReady(s);say('That part\u2019s done. Now the next one, in the same folder.');return}
+    closeModal();toast(IOS?'Done. '+plural(s.songs.length)+' went where you chose.':svDirs()?plural(s.songs.length)+' saved to your folder':'Saved to your downloads',false,4000)}
+  catch(e){if(sv===s)closeModal();toast(e&&e.song?"Couldn't read the saved copy of \""+e.song.title+'". Try adding that file again.':"Couldn't save the songs there.",false,7000)}
+  finally{s.busy=false}}
 function listPicker(id){
   openModal('<h3>Add to playlist</h3>'+
     lists.map(l=>'<button class="item" data-act="addto" data-id="'+id+'" data-list="'+l.id+'">'+esc(l.name)+'<small>'+(l.ids.includes(id)?'in it':l.ids.length)+'</small></button>').join('')+
@@ -1360,8 +1409,9 @@ function selAct(v){
   else if(v==='edit'){
     openModal('<h3>Edit '+plural(n)+'</h3><div class="note">Anything left blank stays as it is.</div><label>Artist<input type="text" id="mA" maxlength="120"></label><label>Album<input type="text" id="mB" maxlength="120"></label><div class="acts"><button class="btn" data-act="closemodal">Cancel</button><button class="btn pri" id="mOk">Save</button></div>');
     $('#mOk').onclick=()=>{const a=$('#mA').value.trim(),b=$('#mB').value.trim();if(!a&&!b){closeModal();return}selEach(t=>{if(a)t.artist=a;if(b)t.album=b},'Updated '+plural(n))}}
+  else if(v==='files'){sel=null;render();svOpen(ids.map(id=>tracks.get(id)))}
   else if(v==='del')openModal('<h3>Delete '+plural(n)+'?</h3><div class="note" style="font-size:14px">This removes '+(n===1?'it':'them')+' from Crate and every playlist, with any notes and markers. Your original files aren\u2019t touched.</div><div class="acts"><button class="btn" data-act="closemodal">Cancel</button><button class="btn warn" data-act="seldel">Delete '+plural(n)+'</button></div>');
-  else openModal('<h3>'+plural(n)+'</h3><button class="item" data-act="selact" data-v="fav">'+(ids.every(id=>tracks.get(id).fav)?'Remove from favourites':'Add to favourites')+'</button><button class="item" data-act="selact" data-v="edit">Set artist or album</button>'+(from?'<button class="item" data-act="selact" data-v="rm">Remove from this playlist</button>':'')+'<h4>Status</h4><div class="seg">'+STATUSES.map(x=>'<button data-act="selstatus" data-v="'+x+'">'+x+'</button>').join('')+'<button data-act="selstatus" data-v="">None</button></div>')}
+  else openModal('<h3>'+plural(n)+'</h3><button class="item" data-act="selact" data-v="fav">'+(ids.every(id=>tracks.get(id).fav)?'Remove from favourites':'Add to favourites')+'</button><button class="item" data-act="selact" data-v="edit">Set artist or album</button><button class="item" data-act="selact" data-v="files">'+SVL+'</button>'+(from?'<button class="item" data-act="selact" data-v="rm">Remove from this playlist</button>':'')+'<h4>Status</h4><div class="seg">'+STATUSES.map(x=>'<button data-act="selstatus" data-v="'+x+'">'+x+'</button>').join('')+'<button data-act="selstatus" data-v="">None</button></div>')}
 (function(){ /* press and hold a song to start selecting */
   let tm=0,x=0,y=0,held=false;const v=$('#view'),stop=()=>clearTimeout(tm),up=()=>{stop();if(held){held=false;holdUntil=Date.now()+350}};
   v.addEventListener('touchstart',e=>{stop();held=false;const r=e.target.closest('.row[data-act=play]');if(!r||e.touches.length>1||e.target.closest('.ibtn'))return;
@@ -1614,7 +1664,7 @@ function ltHalt(msg,tell){const l=lt;if(!l)return;[l.need,l.give].forEach(m=>ltS
 /* one of them has finished or failed */
 function ltTick1(x,m,id,ok){const l=lt,s=m.get(id);x.n++;if(ok)m.delete(id);else{x.bad++;if(s)s.st='no'}
   const other=x===l.xin?l.xout:l.xin;if(!ltBusy()){const inn=l.xin,out=l.xout,good=a=>a.n-a.bad,bad=inn.bad+out.bad;l.xin=ltX();l.xout=ltX();if(l.host&&l.pend)ltStart();
-    if($('#modal .ltjob')&&!ltAsking())ltJobEnd();
+    const seen=$('#modal .ltjob')&&!ltAsking();if(seen)ltJobEnd();if(seen&&good(inn)&&$('#modal').hidden&&svAll().length)svOpen(svAll());
     toast([good(inn)?plural(good(inn))+' added to your Crate':'',good(out)?plural(good(out))+' sent':'',bad?bad+' didn\u2019t come through':''].filter(Boolean).join('. '),false,5000);if(good(inn))render()}
   ltJobShow();ltBar()}
 /* sending, one song at a time */
@@ -2169,7 +2219,7 @@ document.addEventListener('click',e=>{
     case 'selnewlist':{const mv=el.dataset.v==='move';askName('New playlist','',n=>{const l={id:uid(),name:n,ids:[],created:Date.now()};lists.push(l);selAddTo(l.id,mv)},mv?'Create and move':'Create and add');break}
     case 'selstatus':selEach(t=>{t.status=el.dataset.v},el.dataset.v?'Marked '+el.dataset.v:'Status cleared');break;
     case 'seldel':{const ids=selIds();closeModal();sel=null;deleteTracks(ids);break}
-    case 'listmenu':{const l=lists.find(x=>x.id===id);if(l)openModal('<h3>'+esc(l.name)+'</h3><button class="item" data-act="renamelist" data-id="'+id+'">Rename playlist</button><button class="item" data-act="'+(l.sh?'shsheet':'shstart')+'" data-id="'+id+'"><span>'+(l.sh?'Sharing':'Add songs with someone')+'</span>'+(l.sh?'<small>'+(shAnd(shOthers(l).map(n=>user(n)))||'no one yet')+'</small>':'')+'</button>'+(plSongs(l).length?'<button class="item" data-act="plshare" data-id="'+id+'">Share playlist</button>':'')+'<button class="item" data-act="cover" data-id="'+id+'">Change cover</button><button class="item warn" data-act="dellist" data-id="'+id+'">Delete playlist</button><div class="note">Deleting a playlist keeps its songs in Crate.'+(l.sh?' Anyone you share it with keeps theirs.':'')+'</div>');break}
+    case 'listmenu':{const l=lists.find(x=>x.id===id);if(l)openModal('<h3>'+esc(l.name)+'</h3><button class="item" data-act="renamelist" data-id="'+id+'">Rename playlist</button><button class="item" data-act="'+(l.sh?'shsheet':'shstart')+'" data-id="'+id+'"><span>'+(l.sh?'Sharing':'Add songs with someone')+'</span>'+(l.sh?'<small>'+(shAnd(shOthers(l).map(n=>user(n)))||'no one yet')+'</small>':'')+'</button>'+(plSongs(l).length?'<button class="item" data-act="plshare" data-id="'+id+'">Share playlist</button><button class="item" data-act="plsave" data-id="'+id+'">'+SVL+'</button>':'')+'<button class="item" data-act="cover" data-id="'+id+'">Change cover</button><button class="item warn" data-act="dellist" data-id="'+id+'">Delete playlist</button><div class="note">Deleting a playlist keeps its songs in Crate.'+(l.sh?' Anyone you share it with keeps theirs.':'')+'</div>');break}
     case 'viscycle':setVis(VIS[(VIS.findIndex(v=>v[0]===vis)+1)%VIS.length][0]);break;
     case 'setintro':try{localStorage.setItem('crate-intro',id)}catch(x){}settingsSheet();break;
     case 'setvis':setVis(id);settingsSheet();break;
@@ -2201,6 +2251,9 @@ document.addEventListener('click',e=>{
     case 'closemodal':closeModal();break;
     case 'share':shareSong(id);break;
     case 'plshare':plShare(id);break;
+    case 'plsave':case 'svlist':{const l=lists.find(x=>x.id===id);if(l)svOpen(plSongs(l).filter(t=>t.rx||el.dataset.act==='plsave'));break}
+    case 'svall':svOpen(svAll());break;
+    case 'svgo':svGo();break;
     case 'plsend':plSend(false);break;
     case 'pllist':plSend(true);break;
     case 'plopen':shOpenSheet();break;
@@ -2281,7 +2334,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;const pos=e.target.selectionStart;render();const q=$('#q');if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(x){}}}});
 document.addEventListener('change',e=>{if(e.target.id==='sort'){ui.sort=e.target.value;render()}});
 $('#restore').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)doRestore(f).finally(()=>{e.target.value=''})});
-$('#pickShared').addEventListener('change',async e=>{const x=e.target;try{for(const f of [...x.files])await plOpen(f)}finally{x.value=''}});
+$('#pickShared').addEventListener('change',async e=>{const x=e.target;try{for(const f of [...x.files])await plOpen(f);svAsk()}finally{x.value=''}});
 $('#pick').addEventListener('change',e=>{const f=e.target.files;if(f&&f.length)importFiles(f).finally(()=>{e.target.value='';const c=$('.cards .busy');if(c){c.classList.remove('busy');c.textContent='Import your music'}})});
 
 /* ---------- waveform, loop, speed, sleep, favourites ---------- */
@@ -2549,6 +2602,7 @@ function settingsSheet(){
     '<button class="item" data-act="backup"><span>Back up library</span><small id="bkSt">'+bkText()+'</small></button>'+
     '<button class="item" data-act="restore"><span>Restore from backup</span><small>.json</small></button>'+
     '<div class="note">After restoring, tracks show as MISSING until you add the same files again. They reconnect by file name and size, and keep their playlists and notes.</div>'+
+    (svAll().length?'<button class="item" data-act="svall"><span>'+'Save shared songs'+'</span><small>'+svAll().length+'</small></button><div class="note">These came from another phone and are only inside Crate. This puts a copy in your Music folder.</div>':'')+
     '<button class="item" data-act="reanaall"><span>Re-analyse all tracks</span><small>tempo, key, loudness</small></button>'+
     '<h4>Updates</h4>'+upd+'<button class="item" data-act="updnews"><span>What\u2019s new</span><small>'+VER+'</small></button><div class="note">Crate looks for updates when you open it and tells you when to restart. Updating keeps your songs, playlists and notes.</div>'+
     '<div class="acts"><button class="btn pri" data-act="closemodal">Done</button></div>')}
@@ -2719,6 +2773,7 @@ const STEP={
   plmenu:{t:'#view [data-act=listmenu]',when:()=>curList()&&plSongs(curList()).length,say:'Tap the three dots.'},
   plshare:{t:'#modal [data-act=plshare]',say:'Tap Share playlist.'},
   plsend:{t:'#modal [data-act=plsend]',say:'Tap Send with the songs. Then pick AirDrop, Messages or anywhere else. A big playlist goes in parts, so send each one.',end:1},
+  plsave:{t:'#modal [data-act=plsave]',say:'Tap Save to Music folder. Then Save to Files, Crate Music, Music, and Save.',end:1},
   plopen:{t:'#view [data-act=plopen]',say:'Tap Open shared.'},
   plfile:{t:'#modal [data-act=plfile]',say:'Tap Open a playlist file. Then pick the Crate playlist file you were sent.',end:1},
   shstart:{t:'#modal [data-act=shstart],#modal [data-act=shsheet]',say:'Tap Add songs with someone. If you already share this one, it says Sharing.'},
@@ -2795,7 +2850,8 @@ const GUIDE=[
     ['Share a playlist you both add to','together friend collaborate collaborative shared invite partner both keep adding joint','lists listfirst name namesave list listmenu shstart shname shnamed shinvite','You both see each other\u2019s songs in the list wherever you are. The songs themselves go across when you connect by scanning, on the same Wi-Fi or hotspot. Until then they\u2019re faded.'],
     ['Join a playlist you were invited to','accept invite paste friend shared together collaborate','lists plopen shjoin','Copy the whole message they sent you, then paste it. Songs you already have are matched up for you.'],
     ['Stop sharing a playlist','leave end unshare invite',['Open the playlist, then tap Shared with, under its name.','Tap Stop sharing twice.'],'You both keep the playlist as it is, but changes no longer go across.'],
-    ['Open a playlist someone sent you','receive shared import get friend zip file airdrop','lists plopen plfile','Save the file to your phone first. If it came in parts, open every part. Songs you already have aren’t added twice.'],
+    ['Open a playlist someone sent you','receive shared import get friend zip file airdrop','lists plopen plfile','Save the file to your phone first. If it came in parts, open every part. Songs you already have aren’t added twice. Crate then offers to save the new songs to your Music folder.'],
+    ['Save songs to your Music folder','files folder keep copy download export received shared crate music','addfirst '+LIST+' pickany picksong pickadd plmenu plsave','When someone sends you songs, Crate offers this by itself. If you tapped Not now, it’s in Settings under Backup. Your phone has you choose the folder, so check it says Music before you tap Save.'],
     ['Delete a playlist','remove bin',LIST+' listmenu dellist','Its songs stay in Crate.'],
     ['Do something to several songs at once','select multiple bulk many batch move delete','addfirst songs clearq clearf select tick selbar','']]],
   ['Working on your tracks',[

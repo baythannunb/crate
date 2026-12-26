@@ -1,6 +1,13 @@
 {
- "v": "1.16.1",
+ "v": "1.17.0",
  "log": [
+  {
+   "v": "1.17.0",
+   "new": [
+    "When someone sends you songs, Crate now offers to save them to your Music folder in Files. Tap Save, then Save to Files, and pick the folder",
+    "To do it later: Settings, under Backup. Or open a playlist, tap the three dots, then Save to Music folder"
+   ]
+  },
   {
    "v": "1.16.1",
    "new": [
