@@ -5,6 +5,8 @@
    "v": "1.6.0",
    "new": [
     "Play together: play the same songs at the same time on two phones. It's in Settings, and under Together on Now Playing",
+    "Before a playlist starts, Crate checks both phones and can send over the songs one of you is missing. Songs you both have start straight away",
+    "AIFF files can be added and shared",
     "Connect by scanning each other's screens on the same Wi-Fi or hotspot, or with a short code on mobile data",
     "Play, pause and pick songs on either phone, and nudge the sound into line if Bluetooth adds a delay"
    ]
