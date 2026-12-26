@@ -3308,10 +3308,10 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(coach){if(
    16-bit sound takes half the memory of what a browser unpacks to. WAVs are read a piece at a time and never unpacked whole.
    Positions are counted in samples of the song itself. per and off say where its beats are: off + any whole number of per. */
 function djCore(rate){
-  const D=[0,1].map(()=>({L:null,R:null,n:0,sr:44100,per:0,off:0,pos:0,rate:1,play:false,sync:false,grab:false,to:0,v:0,slip:0,env:0,g:0,gt:0,old:0,oi:0,of:0,la:0,lb:0,eq:[0,0,0],et:[0,0,0],ec:null,es:new Float64Array(12),f:0,ft:0,fc:null,fs:new Float64Array(8)})),FADE=Math.round(rate*.006);
+  const D=[0,1].map(()=>({L:null,R:null,n:0,sr:44100,per:0,off:0,pos:0,rate:1,play:false,sync:false,grab:false,to:0,v:0,slip:0,env:0,g:0,gt:0,old:0,oi:0,of:0,la:0,lb:0,go:0,rest:-1,eq:[0,0,0],et:[0,0,0],ec:null,es:new Float64Array(12),f:0,ft:0,fc:null,fs:new Float64Array(8)})),FADE=Math.round(rate*.006);
   let lim=1;const fold=r=>{while(r>1.42)r/=2;while(r<.705)r*=2;return r}; /* half or double time counts as the same tempo */
   const eff=d=>{const o=D[1-D.indexOf(d)];return d.sync&&d.per&&o.per&&o.n?fold(o.rate*(d.per/d.sr)/(o.per/o.sr)):d.rate};
-  const jump=(d,p)=>{d.old=d.pos;d.of=FADE;d.pos=Math.max(0,Math.min(d.n,p));d.slip=0}; /* the old place fades out under the new one, so there's no click */
+  const jump=(d,p)=>{d.old=d.pos;d.of=FADE;d.go=d.pos=Math.max(0,Math.min(d.n,p));d.rest=d.play?-1:d.pos;d.slip=0}; /* the old place fades out under the new one, so there's no click */
   const align=(d,o)=>{if(!d.per||!o.per||!o.play||!d.n)return;const k=eff(d)*d.sr/d.per/(eff(o)*o.sr/o.per),a=k*(o.pos-o.off)/o.per,b=(d.pos-d.off)/d.per;let e=a-b;e-=Math.round(e);let p=d.pos+e*d.per;if(p<0)p+=d.per;jump(d,p)};
   /* tone: bass, middle and treble, each from 26 dB down to 6 dB up. At nought they do nothing at all */
   const band=(k,db)=>{const A=Math.pow(10,db/40),w=2*Math.PI*[200,1000,3500][k]/rate,c=Math.cos(w),s=Math.sin(w);let b0,b1,b2,a0,a1,a2;
@@ -3327,8 +3327,8 @@ function djCore(rate){
   return {
     msg(m){const d=D[m.d],o=D[1-m.d];switch(m.t){
       case 'load':Object.assign(d,{la:0,lb:0,L:m.L,R:m.R||m.L,n:m.L.length,sr:m.sr,per:m.per,off:m.off,pos:m.pos||0,rate:m.rate||1,play:false,grab:false,slip:0,env:0,of:0});break;
-      case 'free':{const old=d.L?[d.L.buffer].concat(d.R!==d.L?d.R.buffer:[]):[];Object.assign(d,{L:null,R:null,n:0,per:0,la:0,lb:0,play:false,grab:false});return old} /* handed back, to be used for the next song */
-      case 'play':if(m.on&&!d.play&&!m.free&&locked())align(d,o);d.play=m.on&&d.n>0;break;
+      case 'free':{const old=d.L?[d.L.buffer].concat(d.R!==d.L?d.R.buffer:[]):[];Object.assign(d,{L:null,R:null,n:0,per:0,la:0,lb:0,rest:-1,play:false,grab:false});return old} /* handed back, to be used for the next song */
+      case 'play':if(m.on&&!d.play&&!m.free&&locked())align(d,o);if(m.on&&!d.play)d.go=d.pos;d.play=m.on&&d.n>0;break;
       case 'seek':if(d.lb&&(m.pos<d.la||m.pos>=d.lb))d.la=d.lb=0;jump(d,m.pos);if(d.play&&locked())align(d,o);break;
       case 'by':if(d.lb){if(d.lb+m.by>d.n)break;d.la+=m.by;d.lb+=m.by}jump(d,d.pos+m.by);break; /* a loop goes along */
       case 'step':if(d.play&&locked())align(d,o);break;
@@ -3338,7 +3338,7 @@ function djCore(rate){
         const len=m.beats*u,q=Math.min(u,len);if(!d.lb){d.la=d.per?d.off+Math.floor((d.pos-d.off)/q+.12)*q:d.pos;while(d.la<0)d.la+=q;while(d.la+len>d.n&&d.la>=q)d.la-=q}d.lb=Math.min(d.n,d.la+len);break}
       case 'rate':d.rate=m.rate;break;
       case 'sync':if(m.on){const r=eff(o);o.sync=false;o.rate=r;d.sync=true;if(d.play)align(d,o)}else if(d.sync){d.rate=eff(d);d.sync=false}break;
-      case 'grab':d.grab=m.on;d.to=d.pos;d.v=0;break;
+      case 'grab':d.grab=m.on;d.go=d.to=d.pos;d.v=0;break;
       case 'drag':d.to=Math.max(0,Math.min(d.n,d.to+m.by));break;
       case 'nudge':d.slip+=m.by;break;
       case 'grid':d.per=m.per;d.off=m.off;if(m.set&&d.play&&o.play&&locked())d.sync?align(d,o):align(o,d);break; /* set: the finger is off it, so bring the two songs together again */
@@ -3364,11 +3364,13 @@ function djCore(rate){
           if(d.of>0){d.of--;d.old+=inc}
           d.pos+=inc;if(d.lb&&d.play&&!d.grab&&d.pos>=d.lb){d.old=d.pos;d.of=FADE;d.pos=d.la+(d.pos-d.la)%(d.lb-d.la)}}
         if(d.pos<0)d.pos=0;if(d.pos>=d.n){d.pos=d.n;if(!d.grab)d.play=false}}
+      /* a song that was stopped and moved plays on for a moment as it fades: put it back exactly where it was meant to rest */
+      for(const d of D)if(d.rest>=0&&(d.play||d.grab||d.env<.001)){if(!d.play&&!d.grab)d.pos=d.rest;d.rest=-1}
       /* two loud songs together can go over the top: turn down at once, come back slowly */
       for(let i=0;i<N;i++){const p=Math.max(Math.abs(L[i]),Math.abs(R[i]));lim=Math.min(1,lim+.4/rate);if(p*lim>.98)lim=.98/p;L[i]*=lim;if(R!==L)R[i]*=lim}},
-    say:()=>D.map(d=>({pos:d.pos,rate:eff(d),play:d.play,sync:d.sync,hold:d.grab,la:d.la,lb:d.lb}))}}
+    say:()=>D.map(d=>({pos:d.pos,rate:eff(d),play:d.play,sync:d.sync,hold:d.grab,la:d.la,lb:d.lb,go:d.go}))}}
 const DJW=()=>'const core=('+djCore+')(sampleRate);registerProcessor("crate-dj",class extends AudioWorkletProcessor{constructor(){super();this.k=0;this.port.onmessage=e=>{const o=core.msg(e.data);if(o)this.port.postMessage({old:o},o);this.k=0}}process(i,o){const c=o[0];core.run(c[0],c[1]||c[0]);if(this.k--<=0){this.k=7;this.port.postMessage({at:currentTime,d:core.say()})}return true}})';
-const djDeck=()=>({t:null,busy:0,tok:0,n:0,sr:44100,per:0,off:0,pos:0,at:0,rate:1,play:false,sync:false,hold:false,hi:null,lo:null,cue:null,fix:0,la:0,lb:0});
+const djDeck=()=>({t:null,busy:0,tok:0,n:0,sr:44100,per:0,off:0,pos:0,at:0,rate:1,play:false,sync:false,hold:false,hi:null,lo:null,cue:null,fix:0,la:0,lb:0,go:0});
 const DJPS=400; /* waveform points a second: fine enough to see where a beat starts */
 let dj={on:false,spare:[],back:null,mix:[],ctx:null,send:null,x:0,view:'decks',d:[djDeck(),djDeck()],list:'all',lag:0,raf:0,lock:null,leave:0,tempo:-1,grid:null};
 try{if(localStorage.getItem('crate-dj')==='waves')dj.view='waves'}catch(e){}
@@ -3446,7 +3448,9 @@ async function djStart(){
     if(!c.createScriptProcessor){c.close().catch(()=>{});dj.ctx=null;return false}
     const core=djCore(c.sampleRate),n=dj.keep=c.createScriptProcessor(2048,0,2);n.onaudioprocess=e=>{const o=e.outputBuffer;core.run(o.getChannelData(0),o.getChannelData(1));heard({at:e.playbackTime,d:core.say()})};n.connect(c.destination);dj.send=m=>{const old=core.msg(m);if(old)heard({old})}}
   djMix();djTone(0);djTone(1);return true}
-const djNow=i=>{const d=dj.d[i];if(!d.play||d.hold||!dj.ctx||dj.ctx.state!=='running')return d.pos;const t=performance.now()/1000+dj.lag-(dj.ctx.outputLatency||0)-d.at,p=d.pos+Math.max(-.3,Math.min(.3,t))*d.rate*d.sr;return Math.max(0,Math.min(d.n,d.lb&&p>=d.lb&&d.pos<d.lb?p-d.lb+d.la:p))};
+/* where each song is, as heard. Bluetooth can be a quarter of a second behind, so the picture waits for the sound. go is where it last started or
+   jumped to: until that's heard the picture stays there, or it would slide back to before the cue point */
+const djNow=i=>{const d=dj.d[i];if(!d.play||d.hold||!dj.ctx||dj.ctx.state!=='running')return d.pos;const t=performance.now()/1000+dj.lag-(dj.ctx.outputLatency||0)-d.at,p=d.pos+Math.max(-.3,Math.min(.3,t))*d.rate*d.sr;return Math.max(d.pos>=d.go?d.go:0,Math.min(d.n,d.lb&&p>=d.lb&&d.pos<d.lb?p-d.lb+d.la:p))};
 const djGain=i=>i?Math.sin(dj.x*Math.PI/2):Math.cos(dj.x*Math.PI/2);
 /* each side's own volume, tone and loop length. eq is bass, middle, treble and then the filter. They belong to the side, so they stay when its song changes */
 const djSide=()=>({vol:1,eq:[0,0,0,0],beats:4}),DJLOOP=[.25,.5,1,2,4,8,16,32],djBeats=b=>b<1?'1/'+1/b:''+b;
