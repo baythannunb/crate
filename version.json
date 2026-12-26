@@ -9,6 +9,13 @@
    ]
   },
   {
+   "v": "1.6.1",
+   "new": [
+    "Play together says up front that both phones must be on the same Wi-Fi or hotspot to scan",
+    "Copy or share the short code, and paste it on the other phone"
+   ]
+  },
+  {
    "v": "1.6.0",
    "new": [
     "Play together: play the same songs at the same time on two phones. It's in Settings, and under Together on Now Playing",
