@@ -1,10 +1,20 @@
 {
- "v": "1.24.1",
+ "v": "1.25.1",
  "log": [
   {
-   "v": "1.24.1",
+   "v": "1.25.1",
    "new": [
     "On iPhones before iOS 17.5, crossfade is now always off, because it stopped the music as soon as the phone locked"
+   ]
+  },
+  {
+   "v": "1.25.0",
+   "new": [
+    "Better tempos: your song list now finds the BPM the way DJ mode does, so many wrong ones put themselves right",
+    "A click on the beat grid page, to hear whether the lines fit, and Tap to set the tempo by tapping along",
+    "DJ mode shows which songs mix well with the one that’s on, by speed and key",
+    "Scratch the records in DJ mode, and pause winds a song down like a turntable",
+    "Record your mix in DJ mode. It’s saved in Songs"
    ]
   },
   {
