@@ -595,7 +595,8 @@ svg.ic.sk{width:34px;height:34px}
 }
 @media (orientation:landscape) and (min-width:700px){.gdh{display:block;grid-area:1/2;justify-self:end;align-self:center;margin-right:104px}.gdt>div{padding-right:310px}}
 @media (orientation:landscape) and (max-height:500px){.spk{width:min(600px,100%);gap:8px;padding:0}.spk>.ic{display:none}.spk h2{font-size:32px}.spk p{font-size:15px}.spk .a{font-size:17px}.spk .s{font-size:13px}}
-@media (orientation:landscape) and (max-width:620px){.gdp button{font-size:12px}#dj{padding-inline:calc(10px + max(var(--sl),var(--sr)))}.djs{gap:4px;grid-template-columns:44px var(--dk) 40px 30px minmax(0,1fr) 30px 40px var(--dk) 44px}.djes{gap:10px}.dje{gap:6px}.djo2{grid-template-columns:32px minmax(0,1fr) 32px;gap:3px}.djo2 .lp small{font-size:10px;letter-spacing:-.04em}}
+@media (orientation:landscape) and (max-width:700px){.gdp{gap:4px}.gdp button{font-size:11px}.gdb{min-width:80px}.gdb b{font-size:22px}}
+@media (orientation:landscape) and (max-width:620px){.gdp button{letter-spacing:-.03em}#dj{padding-inline:calc(10px + max(var(--sl),var(--sr)))}.djs{gap:4px;grid-template-columns:44px var(--dk) 40px 30px minmax(0,1fr) 30px 40px var(--dk) 44px}.djes{gap:10px}.dje{gap:6px}.djo2{grid-template-columns:32px minmax(0,1fr) 32px;gap:3px}.djo2 .lp small{font-size:10px;letter-spacing:-.04em}}
 @media (orientation:landscape){#dj[data-view=waves] .djs{grid-template-columns:64px 96px minmax(0,1fr) 44px 32px;grid-template-rows:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"r0 b0 w k0 v0" "r1 b1 w k1 v1"}#dj[data-view=waves] .djsg{grid-template-columns:1fr 1fr;gap:6px;align-content:center}#dj[data-view=waves] .djs>.djf{align-self:center}
 }
 @media (orientation:portrait) and (max-height:700px){#dj{gap:7px}.djb b{font-size:26px}}
@@ -1129,7 +1130,7 @@ miniBar.addEventListener('click',e=>{e.stopPropagation();if(!miniTap||!e.detail)
 miniBar.addEventListener('keydown',e=>{const k={ArrowLeft:-5,ArrowDown:-5,ArrowRight:5,ArrowUp:5}[e.key];if(k){e.preventDefault();e.stopPropagation();seekBy(k)}});
 
 /* ---------- library ---------- */
-const VER='1.24.0';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.25.0';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
