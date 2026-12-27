@@ -61,6 +61,7 @@ const dress=songs=>new Promise(done=>{const q=indexedDB.open('crate');q.onsucces
         case 'sort':await p.selectOption('#sort','title');break;
         case 'drag':await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x,y+75,{steps:6});await p.waitForTimeout(120);await p.mouse.up();break;
         case 'minibar':await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+80,y,{steps:6});await p.mouse.up();break;
+        case 'djscratch':{const q=y-s.box.h*.36;await p.mouse.move(x,q);await p.mouse.down();await p.mouse.move(x+30,q,{steps:4});await p.mouse.move(x-30,q,{steps:8});await p.mouse.up();await p.waitForTimeout(500);break}
         case 'djeq':case 'djfilter':case 'djvol':case 'djslide':case 'griddrag':{const d=s.step==='djslide'||s.step==='griddrag'?[40,0]:[0,30];await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+d[0],y+d[1],{steps:5});await p.mouse.up();await p.waitForTimeout(500);break}
         case 'queued':case 'facts':case 'shjoin':await p.click('#tip [data-h=done]');break;
         case 'editform':await p.fill('#eT','New title');await tap();break;
