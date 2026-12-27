@@ -2,11 +2,12 @@
  "v": "1.23.0",
  "log": [
   {
-   "v": "1.22.0",
+   "v": "1.23.0",
    "new": [
     "Three phones can play together. On the phone that leads, tap the bar at the top, then Add someone",
     "They can join by scanning or with the short code, while the music is playing",
     "Missing songs, votes and controls work across all three, and if one leaves the others carry on",
+    "Screens fit small phones better, upright and sideways: DJ mode, the speaker screen, playlists and the code you scan",
     "Update every phone first. DJ mode still takes two phones"
     ]
    },
