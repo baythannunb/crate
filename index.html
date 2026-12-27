@@ -573,7 +573,7 @@ svg.ic.sk{width:34px;height:34px}
 .djg[hidden]{display:none}#dj.gridding>*:not(.gd){visibility:hidden}
 .gd{position:absolute;inset:0;z-index:2;background:var(--bg);display:grid;gap:12px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;padding:max(10px,var(--clr)) 14px calc(14px + env(safe-area-inset-bottom))}.gd[hidden]{display:none}
 .gdt{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center}.gdt img{width:48px;height:48px;object-fit:cover;display:block}.gdt b,.gdt span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.gdt b{font:700 23px/1.15 var(--display);text-transform:uppercase;letter-spacing:.02em}.gdt span{font-size:13px;color:var(--mute)}.gdt button{height:46px;padding:0 20px;background:var(--c);color:var(--bg);font-weight:600;font-size:15px}
-.gdh{font-size:14px;color:var(--text)}.gdw{position:relative;min-height:0}.gdw canvas{position:absolute;inset:0;width:100%;height:100%}
+.gdh{font-size:14px;color:var(--text)}.gdw{position:relative;min-height:0}.gdw canvas{position:absolute;inset:0;width:100%;height:100%}.gdz{position:absolute;top:6px;right:6px;display:flex;align-items:center;background:var(--panel);border:1px solid #3a3a3e}.gdz button{width:44px;height:44px;font-weight:600;font-size:20px}.gdz button:disabled{opacity:.35}.gdz span{min-width:34px;text-align:center;font:500 13px var(--mono);color:var(--text)}
 .gdo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;font:500 12px var(--mono);color:var(--mute)}
 .gdp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.gdp button{height:50px;border:1px solid #3a3a3e;background:var(--panel);font-weight:600;font-size:15px;display:grid;place-items:center}.gdp button:active{filter:brightness(1.3)}.gdp .pl{grid-column:span 2;background:var(--c);border-color:var(--c);color:var(--bg)}.gdp .rs{grid-column:span 2}.gdp .on{background:var(--c);border-color:var(--c);color:var(--bg)}
 .gdb{grid-column:span 2;align-self:center;text-align:center;font:500 12px/1 var(--mono);color:var(--mute);white-space:nowrap}.gdb b{font:700 34px/1 var(--display);color:var(--text)}
@@ -1133,7 +1133,7 @@ miniBar.addEventListener('click',e=>{e.stopPropagation();if(!miniTap||!e.detail)
 miniBar.addEventListener('keydown',e=>{const k={ArrowLeft:-5,ArrowDown:-5,ArrowRight:5,ArrowUp:5}[e.key];if(k){e.preventDefault();e.stopPropagation();seekBy(k)}});
 
 /* ---------- library ---------- */
-const VER='1.25.1';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.26.0';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -2497,6 +2497,7 @@ document.addEventListener('click',e=>{
     case 'djrec':djRec();break;
     case 'djgridby':djGridBy(el.dataset.v);break;
     case 'gdplay':djPlay(+el.dataset.d);break;
+    case 'gdzoom':if(dj.grid)djGridZoom(Math.pow(2,Math.round(Math.log2(dj.grid.z)+(el.dataset.v==='2'?1:-1))));break;
     case 'gdclick':dj.click=!dj.click;djClick();djUI();break;
     case 'gdtap':if(e.detail===0)djTap();break; /* only from a keyboard: a finger counts as it lands */
     case 'grid':gridOpen(id);break;
@@ -3085,6 +3086,7 @@ const STEP={
   djwaves:{t:'#dj .djm [data-v=waves]:not(.on)',when:m=>m.rated&&dj.tempo<0,say:'Tap this for the big waveforms.'},
   djslide:{t:'#dj .djw',when:m=>m.rated&&dj.tempo<0&&dj.view==='waves',say:'Play both songs, then drag one of them until its beats sit under the other’s.',end:()=>dj.slid||0},
   gridopen:{t:'#modal [data-act=grid]',say:'Tap Beat grid.'},
+  gridzoom:{t:'#dj [data-act=gdzoom][data-v="2"]',when:()=>dj.grid&&dj.grid.z<2,say:'Tap plus to zoom in. You can also pinch the waveform.'},
   gridclick:{t:'#dj [data-act=gdclick]',when:()=>dj.grid&&!dj.click,say:'Tap Click. A tick plays on every line.'},
   gridplay:{t:'#dj .gdp .pl',when:()=>dj.grid&&dj.click&&!dj.d[dj.grid.i].play,say:'Tap play and listen. The ticks and the beats should land together.'},
   gridtap:{t:'#dj [data-act=gdtap]',when:()=>dj.grid&&dj.click&&dj.d[dj.grid.i].play,say:'Tap this in time with the beat, at least four times.',end:()=>dj.taps&&dj.taps.p.length>3?1:0,wait:300},
@@ -3092,7 +3094,7 @@ const STEP={
   djrecstop:{t:'#dj .rec',when:()=>dj.rec,say:'It’s recording. Tap it again when you’re done.',end:()=>!!dj.rec,wait:300},
   djscratch:{t:()=>djOn('.djd'),all:1,when:()=>djAny()&&!dj.rubbed,say:'Press near the edge of the record, then rub it back and forth. Let go and it spins back up.'},
   djbrake:{t:()=>djOn('.djc .pl'),all:1,when:()=>djAny()&&dj.rubbed,say:'Tap pause. The song winds down like a real turntable.',end:()=>djAny(),wait:300},
-  griddrag:{t:'#dj .gdw',when:()=>dj.grid,say:'Drag the waveform until the beats start on the lines. Or tap a beat, and it jumps to the nearest line. Then tap Done.',end:()=>dj.grid?JSON.stringify(dj.d[dj.grid.i].t.grid)||'':undefined,wait:300},
+  griddrag:{t:'#dj .gdw',when:()=>dj.grid&&dj.grid.z>=2,say:'Drag the waveform until the beats start on the lines. Or tap a beat, and it jumps to the nearest line. Then tap Done.',end:()=>dj.grid?JSON.stringify(dj.d[dj.grid.i].t.grid)||'':undefined,wait:300},
   /* finding songs */
   find:{t:'#q',say:'Tap and type. Use a song, artist, album or a word from your notes.',end:()=>ui.q,wait:1500},
   sort:{t:'#sort',say:'Tap to pick an order.',end:'change'},
@@ -3190,7 +3192,7 @@ const GUIDE=[
     ['Mix two songs','dj mix deck decks crossfader crossfade blend beat match sync party','addsecond dj djpick djset djplay djsync djplay2 djfade','Once the first song has faded out, pick the next one for that side and carry on. You can also start from a playlist’s three dots, or DJ on Now Playing. Turn your phone sideways for more room.'],
     ['Swap between decks and waveforms','dj view waveform vinyl record platter','dj djview','Turn a round deck like a record. Drag a big waveform to slide its beats against the other song’s.'],
     ['Line up the beats by hand','dj beatmatch tempo bpm speed pitch nudge offbeat out of time','addsecond dj djpick djset djbpm djrate djrated djwaves djslide','Sync does this for you when both songs have a steady beat. Live drums and songs that change speed are better by hand. A song’s pitch goes up or down a little with its speed.'],
-    ['Line the grid up with the beats','dj beat grid align bpm lines wrong off waveform adjust',MENU+' gridopen griddrag','Then slide along to a later part of the song. If the lines have drifted, change the BPM a little until they fit there too. You can also tap Beat grid on Now Playing, or Grid beside a song in DJ mode. Sync goes by these lines. Crate finds them by itself, so you only need this when they look wrong or a song has none. It remembers them for each song, and Reset goes back to what Crate found.'],
+    ['Line the grid up with the beats','dj beat grid align bpm lines wrong off waveform adjust',MENU+' gridopen gridzoom griddrag','Zoomed in, the nearest line stays in the middle, and the arrow buttons move the waveform in smaller steps. Then slide along to a later part of the song. If the lines have drifted, change the BPM a little until they fit there too. You can also tap Beat grid on Now Playing, or Grid beside a song in DJ mode. Sync goes by these lines. Crate finds them by itself, so you only need this when they look wrong or a song has none. It remembers them for each song, and Reset goes back to what Crate found.'],
     ['Fix a wrong tempo','bpm tempo wrong tap click metronome tick beat grid half double',MENU+' gridopen gridclick gridplay gridtap','Crate looks for the exact beat close to what you tapped. If the BPM is only half or double what it should be, tap ×2 or ÷2 instead. The click is only heard on the grid page. A song whose speed wanders can’t fit one grid, so line that one up by hand as you mix.'],
     ['Find a song that mixes well','dj next match suggest harmonic key tempo compatible similar',['Load a song on one side.','Tap the picture or name on the other side.','The best matches are at the top. They’re close in speed, and their keys go together.'],'The percentage is how much the song’s speed would change to match. Half time and double time count too. If nothing fits, you just see your songs as usual.'],
     ['Scratch, and stop like a turntable','dj scratch rub vinyl record brake wind down stop spin','addsecond dj djpick djset djplay djscratch djbrake','With Sync on, a scratched song drops back onto the beat when you let go. To stop a song at once, tap Cue instead of pause.'],
@@ -3202,7 +3204,7 @@ const GUIDE=[
     ['Use a second device as the speaker','speaker headphones private listen split spare phone ipad out loud',['Connect the two with Play together, on the same Wi-Fi or hotspot.','Tap DJ mode on the one you DJ with.','Tap Be the speaker on the other one, and plug it into the speaker.'],'The room hears your mix, and the headphone button only changes what you hear. If there\u2019s an echo, use Earlier and Later on the speaker.'],
     ['Hear each song in its own ear','dj headphones headphone split cue master mix left right ear preview listen monitor','addsecond dj djpick djset djphones djphones2','Use it to line up the next song before you bring it in. Both songs play at full level whatever the crossfader and volume sliders say, but the knobs still work. Whoever is listening hears the same as you, so go back to the mix before you play it out loud.'],
     ['Loop part of a song','dj repeat beats bars round again extend','addsecond dj djpick djset djloop djloopoff','Play the song first, and tap Loop when the part you want starts. +4 moves the loop on by four beats. The loop follows the song’s grid, so if it sounds uneven, line the grid up first.'],
-    ['Set a cue point','dj cue marker start drop jump come back hold preview stab','addsecond dj djpick djset djsetcue djcue','To keep it playing, tap play while you hold Cue. Crate remembers the cue point, and the song starts there next time you load it in DJ mode. Without one, Cue goes to the start. While a song plays, Set cue goes to the nearest line of its grid.']]],
+    ['Set a cue point','dj cue marker start drop jump come back hold preview stab','addsecond dj djpick djset djsetcue djcue','To keep it playing, tap play while you hold Cue. Crate remembers the cue point, and the song is ready there whenever you load it in DJ mode. Without one, it\u2019s ready at the start. While a song plays, Set cue goes to the nearest line of its grid.']]],
   ['Finding songs',[
     ['Search for a song','find look type','addfirst songs find',''],
     ['Sort your songs','order arrange alphabetical title artist recent longest loudest tempo','addfirst songs sort',''],
@@ -3297,7 +3299,7 @@ CARDS.dj={name:'DJ mode',open:()=>djShow(),cards:[
   {h:'Two ways to mix',p:'Turn the round decks like records, or drag the big waveforms to line up the beats. The buttons at the top swap between them.',
     art:['M60 20C84 20 98 38 98 59C98 82 82 98 60 98C38 98 22 82 22 59C22 38 38 20 61 21','wM60 26V46','M60 52C65 52 68 55 68 59C68 64 65 67 60 67C55 67 52 64 52 59C52 55 55 52 60 52','M108 50C116 44 126 44 134 50M126 42L135 51L124 55','wM150 48V70M160 34V84M170 22V96M180 40V78M190 30V88M200 44V74M210 36V82M220 50V68']}]};
 CARDS.grid={name:'Beat grid',open:()=>gridGo(),cards:[
-  {h:'Put the beats on the lines',p:'Drag the waveform left or right until each beat starts on a line. Or tap a beat, and it jumps to the nearest line.',
+  {h:'Put the beats on the lines',p:'Drag the waveform left or right until each beat starts on a line. Or tap a beat, and it jumps to the nearest line. Pinch to zoom in close.',
     art:['wM40 12V106','wM100 12V106','wM160 12V106','wM220 12V106','M54 28V90M60 40V78M66 48V70M72 54V64','M114 28V90M120 40V78M126 48V70M132 54V64','M174 28V90M180 40V78M186 48V70M192 54V64','M96 100C86 108 72 108 60 100M71 96L58 99L64 111']},
   {h:'Check further on',p:'Slide along to near the end. If the beats have drifted, change the BPM a little until they fit there too. Tap Click to hear the lines, or tap the beat in with Tap.',
     art:['M22 34C80 31 150 31 218 34','wM176 20V48','M40 33C80 14 130 12 164 24M152 13L166 25L149 31','<text x="120" y="88">126.00</text>','M38 82H58','M182 82H202M192 72V92']}]};
@@ -3515,6 +3517,9 @@ function djCore(rate){
         if(!d.n)break;const u=d.per||d.sr/2,part=d.lb&&Math.abs((d.lb-d.la)/u%1)>.01;if(!m.beats){d.la=d.lb=0;if(part&&d.play)step(d);break}
         const len=m.beats*u,q=Math.min(u,len);if(!d.lb){d.la=d.per?d.off+Math.floor((d.pos-d.off)/q+.12)*q:d.pos;while(d.la<0)d.la+=q;while(d.la+len>d.n&&d.la>=q)d.la-=q}d.lb=Math.min(d.n,d.la+len);break}
       case 'rate':d.rate=m.rate;break;
+      case 'look':{ /* how far the sound swings in every step of so many samples, to draw it close up */
+        const v=new Int16Array(m.n*2),q=m.step>30?2:1;if(d.n)for(let k=0;k<m.n;k++){let a=0,b=0;for(let i=Math.max(0,m.a+k*m.step),e=Math.min(d.n,m.a+(k+1)*m.step);i<e;i+=q){const x=(d.L[i]+d.R[i])>>1;if(x<a)a=x;else if(x>b)b=x}v[k*2]=a;v[k*2+1]=b}
+        return {look:{v,a:m.a,step:m.step,n:m.n,k:m.k}}}
       case 'sync':if(m.on){ /* o: the deck to follow, or the one that deck follows. If that's this very deck, they change places */
         const o=D[m.o===undefined?d.i^1:m.o];if(o===d)break;let z=o.sync?D[o.to]:o;if(z===d){o.rate=eff(o);o.sync=false;z=o}
         after(d).forEach(x=>{x.to=z.i});d.to=z.i;d.sync=true;if(d.play)step(d)}else if(d.sync){d.rate=eff(d);d.sync=false}break;
@@ -3566,7 +3571,7 @@ function djCore(rate){
       for(let i=0;i<N;i++){const p=Math.max(Math.abs(L[i]),Math.abs(R[i]));lim=Math.min(1,lim+.4/rate);if(p*lim>.98)lim=.98/p;L[i]*=lim;if(R!==L)R[i]*=lim}
       if(ML)for(let i=0;i<N;i++){const p=Math.max(Math.abs(ML[i]),Math.abs(MR[i]));lim2=Math.min(1,lim2+.4/rate);if(p*lim2>.98)lim2=.98/p;ML[i]*=lim2;MR[i]*=lim2}},
     say:()=>D.map(d=>({pos:d.pos,rate:eff(d),play:d.play,sync:d.sync,to:d.to,ph:d.sync&&d.play&&d.per&&D[d.to].per&&D[d.to].play?lag(d,D[d.to]):0,hold:d.grab,la:d.la,lb:d.lb,go:d.go}))}}
-const DJW=()=>'const core=('+djCore+')(sampleRate);registerProcessor("crate-dj",class extends AudioWorkletProcessor{constructor(){super();this.k=0;this.port.onmessage=e=>{if(e.data.t==="rec"){this.rec=e.data.on;return}const o=core.msg(e.data);if(o)this.port.postMessage({old:o},o);this.k=0}}process(i,o){const c=o[0],m=this.rec&&o[1];core.run(c[0],c[1]||c[0],currentTime,m&&m[0],m&&(m[1]||m[0]));if(this.k--<=0){this.k=7;this.port.postMessage({at:currentTime,d:core.say()})}return true}})';
+const DJW=()=>'const core=('+djCore+')(sampleRate);registerProcessor("crate-dj",class extends AudioWorkletProcessor{constructor(){super();this.k=0;this.port.onmessage=e=>{if(e.data.t==="rec"){this.rec=e.data.on;return}const o=core.msg(e.data);if(o)this.port.postMessage(o.look?o:{old:o},o.look?[o.look.v.buffer]:o);this.k=0}}process(i,o){const c=o[0],m=this.rec&&o[1];core.run(c[0],c[1]||c[0],currentTime,m&&m[0],m&&(m[1]||m[0]));if(this.k--<=0){this.k=7;this.port.postMessage({at:currentTime,d:core.say()})}return true}})';
 const djDeck=()=>({t:null,busy:0,tok:0,n:0,sr:44100,per:0,off:0,pos:0,at:0,rate:1,play:false,sync:false,to:0,hold:false,hi:null,lo:null,bars:null,env:null,cue:null,fix:0,la:0,lb:0,go:0});
 const djFar=()=>Object.assign(djDeck(),{song:null,id:null,g:0}); /* a friend's deck, as this phone knows it */
 const DJPS=400; /* waveform points a second: fine enough to see where a beat starts */
@@ -3592,7 +3597,7 @@ function djReader(sr,n,two){
       const p=x<0?-x:x,l=b<0?-b:b;if(p>hi[f])hi[f]=p;if(l>lo[f])lo[f]=l;
       c1+=(x-c1)*k1;c2+=(x-c2)*k2;const z=f>>2;let m=c1-a;if(m<0)m=-m;if(m>B[0][z])B[0][z]=m;m=c2-c1;if(m<0)m=-m;if(m>B[1][z])B[1][z]=m;m=x-c2;if(m<0)m=-m;if(m>B[2][z])B[2][z]=m; /* the middle and the top, for the sound bars */
       el[o]+=b*b;eh[o]+=h*h}},
-    done(){const top=Math.max(.05,hi.reduce((m,v)=>v>m?v:m,0)),bars=B.map(v=>{const t=Math.max(.01,v.reduce((m,x)=>x>m?x:m,0));return Uint8Array.from(v,x=>x/t*255)}),u=v=>Uint8Array.from(v,x=>Math.min(255,x/top*255));return Object.assign({L,R,n,sr,bars,env:{el,eh,H},hi:u(hi),lo:u(lo)},djBeat(el,eh,H,sr))}}}
+    done(){const top=Math.max(.05,hi.reduce((m,v)=>v>m?v:m,0)),bars=B.map(v=>{const t=Math.max(.01,v.reduce((m,x)=>x>m?x:m,0));return Uint8Array.from(v,x=>x/t*255)}),u=v=>Uint8Array.from(v,x=>Math.min(255,x/top*255));return Object.assign({L,R,n,sr,bars,top,env:{el,eh,H},hi:u(hi),lo:u(lo)},djBeat(el,eh,H,sr))}}}
 /* The beat: how much louder each moment is than the one before, in the bass and in the treble. The spacing comes from comparing that with itself
    shifted, then is tuned over longer and longer stretches until it holds from one end of the song to the other. */
 function djBeat(el,eh,H,sr,near){ /* near: a tempo tapped in by hand, to look only around */
@@ -3642,14 +3647,14 @@ async function djStart(){
   if(dj.ctx){dj.ctx.resume().catch(()=>{});return !!dj.send}
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
   const c=dj.ctx=new AC({latencyHint:'interactive'});c.resume().catch(()=>{});
-  const heard=m=>{if(m.old){if(dj.back)dj.back(m.old);else m.old.forEach(djDrop);return}const now=performance.now()/1000,l=m.at-now;dj.lag=dj.lag&&Math.abs(l-dj.lag)<.15?dj.lag+(l-dj.lag)*.05:l;m.d.forEach((s,i)=>{const d=i<2?dj.d[i]:dj.far[i-2];if(!d.n)return;const ch=d.play!==s.play||d.lb!==s.lb||d.la!==s.la||d.sync!==s.sync||d.to!==s.to||Math.abs(d.rate-s.rate)>1e-5;Object.assign(d,s,{at:m.at},performance.now()<d.fix?{pos:d.pos}:null);if(ch)djUI()})};
+  const heard=m=>{if(m.look){if(dj.grid&&dj.grid.k===m.look.k){dj.grid.near=m.look;dj.grid.ask=0}return}if(m.old){if(dj.back)dj.back(m.old);else m.old.forEach(djDrop);return}const now=performance.now()/1000,l=m.at-now;dj.lag=dj.lag&&Math.abs(l-dj.lag)<.15?dj.lag+(l-dj.lag)*.05:l;m.d.forEach((s,i)=>{const d=i<2?dj.d[i]:dj.far[i-2];if(!d.n)return;const ch=d.play!==s.play||d.lb!==s.lb||d.la!==s.la||d.sync!==s.sync||d.to!==s.to||Math.abs(d.rate-s.rate)>1e-5;Object.assign(d,s,{at:m.at},performance.now()<d.fix?{pos:d.pos}:null);if(ch)djUI()})};
   c.onstatechange=()=>{if(dj.on&&c.state!=='running'&&!document.hidden)c.resume().catch(()=>{});djUI()};
   try{
     if(!c.audioWorklet)throw 0;const u=URL.createObjectURL(new Blob([DJW()],{type:'text/javascript'}));try{await c.audioWorklet.addModule(u)}finally{URL.revokeObjectURL(u)}
     const n=new AudioWorkletNode(c,'crate-dj',{numberOfInputs:0,numberOfOutputs:2,outputChannelCount:[2,2]});dj.node=n;n.connect(c.destination);n.port.onmessage=e=>heard(e.data);dj.raw=(m,x)=>n.port.postMessage(m,x||[])}
   catch(e){ /* no audio thread to run on: do it here instead */
     if(!c.createScriptProcessor){c.close().catch(()=>{});dj.ctx=null;return false}
-    const core=djCore(c.sampleRate),n=dj.keep=c.createScriptProcessor(2048,0,2);n.onaudioprocess=e=>{const o=e.outputBuffer;core.run(o.getChannelData(0),o.getChannelData(1),e.playbackTime);heard({at:e.playbackTime,d:core.say()})};n.connect(c.destination);dj.raw=m=>{const old=core.msg(m);if(old)heard({old})}}
+    const core=djCore(c.sampleRate),n=dj.keep=c.createScriptProcessor(2048,0,2);n.onaudioprocess=e=>{const o=e.outputBuffer;core.run(o.getChannelData(0),o.getChannelData(1),e.playbackTime);heard({at:e.playbackTime,d:core.say()})};n.connect(c.destination);dj.raw=m=>{const o=core.msg(m);if(o)heard(o.look?o:{old:o})}}
   dj.send=(m,x)=>{dj.raw(m,x);if(dj.two)djTell(m)};
   djMix();djTone(0);djTone(1);return true}
 /* ---- with a friend ----
@@ -3723,7 +3728,7 @@ async function djFarRead(i){
   const go=(dj.reading||Promise.resolve()).then(async()=>{if(still())r=await djRead(f.t)}).catch(()=>{});dj.reading=go;await go;f.busy=0;
   if(!still()){if(r)[r.L,r.R].forEach(x=>x&&djDrop(x.buffer));return}
   if(!r){toast('Couldn\u2019t open \u201c'+f.song.title+'\u201d from '+djTheir()+'.',false,5000);djUI(true);return}
-  Object.assign(f,{n:r.n,sr:r.sr,hi:r.hi,lo:r.lo,bars:r.bars,pos:0,rate:1});dj.raw({t:'load',d:i+2,L:r.L,R:r.R,sr:r.sr,per:f.per,off:f.off,pos:0},r.R?[r.L.buffer,r.R.buffer]:[r.L.buffer]);ltSend({t:'djn'});djUI(true)}
+  Object.assign(f,{n:r.n,sr:r.sr,hi:r.hi,lo:r.lo,top:r.top,bars:r.bars,pos:0,rate:1});dj.raw({t:'load',d:i+2,L:r.L,R:r.R,sr:r.sr,per:f.per,off:f.off,pos:0},r.R?[r.L.buffer,r.R.buffer]:[r.L.buffer]);ltSend({t:'djn'});djUI(true)}
 /* put their mix on a deck, or with -1 take it off, which ends their turn */
 function djSlot(i,quiet){
   if(i===dj.slot)return;const was=dj.slot;dj.slot=i;if(dj.raw)dj.raw({t:'slot',d:i<0?0:i,on:i>=0});
@@ -3765,7 +3770,7 @@ async function djLoad(i,id,at){
   if(!r){dj.d[i]=Object.assign(djDeck(),{tok});djUI(true);toast(why==='lost'?'Your phone lost the saved copy of "'+t.title+'". Add that file again.':why==='long'?'"'+t.title+'" is too long for '+(dj.solo?'the beat grid':'DJ mode')+'. It takes songs up to 15 minutes, or 25 for a WAV.':'Couldn\u2019t open "'+t.title+'"'+(dj.solo?'.':' for mixing.'),false,6000);return}
   const cue=t.cue>0&&t.cue*r.sr<r.n?Math.round(t.cue*r.sr):null,pos=Math.min(r.n,Math.round((at||0)*r.sr)||cue||0);
   k.found={bpm:r.bpm,loose:r.loose,per:r.per,off:r.off,guess:r.loose||t.bpm||120};if(t.grid&&t.grid.per>0){r.per=t.grid.per*r.sr;r.off=t.grid.off*r.sr} /* lined up by hand before */
-  Object.assign(k,{busy:0,n:r.n,sr:r.sr,per:r.per,off:r.off,pos,hi:r.hi,lo:r.lo,bars:r.bars,env:r.env,cue,rate:1});
+  Object.assign(k,{busy:0,n:r.n,sr:r.sr,per:r.per,off:r.off,pos,hi:r.hi,lo:r.lo,top:r.top,bars:r.bars,env:r.env,cue,rate:1});
   if(setBpm(t,k.found))dbPutTrack(t,null).catch(()=>{});
   dj.send({t:'load',d:i,L:r.L,R:r.R,sr:r.sr,per:r.per,off:r.off,pos},r.R?[r.L.buffer,r.R.buffer]:[r.L.buffer]);
   if(k.sync){k.sync=false;if(k.per&&djSeen(1-i).per)dj.send({t:'sync',d:i,on:true,o:djIx(1-i)})}
@@ -3825,8 +3830,22 @@ async function djRecKeep(w){
    so that a song with no beat only gets one once something is moved. Saved with the song, in seconds. */
 function djGrid(i){
   if(i<0&&dj.solo){gridShut();return}
+  const w=dj.grid;if(w&&w.home>=0&&w.i!==i&&!dj.d[w.i].play&&dj.d[w.i].n)djGridTo(w.i,w.home); /* a song that was waiting on its cue point is put back there */
   const d=dj.d[i];if(!d||!d.n){dj.grid=null;djUI(true);return}
-  dj.tempo=-1;dj.grid={i,per:d.per||d.sr*60/d.found.guess,off:d.off,v:0,held:false};djUI(true)}
+  dj.tempo=-1;dj.grid={i,per:d.per||d.sr*60/d.found.guess,off:d.off,v:0,held:false,home:d.play||dj.solo?-1:d.pos,z:1,k:++gridNo,near:null,ask:0,was:d.play,two:new Map()};djUI(true)}
+let gridNo=0;
+const djGridTo=(i,p)=>{const d=dj.d[i];d.pos=p;d.fix=performance.now()+150;dj.send({t:'seek',d:i,pos:p})};
+/* zooming in goes to the nearest line and keeps it in the middle, so there's always a line and a beat to look at. The same after moving along the song or stopping it */
+function djGridSnap(to){ /* to: where the song has just been sent, which the sound engine may not have said yet */
+  const g=dj.grid,d=g&&dj.d[g.i];if(!g||g.z<2||d.play||g.held)return;const p=to===undefined?djNow(g.i)+g.v:to;let k=Math.round((p-g.off)/g.per);while(g.off+k*g.per>d.n-1)k--;
+  const q=Math.max(0,g.off+k*g.per);if(to===undefined&&Math.abs(q-p)<.5&&Math.abs(g.v)<.5)return;g.v=Math.abs(p-q)*djPps()/d.sr>300?0:p-q;djGridTo(g.i,q)}
+function djGridZoom(z){const g=dj.grid;if(!g)return;const was=g.z;g.z=Math.max(1,Math.min(16,z));if(g.z<1.05)g.z=1;if(g.z>was)djGridSnap();djZoomUI()}
+function djZoomUI(){const g=dj.grid,z=$('.gdz');if(!z||!g)return;z.children[1].textContent=(g.z<9.95?Math.round(g.z*10)/10:Math.round(g.z))+'\u00d7';z.children[0].disabled=g.z<=1;z.children[2].disabled=g.z>=16}
+/* the waveform that's kept for the whole song has a point every 2.5 ms. Closer than that is asked for from the sound itself, a little to each side of what's on the screen */
+function djGridNear(g,d,p,mid,W,px){
+  if(g.z<2)return null;const step=Math.max(1,Math.round(1/px)),a=p-mid/px,b=p+(W-mid)/px,n=g.near,has=n&&n.a<=a&&n.a+n.n*n.step>=b,now=performance.now();
+  if((!has||n.step!==step||n.a>a-W*.15/px&&n.a>0||n.a+n.n*n.step<b+W*.15/px&&n.a+n.n*n.step<d.n)&&now-g.ask>250){g.ask=now;const from=Math.max(0,Math.floor((a-W*.5/px)/step)*step);dj.raw({t:'look',d:g.i,a:from,step,n:Math.min(8000,Math.ceil((b+W*.5/px-from)/step)),k:g.k})}
+  return has&&n.step<=step*2.1?n:null}
 /* from a song's menu or Now Playing: the same page with no decks behind it. Music that was playing stops for it, and carries on afterwards */
 function gridOpen(id){
   const t=tracks.get(id||(cur&&cur.id));if(!t||dj.on)return;
@@ -3860,14 +3879,14 @@ function djTap(){
 function djGridBy(k){
   const g=dj.grid;if(!g)return;const d=dj.d[g.i],p=djNow(g.i),near=g.off+Math.round((p-g.off)/g.per)*g.per,bpm=d.sr*60/g.per; /* a change of spacing keeps the line by the playhead where it is */
   if(k==='reset'){const f=d.found;delete d.t.grid;setBpm(d.t,f);dbPutTrack(d.t,null).catch(()=>{});Object.assign(d,{per:f.per,off:f.off});if(!f.per&&d.sync)dj.send({t:'sync',d:g.i,on:false});if(!f.per&&dj.d[1-g.i].sync)dj.send({t:'sync',d:1-g.i,on:false});
-    dj.send({t:'grid',d:g.i,per:f.per,off:f.off,set:true});Object.assign(g,{per:f.per||d.sr*60/f.guess,off:f.off});djUI();toast(f.per?'Back to the grid Crate found':'Grid taken off this song',false,2500);return}
+    dj.send({t:'grid',d:g.i,per:f.per,off:f.off,set:true});Object.assign(g,{per:f.per||d.sr*60/f.guess,off:f.off});djGridSnap();djUI();toast(f.per?'Back to the grid Crate found':'Grid taken off this song',false,2500);return}
   if(k==='half'||k==='twice'){const b=k==='half'?bpm/2:bpm*2;if(b>=40&&b<=260){d.t.bpm=Math.round(b*10)/10;djGridSet(d.sr*60/b,near,true)}return} /* the song's BPM in the lists goes with it */
-  const v=+k.slice(1);if(k[0]==='m')djGridMove(v/1000*d.sr);else{const b=Math.max(40,Math.min(260,Math.round(bpm*100)/100+v));d.t.bpm=Math.round(b*10)/10;djGridSet(d.sr*60/b,near,true)}}
+  const v=+k.slice(1);if(k[0]==='m')djGridMove(v/1000*d.sr/g.z);else{const b=Math.max(40,Math.min(260,Math.round(bpm*100)/100+v));d.t.bpm=Math.round(b*10)/10;djGridSet(d.sr*60/b,near,true)}}
 /* a tap on the waveform: the hit nearest the finger, or that very spot if nothing starts close by, moves onto the nearest line */
 function djGridTap(at){
-  const g=dj.grid,d=dj.d[g.i],f=d.sr/DJPS,c=Math.round(at/f),R=Math.round(DJPS*.045);let top=24,best=-1;
-  for(let a=Math.max(6,c-R);a<=c+R&&a+6<d.hi.length;a++){let v=0;for(let q=0;q<6;q++)v+=d.hi[a+q]-d.hi[a-1-q];v=v/6-Math.abs(a-c)*.4;if(v>top){top=v;best=a}}
-  let by=((best<0?at:best*f)-g.off)/g.per;djGridMove((by-Math.round(by))*g.per)}
+  const g=dj.grid,d=dj.d[g.i],n=g.z>=2?g.near:null,f=n?n.step:d.sr/DJPS,s=n?255/32768/d.top:1,c=Math.round(n?(at-n.a)/f:at/f),R=n?14:Math.round(DJPS*.045),len=n?n.n:d.hi.length,hi=n?i=>Math.max(n.v[i*2+1],-n.v[i*2])*s:i=>d.hi[i];let top=24,best=-1; /* zoomed in, only as far as a fingertip covers */
+  for(let a=Math.max(6,c-R);a<=c+R&&a+6<len;a++){let v=0;for(let q=0;q<6;q++)v+=hi(a+q)-hi(a-1-q);v=v/6-Math.abs(a-c)*.4;if(v>top){top=v;best=a}}
+  let by=((best<0?at:best*f+(n?n.a:0))-g.off)/g.per;djGridMove((by-Math.round(by))*g.per)}
 
 /* ---- the screen ---- */
 function djHTML(){
@@ -3887,14 +3906,14 @@ function spkHTML(){return '<div class="spk"><svg class="ic"><use href="#i-deck"/
 function spkUI(){const e=$('#dj .spk .a');if(!e)return;const f=dj.far.filter(x=>x.song),on=f.filter(x=>x.play),wait=f.filter(x=>!x.n);e.textContent=on.length?'Playing '+on.map(x=>x.song.title).join(' and '):wait.length?'Getting '+wait.map(x=>x.song.title).join(' and ')+' ready\u2026':f.length?'Ready. Waiting for the DJ to press play.':'Waiting for the DJ to pick a song.'}
 function gdHTML(){
   const b=(v,t,l,c)=>'<button data-act="djgridby" data-v="'+v+'"'+(l?' aria-label="'+l+'"':'')+(c?' class="'+c+'"':'')+'>'+t+'</button>';
-  return '<div class="gd" hidden role="region" aria-label="Beat grid"><div class="gdt"><img alt=""><div><b></b><span></span></div><button data-act="djgrid" data-d="-1">Done</button></div><div class="gdh">Drag the beats onto the lines, or tap a beat.</div><div class="gdw"><canvas></canvas></div><div class="gdo"><div class="djo"><canvas></canvas><canvas></canvas><i></i></div><span></span></div>'+
+  return '<div class="gd" hidden role="region" aria-label="Beat grid"><div class="gdt"><img alt=""><div><b></b><span></span></div><button data-act="djgrid" data-d="-1">Done</button></div><div class="gdh">Drag the beats onto the lines, or tap one. Pinch to zoom.</div><div class="gdw"><canvas></canvas><div class="gdz"><button data-act="gdzoom" data-v=".5" aria-label="Zoom out">\u2212</button><span></span><button data-act="gdzoom" data-v="2" aria-label="Zoom in">+</button></div></div><div class="gdo"><div class="djo"><canvas></canvas><canvas></canvas><i></i></div><span></span></div>'+
     '<div class="gdp">'+b('half','\u00f72','Half the BPM')+'<div class="gdb"><b></b> BPM</div>'+b('twice','\u00d72','Double the BPM')+[['b-.1','\u22120.1'],['b-.01','\u22120.01'],['b.01','+0.01'],['b.1','+0.1']].map(x=>b(x[0],x[1],x[1]+' BPM')).join('')+b('m4','\u25c0','Move the waveform left')+'<button class="pl" data-act="gdplay"></button>'+b('m-4','\u25b6','Move the waveform right')+'<button data-act="gdclick" aria-label="Click on every line">Click</button><button data-act="gdtap" aria-label="Tap along to the beat to set the BPM">Tap</button>'+b('reset','Reset','','rs')+'</div></div>'}
 const djKey=k=>k?k.replace(' major',' maj').replace(' minor',' min'):'';
 function djUI(all){
   const s=$('#dj');if(!dj.on||!s.firstChild)return;if(dj.spk){spkUI();return}s.dataset.view=dj.view;$$('.djm [data-v]').forEach(b=>{b.classList.toggle('on',b.dataset.v===dj.view);b.setAttribute('aria-pressed',b.dataset.v===dj.view)});$('.djm .hp').classList.toggle('on',dj.split);$('.djm .hp').setAttribute('aria-pressed',dj.split);
   if(dj.grid&&!dj.d[dj.grid.i].n)dj.grid=null;const gr=dj.grid;s.classList.toggle('gridding',!!gr||!!dj.solo);
   const gd=$('.gd');gd.hidden=!gr&&!dj.solo;if(!gd.hidden){
-    const i=gr?gr.i:0,d=dj.d[i],t=d.t||dj.solo.t,p=$('.gdp .pl');gd.dataset.d=i;gd.classList.toggle('none',!gr);$('.gdb b').textContent=gr?(d.sr*60/gr.per).toFixed(2):'\u2013';p.dataset.d=i;p.innerHTML=playSvg(d.play);p.setAttribute('aria-label',d.play?'Pause':'Play');const ckb=$('.gdp [data-act=gdclick]');ckb.classList.toggle('on',!!dj.click);ckb.setAttribute('aria-pressed',!!dj.click);djClick();
+    const i=gr?gr.i:0,d=dj.d[i],t=d.t||dj.solo.t,p=$('.gdp .pl');gd.dataset.d=i;gd.classList.toggle('none',!gr);$('.gdb b').textContent=gr?(d.sr*60/gr.per).toFixed(2):'\u2013';p.dataset.d=i;p.innerHTML=playSvg(d.play);p.setAttribute('aria-label',d.play?'Pause':'Play');const ckb=$('.gdp [data-act=gdclick]');ckb.classList.toggle('on',!!dj.click);ckb.setAttribute('aria-pressed',!!dj.click);djClick();djZoomUI();
     if(all){$('.gdt img').src=artOf(t);$('.gdt b').textContent=t.title;$('.gdt span').textContent=artistOf(t);djOver(i,$('.gdo .djo'))}}
   /* how big a round deck can be, worked out here because Safari gives a square in a grid the wrong width. The waveform between them keeps at least 120 */
   if(all){const st=$('.djs'),k=innerWidth>innerHeight?Math.max(60,Math.min(st.clientHeight,(st.clientWidth-(innerWidth>620?420:350))/2,st.clientWidth*.24)):Math.min(170,(st.clientWidth-(innerWidth>340?182:172))/2);st.style.setProperty('--dk',Math.floor(k)+'px');s.classList.toggle('low',st.clientHeight<(innerWidth>innerHeight?130:215));s.classList.toggle('tiny',k<92)}
@@ -3912,7 +3931,7 @@ function djOver(i,to){
   const d=to?dj.d[i]:djSeen(i),o=to||$('.djh[data-d="'+i+'"] .djo'),W=Math.round(o.clientWidth*2),H=52;if(!W||!d.hi)return;
   [...o.querySelectorAll('canvas')].forEach((c,k)=>{c.width=W;c.height=H;const g=c.getContext('2d'),n=Math.floor(W/4),F=d.hi.length;g.fillStyle=k?DJC[i]:'#55555b';for(let x=0;x<n;x++){let m=0,a=0,q=0;for(let f=Math.floor(x*F/n);f<(x+1)*F/n;f++){a+=d.hi[f]||0;q++}m=a/(q||1)/255;const h=Math.max(3,m*H*1.15);g.fillRect(x*4,(H-Math.min(H,h))/2,2.6,Math.min(H,h))}})}
 function djWake(){if(!dj.raf&&dj.on)dj.raf=requestAnimationFrame(djFrame)}
-const djPps=()=>dj.grid?280:dj.view==='waves'?200:125; /* how wide a second is drawn */
+const djPps=()=>dj.grid?280*dj.grid.z:dj.view==='waves'?200:125; /* how wide a second is drawn */
 /* a round deck ripples while its song plays: on each beat a ring comes out from behind the record, as strong as the bass is there, and fades as it
    spreads. Under everything (z-index -1), so it never crosses the record or a button. It's worked out from where the song is, so it keeps to the beat
    through speed changes, loops and scratching. A song with no steady beat gets a ring at each thump instead */
@@ -3953,6 +3972,7 @@ function djFrame(){
   if(c.width!==Math.round(W*r)||c.height!==Math.round(H*r)){c.width=Math.round(W*r);c.height=Math.round(H*r)}
   g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);const gap=wv?8:0,h=gr||dj.solo?H:(H-gap)/2,mid=Math.round(W*(wv?.45:.5));
   if(gr&&!gr.held)gr.v=Math.abs(gr.v*pps/dj.d[gr.i].sr)<.5?0:gr.v*.86;
+  if(gr){const on=dj.d[gr.i].play;if(gr.was&&!on)djGridSnap();gr.was=on}
   dj.d.forEach((d0,i)=>{const d=djSeen(i);
     if(gr?gr.i!==i:dj.solo&&i)return;const top=gr?0:i*(h+gap),cy=top+h/2,p=djNow(i)+(gr?gr.v:0);g.fillStyle='#111113';g.fillRect(0,top,W,h);
     if(!d.n){g.fillStyle='#a2a2a8';g.font='500 14px "IBM Plex Sans",sans-serif';g.textAlign='center';if(!d.busy||wv)g.fillText(d.busy?'Getting it ready\u2026':dj.slot===i?'Your friend has nothing on yet':wv?'Tap + at the top to pick a song':'Pick a song',W/2,cy+5);return}
@@ -3960,12 +3980,14 @@ function djFrame(){
     const lines=(q,w)=>{for(let k=Math.ceil((p-mid/px-q.off)/q.per);;k++){const x=mid+(q.off+k*q.per-p)*px;if(x>W)break;if(q.off+k*q.per>=0)w(x)}};
     if(d.lb){const x=Math.max(0,mid+(d.la-p)*px),e=Math.min(W,mid+(d.lb-p)*px);if(e>x){g.fillStyle=col[i];g.globalAlpha=.22;g.fillRect(x,top,e-x,h);g.globalAlpha=1;for(const q of [d.la,d.lb])g.fillRect(mid+(q-p)*px-1,top,2,h)}}
     if(d.per&&!gr){g.fillStyle='#46464c';lines(d,x=>g.fillRect(x-.5,top,1,h))}
-    const f=d.sr/DJPS,w=f*px,st=Math.max(1,Math.round(2.4/w)),a0=Math.max(0,Math.floor((p-mid/px)/f/st)*st),a1=Math.min(d.hi.length,(p+(W-mid)/px)/f+1),bw=Math.max(1,w*st*.62);g.fillStyle=col[i];
-    for(const [arr,al,sc] of [[d.hi,.45,.94],[d.lo,1,.94]])for(let a=a0;a<a1;a+=st){let v=0;for(let q=0;q<st;q++)v=Math.max(v,arr[a+q]||0);const x=mid+(a*f-p)*px,y=Math.max(1,v/255*h/2*sc);g.globalAlpha=al*(x<mid?.55:1);g.fillRect(x,cy-y,bw,y*2)}
+    const f=d.sr/DJPS,w=f*px,st=Math.max(1,Math.round(2.4/w)),a0=Math.max(0,Math.floor((p-mid/px)/f/st)*st),a1=Math.min(d.hi.length,(p+(W-mid)/px)/f+1),bw=Math.max(1,w*st*.62);g.fillStyle=col[i];const nr=gr&&djGridNear(gr,d,p,mid,W,px);
+    if(nr){const s=h/2*.94/32768/d.top,b0=Math.max(0,Math.floor((p-mid/px-nr.a)/nr.step)),b1=Math.min(nr.n,Math.ceil((p+(W-mid)/px-nr.a)/nr.step)),ww=nr.step*px+.4;
+      for(let a=b0;a<b1;a++){const x=mid+(nr.a+a*nr.step-p)*px;if(nr.a+a*nr.step>=d.n)break;const u=Math.min(h/2,nr.v[a*2+1]*s),l=Math.max(-h/2,nr.v[a*2]*s);g.globalAlpha=x<mid-1?.55:1;g.fillRect(x,cy-u-.5,ww,u-l+1)}}
+    else for(const [arr,al,sc] of [[d.hi,.45,.94],[d.lo,1,.94]])for(let a=a0;a<a1;a+=st){let v=0;for(let q=0;q<st;q++)v=Math.max(v,arr[a+q]||0);const x=mid+(a*f-p)*px,y=Math.max(1,v/255*h/2*sc);g.globalAlpha=al*(x<mid?.55:1);g.fillRect(x,cy-y,bw,y*2)}
     g.globalAlpha=1;if(gr){g.fillStyle='#fff';lines(gr,x=>{g.fillRect(x-1,0,2,H);g.fillRect(x-6,H-7,12,7)})} /* on top, each with a foot to hold */
     if(d.cue!==null){const x=mid+(d.cue-p)*px;if(x>-8&&x<W+8){g.fillStyle='#ff4538';g.fillRect(x-1,top,2,h);g.beginPath();g.moveTo(x-6,top);g.lineTo(x+6,top);g.lineTo(x,top+9);g.fill()}}});
   if(!gr&&!dj.solo)djBars();
-  if(dj.d.some((d,i)=>djSeen(i).n)){if(gr){g.fillStyle='#8a8a92';for(let y=0;y<H;y+=10)g.fillRect(mid-.5,y,1,5)}else{g.fillStyle='#fff';g.fillRect(mid-1,0,2,H)}}
+  if(dj.d.some((d,i)=>djSeen(i).n)){if(gr){const e=(djNow(gr.i)+gr.v-gr.off)/gr.per;if(gr.z<2||Math.abs(e-Math.round(e))*gr.per*pps/dj.d[gr.i].sr>3){g.fillStyle='#8a8a92';for(let y=0;y<H;y+=10)g.fillRect(mid-.5,y,1,5)}}else{g.fillStyle='#fff';g.fillRect(mid-1,0,2,H)}}
   if(gr){const d=dj.d[gr.i],p=djNow(gr.i),k=p/d.n,x=$('.gdo .djo'),s=fmt(p/d.sr)+' / '+fmt(d.n/d.sr),e=$('.gdo span');x.children[1].style.clipPath='inset(0 '+((1-k)*100).toFixed(2)+'% 0 0)';x.children[2].style.left=(k*100).toFixed(2)+'%';if(e.textContent!==s)e.textContent=s}
   else if(!dj.solo)dj.d.forEach((d0,i)=>{const d=djSeen(i);if(dj.slot===i&&dj.drawn!==d){dj.drawn=d;setTimeout(()=>djUI(true))} /* another of their songs is the loudest now */
     const p=djNow(i),k=d.n?p/d.n:0,v=$('.djd[data-d="'+i+'"] .tt'),o=$('.djh[data-d="'+i+'"]');
@@ -3984,13 +4006,16 @@ $('#dj').addEventListener('pointerdown',e=>{
     const c=el.closest('.djv,.djk'),m=dj.mix[i],b=+c.dataset.b,k=c.classList.contains('djk'),two=dj.tapped&&dj.tapped.c===c&&Date.now()-dj.tapped.t<350,x=e.clientX,y=e.clientY,v0=k?m.eq[b]:m.vol,len=k?70:Math.max(60,c.clientHeight-26),t0=Date.now();let went=false;
     const set=v=>{if(k){m.eq[b]=Math.abs(v)<.06?0:Math.max(-1,Math.min(1,v));djTone(i)}else{m.vol=Math.max(0,Math.min(1,v));djMix()}};
     dj.tapped=null;if(two&&!k)set(1);move=q=>{const by=(y-q.clientY+(k?q.clientX-x:0));if(!went&&Math.abs(by)<4)return;went=true;if(!two||k)set(v0+by/len)};end=()=>{if(went||Date.now()-t0>400)return;if(k)set(0);else if(!two)dj.tapped={c,t:Date.now()}}}
-  else if(el.closest('.djo')){const d=dj.d[i],b=el.closest('.djo').getBoundingClientRect();if(!d.n)return;move=q=>{dj.send({t:'seek',d:i,pos:Math.max(0,Math.min(.999,(q.clientX-b.left)/b.width))*d.n})};move(e)}
+  else if(el.closest('.djo')){const d=dj.d[i],b=el.closest('.djo').getBoundingClientRect();if(!d.n)return;let to=0;move=q=>{to=Math.max(0,Math.min(.999,(q.clientX-b.left)/b.width))*d.n;dj.send({t:'seek',d:i,pos:to})};move(e);end=()=>djGridSnap(to)}
   else if(el.closest('.djd')&&!el.closest('button')){const d=dj.d[i],b=el.closest('.djd').getBoundingClientRect(),an=q=>Math.atan2(q.clientY-b.top-b.height/2,q.clientX-b.left-b.width/2);if(!d.n)return;let a=an(e);
     dj.send({t:'grab',d:i,on:true});move=q=>{let z=an(q),y=z-a;a=z;if(y>Math.PI)y-=2*Math.PI;if(y<-Math.PI)y+=2*Math.PI;dj.send({t:'drag',d:i,by:y/2/Math.PI*1.8*d.sr})};end=()=>dj.rubbed=(dj.rubbed||0)+1;dj.send({t:'grab',d:i,on:false})}
-  else if(dj.grid&&el.closest('.gdw')){ /* the waveform goes with the finger, the lines stay */
+  else if(dj.grid&&el.closest('.gdw')&&!el.closest('button')){ /* the waveform goes with the finger, the lines stay */
     const g=dj.grid,d=dj.d[g.i],c=$('.gdw canvas'),px=djPps()/d.rate/d.sr,x0=e.clientX,p0=djNow(g.i)+g.v,v0=g.v,off=g.off;let went=false;g.held=true;
-    move=q=>{const by=q.clientX-x0;if(!went&&Math.abs(by)<6)return;went=true;if(dj.grid===g){djGridSet(g.per,off-by/px);g.v=v0-by/px}};
-    end=q=>{g.held=false;if(dj.grid!==g||q.type==='pointercancel'&&!went)return;if(went)djGridMove(0,g.off);else djGridTap(p0+(x0-c.getBoundingClientRect().left-Math.round(c.clientWidth*.45))/px)}}
+    const T=g.two;T.set(e.pointerId,{x:e.clientX,y:e.clientY});const far=()=>{const [a,b]=[...T.values()];return Math.max(20,Math.hypot(a.x-b.x,a.y-b.y))};
+    if(T.size===2){g.pinch={d:far(),z:g.z};if(g.undo)g.undo()} /* a second finger: zoom, and put back what the first one moved as they landed */
+    else g.undo=()=>{if(went&&dj.grid===g){djGridSet(g.per,off);g.v=v0;went=false}};
+    move=q=>{if(T.has(q.pointerId))T.set(q.pointerId,{x:q.clientX,y:q.clientY});if(g.pinch){if(T.size===2&&dj.grid===g)djGridZoom(g.pinch.z*far()/g.pinch.d);return}const by=q.clientX-x0;if(!went&&Math.abs(by)<6)return;went=true;if(dj.grid===g){djGridSet(g.per,off-by/px);g.v=v0-by/px}};
+    end=q=>{T.delete(q.pointerId);if(g.pinch){if(!T.size){g.pinch=null;g.held=false;if(dj.grid===g)djGridSnap()}return}g.held=false;if(dj.grid!==g||q.type==='pointercancel'&&!went)return;if(went)djGridMove(0,g.off);else djGridTap(p0+(x0-c.getBoundingClientRect().left-Math.round(c.clientWidth*.45))/px)}}
   else if(el.closest('[data-act=gdtap]')){djTap();return}
   else if(el.closest('.gdp [data-v]')){const k=el.closest('button').dataset.v;if(/^[bm]/.test(k)){let n=0;const t=setInterval(()=>{if(++n>4)djGridBy(k)},90);end=()=>clearInterval(t);move=()=>{}}} /* held down, it keeps going */
   else if(el.closest('.djw')&&!el.closest('button')){const b=el.closest('.djw').getBoundingClientRect(),w=e.clientY-b.top<b.height/2?0:1,d=dj.d[w];if(!d.n||dj.slot===w)return;let x=e.clientX;const live=d.play;
@@ -4030,8 +4055,8 @@ function djPick(i,from){
 function djOpen(list){
   closeModal();dj.list=list||'all';cards('dj')}
 async function djShow(spk){
-  closeModal();if(dj.on)return;const c=!spk&&cur&&!cur.missing?{id:cur.id,at:posNow()}:null;
-  dj.spk=!!spk;if(!await djEnter(null)){dj.spk=false;return}if(c)djLoad(0,c.id,c.at);if(together()){djHello();if(lt.dj==='dj'||lt.dj==='spk')djPair()}}
+  closeModal();if(dj.on)return;
+  dj.spk=!!spk;if(!await djEnter(null)){dj.spk=false;return}if(together()){djHello();if(lt.dj==='dj'||lt.dj==='spk')djPair()}}
 async function djEnter(solo){ /* solo: only the grid page, for one song */
   halt();endCompare(true);dj.mix=[djSide(),djSide()];if(!await djStart()){toast(solo?'The beat grid isn\u2019t supported on this phone.':'DJ mode isn\u2019t supported on this phone.');return false}
   if(dj.on)return false;dj.on=true;dj.solo=solo;dj.split=false;dj.x=0;dj.tempo=-1;dj.grid=null;dj.cueing=-1;dj.leave=0;const s=$('#dj');s.classList.remove('gridding');s.innerHTML=dj.spk?spkHTML():djHTML();s.setAttribute('aria-label',solo?'Beat grid':'DJ mode');s.hidden=false;djUI(true);djMix();djTone(0);djTone(1);djAwake();return true}
