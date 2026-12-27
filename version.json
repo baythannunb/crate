@@ -1,6 +1,14 @@
 {
- "v": "1.25.1",
+ "v": "1.26.0",
  "log": [
+  {
+   "v": "1.26.0",
+   "new": [
+    "Zoom in on the beat grid page: pinch the waveform, or tap plus, to line a beat up exactly",
+    "DJ mode opens with both decks empty, so you choose what goes on",
+    "A song you put on a deck is always ready at its cue point, or at the start if it hasn’t got one"
+   ]
+  },
   {
    "v": "1.25.1",
    "new": [
