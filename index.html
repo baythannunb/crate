@@ -3968,7 +3968,7 @@ async function djShow(spk){
   dj.spk=!!spk;if(!await djEnter(null)){dj.spk=false;return}if(c)djLoad(0,c.id,c.at);if(together()){djHello();if(lt.dj==='dj'||lt.dj==='spk')djPair()}}
 async function djEnter(solo){ /* solo: only the grid page, for one song */
   halt();endCompare(true);dj.mix=[djSide(),djSide()];if(!await djStart()){toast(solo?'The beat grid isn\u2019t supported on this phone.':'DJ mode isn\u2019t supported on this phone.');return false}
-  if(dj.on)return false;dj.on=true;dj.solo=solo;dj.split=false;dj.x=0;dj.tempo=-1;dj.grid=null;dj.cueing=-1;dj.leave=0;const s=$('#dj');s.innerHTML=dj.spk?spkHTML():djHTML();s.setAttribute('aria-label',solo?'Beat grid':'DJ mode');s.hidden=false;djUI(true);djMix();djTone(0);djTone(1);djAwake();return true}
+  if(dj.on)return false;dj.on=true;dj.solo=solo;dj.split=false;dj.x=0;dj.tempo=-1;dj.grid=null;dj.cueing=-1;dj.leave=0;const s=$('#dj');s.classList.remove('gridding');s.innerHTML=dj.spk?spkHTML():djHTML();s.setAttribute('aria-label',solo?'Beat grid':'DJ mode');s.hidden=false;djUI(true);djMix();djTone(0);djTone(1);djAwake();return true}
 function djClose(sure){
   if(!dj.on)return;if(!sure&&(djAny()||dj.slot>=0&&dj.far.some(f=>f.play))&&Date.now()-dj.leave>3000){dj.leave=Date.now();toast('Tap again to stop the music and leave.',false,3000);return}
   dj.on=false;if(dj.two||together()&&!dj.solo){djHello();djAsksOff()}dj.two=null;dj.slot=-1;dj.far=[djFar(),djFar()];dj.spk=false;cancelAnimationFrame(dj.raf);dj.raf=0;dj.d=dj.d.map(d=>Object.assign(djDeck(),{tok:d.tok+1}));
