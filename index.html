@@ -542,7 +542,7 @@ svg.ic.sk{width:34px;height:34px}
 .djs{grid-area:s;position:relative;display:grid;gap:10px;min-height:0;grid-template-columns:44px var(--dk) 32px 32px var(--dk) 44px;justify-content:space-between;column-gap:6px;grid-template-rows:minmax(84px,1fr) auto;grid-template-areas:"w w w w w w" "b0 d0 v0 v1 d1 b1"}
 .djw{grid-area:w;position:relative;min-height:0;min-width:0}.djw canvas{position:absolute;inset:0;width:100%;height:100%}
 .djd{position:relative;width:var(--dk);height:var(--dk);align-self:center}.djd[data-d="0"]{grid-area:d0}.djd[data-d="1"]{grid-area:d1}
-.djd svg{width:100%;height:100%;display:block;border-radius:50%;background:var(--panel)}.djd svg .p{stroke:var(--c)}.djd svg .n{fill:var(--c)}
+.djd svg{width:100%;height:100%;display:block;border-radius:50%;background:var(--panel)}.djd svg .p{stroke:var(--c)}.djd svg .n{fill:var(--c)}.djd .rps{position:absolute;inset:0;z-index:-1;overflow:visible;border-radius:0;background:none;pointer-events:none;fill:none;stroke:var(--c)}.djs>.djf{background:var(--bg)}
 .djb{font-family:var(--mono);color:var(--mute);font-size:11px;font-weight:500;text-align:center}.djb :is(span,em){display:block;font-style:normal}.djb em{min-height:1.4em}.djb b{display:block;font:700 34px/1 var(--display);color:var(--text)}.djd .djb b{font-size:clamp(20px,calc(var(--dk)*.21),40px)}.djd .djb{font-size:clamp(9px,calc(var(--dk)*.09),12px);line-height:1.2}
 .djd .djb{position:absolute;inset:0;margin:auto;width:44%;height:44%;border-radius:50%}
 .djsg{display:grid;gap:8px;align-content:center;min-height:0}.djsg[data-d="0"]{grid-area:b0}.djsg[data-d="1"]{grid-area:b1}
@@ -1115,7 +1115,7 @@ miniBar.addEventListener('click',e=>{e.stopPropagation();if(!miniTap||!e.detail)
 miniBar.addEventListener('keydown',e=>{const k={ArrowLeft:-5,ArrowDown:-5,ArrowRight:5,ArrowUp:5}[e.key];if(k){e.preventDefault();e.stopPropagation();seekBy(k)}});
 
 /* ---------- library ---------- */
-const VER='1.22.0';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.23.0';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -3540,7 +3540,7 @@ const DJW=()=>'const core=('+djCore+')(sampleRate);registerProcessor("crate-dj",
 const djDeck=()=>({t:null,busy:0,tok:0,n:0,sr:44100,per:0,off:0,pos:0,at:0,rate:1,play:false,sync:false,to:0,hold:false,hi:null,lo:null,cue:null,fix:0,la:0,lb:0,go:0});
 const djFar=()=>Object.assign(djDeck(),{song:null,id:null,g:0}); /* a friend's deck, as this phone knows it */
 const DJPS=400; /* waveform points a second: fine enough to see where a beat starts */
-let dj={on:false,spare:[],back:null,mix:[],ctx:null,send:null,x:0,view:'decks',d:[djDeck(),djDeck()],list:'all',lag:0,raf:0,lock:null,leave:0,tempo:-1,grid:null,solo:null,split:false,raw:null,two:null,far:[djFar(),djFar()],slot:-1,spk:false};
+let dj={on:false,spare:[],back:null,mix:[],ctx:null,send:null,x:0,view:'decks',d:[djDeck(),djDeck()],list:'all',lag:0,raf:0,lock:null,leave:0,tempo:-1,grid:null,solo:null,glow:[0,0],split:false,raw:null,two:null,far:[djFar(),djFar()],slot:-1,spk:false};
 try{if(localStorage.getItem('crate-dj')==='waves')dj.view='waves'}catch(e){}
 const djAny=()=>dj.d.some(d=>d.play);
 
@@ -3809,7 +3809,7 @@ function djHTML(){
   return '<div class="djm"><button data-act="djclose" aria-label="Close DJ mode">'+ic('i-down')+'</button><button data-act="djview" data-v="decks" aria-label="Decks">'+ic('i-deck')+'</button><button data-act="djview" data-v="waves" aria-label="Waveforms">'+ic('i-waves')+'</button><button class="hp" data-act="djsplit" aria-label="Headphones: one song in each ear">'+ic('i-phones')+'</button></div>'+
     two(i=>'<div class="djh" data-d="'+i+'"><button class="pic" data-act="djpick" data-d="'+i+'" aria-label="Pick the '+side[i]+' song"></button><div><button class="l" data-act="djpick" data-d="'+i+'"><b></b><span></span></button><div class="djo"><canvas></canvas><canvas></canvas><i></i></div></div></div>')+
     '<div class="djs"><div class="djw"><canvas></canvas></div>'+two(i=>'<div class="djsg" data-d="'+i+'">'+sync(i)+'<button class="djsy djg" data-act="djgrid" data-d="'+i+'" aria-label="Line up the beat grid, '+side[i]+' song">GRID</button></div>'+knob(i,3))+
-    two(i=>'<div class="djd" data-d="'+i+'"><svg viewBox="0 0 218 218" aria-hidden="true"><circle cx="109" cy="109" r="103" fill="none" stroke="#2c2c2f" stroke-width="7"/><circle class="p" cx="109" cy="109" r="103" fill="none" stroke-width="7" pathLength="1" stroke-dasharray="0 2" transform="rotate(-90 109 109)"/><g><circle cx="109" cy="109" r="84" fill="none" stroke="#222224"/><circle cx="109" cy="109" r="70" fill="none" stroke="#222224"/><rect class="n" x="105" y="14" width="8" height="42"/></g><circle cx="109" cy="109" r="48" fill="#0a0a0b"/></svg>'+bpm(i)+'</div><div class="djr" data-d="'+i+'">'+bpm(i)+'</div>')+two(i=>'<div class="djv" data-d="'+i+'" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Volume, '+side[i]+' song" aria-valuemin="0" aria-valuemax="100"><i></i></div>')+'</div>'+
+    two(i=>'<div class="djd" data-d="'+i+'"><svg class="rps" viewBox="0 0 218 218" aria-hidden="true">'+'<circle cx="109" cy="109" r="100" opacity="0"/>'.repeat(3)+'</svg><svg class="tt" viewBox="0 0 218 218" aria-hidden="true"><circle cx="109" cy="109" r="103" fill="none" stroke="#2c2c2f" stroke-width="7"/><circle class="p" cx="109" cy="109" r="103" fill="none" stroke-width="7" pathLength="1" stroke-dasharray="0 2" transform="rotate(-90 109 109)"/><g><circle cx="109" cy="109" r="84" fill="none" stroke="#222224"/><circle cx="109" cy="109" r="70" fill="none" stroke="#222224"/><rect class="n" x="105" y="14" width="8" height="42"/></g><circle cx="109" cy="109" r="48" fill="#0a0a0b"/></svg>'+bpm(i)+'</div><div class="djr" data-d="'+i+'">'+bpm(i)+'</div>')+two(i=>'<div class="djv" data-d="'+i+'" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Volume, '+side[i]+' song" aria-valuemin="0" aria-valuemax="100"><i></i></div>')+'</div>'+
     '<div class="djes">'+two(i=>'<div class="dje" data-d="'+i+'"><div class="djq">'+[3,0,1,2].map(b=>knob(i,b)).join('')+'</div><div class="djo2"><button data-act="djloop" data-v="-1" data-d="'+i+'" aria-label="Shorter loop">\u2212</button><button class="lp" data-act="djloop" data-v="0" data-d="'+i+'"></button><button data-act="djloop" data-v="1" data-d="'+i+'" aria-label="Longer loop">+</button></div></div>')+'</div>'+
     two(i=>'<div class="djc" data-d="'+i+'"><button class="pl" data-act="djplay" data-d="'+i+'"></button><button data-act="djsetcue" data-d="'+i+'" aria-label="Set the cue point here">Set<br>cue</button><button class="cu" data-act="djcue" data-d="'+i+'"></button><button data-act="djjump" data-d="'+i+'" aria-label="Jump on 4 beats">+4<small>beats</small></button></div>')+
     '<div class="djx" role="slider" tabindex="0" aria-label="Crossfader" aria-valuemin="0" aria-valuemax="100"><i></i></div>'+
@@ -3845,6 +3845,19 @@ function djOver(i,to){
   [...o.querySelectorAll('canvas')].forEach((c,k)=>{c.width=W;c.height=H;const g=c.getContext('2d'),n=Math.floor(W/4),F=d.hi.length;g.fillStyle=k?(i?'#ff7a3d':'#45b878'):'#55555b';for(let x=0;x<n;x++){let m=0,a=0,q=0;for(let f=Math.floor(x*F/n);f<(x+1)*F/n;f++){a+=d.hi[f]||0;q++}m=a/(q||1)/255;const h=Math.max(3,m*H*1.15);g.fillRect(x*4,(H-Math.min(H,h))/2,2.6,Math.min(H,h))}})}
 function djWake(){if(!dj.raf&&dj.on)dj.raf=requestAnimationFrame(djFrame)}
 const djPps=()=>dj.grid?280:dj.view==='waves'?200:125; /* how wide a second is drawn */
+/* a round deck ripples while its song plays: on each beat a ring comes out from behind the record, as strong as the bass is there, and fades as it
+   spreads. Under everything (z-index -1), so it never crosses the record or a button. It's worked out from where the song is, so it keeps to the beat
+   through speed changes, loops and scratching. A song with no steady beat gets a ring at each thump instead */
+const DJSTILL=matchMedia('(prefers-reduced-motion:reduce)');
+function djHits(d){if(d.hits&&d.hitsOf===d.lo)return d.hits;const l=d.lo,a=[];let last=-99;for(let f=10;f<l.length;f++)if(l[f]>70&&l[f]-l[f-10]>45&&f-last>DJPS*.24){a.push(f);last=f}d.hitsOf=l;return d.hits=a}
+function djRipple(i,d,p){
+  const on=d.n&&d.lo&&(d.play||d.hold)&&!DJSTILL.matches,was=dj.glow[i],g=dj.glow[i]=Math.max(0,Math.min(1,was+(on?.12:-.05)));if(!g&&!was)return;
+  const e=$$('.djd[data-d="'+i+'"] .rps circle');if(!g||!d.n||!d.lo){e.forEach(c=>c.setAttribute('opacity',0));return}
+  const at=[],f=d.sr/DJPS;if(d.per){const b=Math.floor((p-d.off)/d.per);for(let k=0;k<3;k++)at.push(d.off+(b-k)*d.per)}else{const a=djHits(d),x=p/f;let lo=0,hi=a.length;while(lo<hi){const m=lo+hi>>1;if(a[m]<=x)lo=m+1;else hi=m}for(let k=1;k<4;k++)at.push(lo-k<0?-1e12:a[lo-k]*f)}
+  const long=d.per?d.per*1.7:d.sr*.9;
+  at.forEach((q,k)=>{const c=e[k],age=(p-q)/long;if(q<-f||age<0||age>=1){c.setAttribute('opacity',0);return}
+    let m=0;for(let x=Math.max(0,Math.round(q/f)-4),z=x+44;x<z;x++)m=Math.max(m,d.lo[x]||0);m=.3+.7*Math.min(1,m/170);
+    c.setAttribute('r',(104+44*(1-Math.pow(1-age,1.7))).toFixed(1));c.setAttribute('stroke-width',(2+9*m*(1-age)).toFixed(1));c.setAttribute('opacity',(g*m*Math.pow(1-age,1.2)).toFixed(3))})}
 function djFrame(){
   dj.raf=0;if(!dj.on||dj.spk||document.hidden)return;
   const c=$(dj.grid||dj.solo?'.gdw canvas':'.djw canvas'),W=c.clientWidth,H=c.clientHeight,r=Math.min(devicePixelRatio||1,2),g=c.getContext('2d'),gr=dj.grid,wv=gr||dj.solo||dj.view==='waves',pps=djPps(),col=['#45b878','#ff7a3d'];
@@ -3865,8 +3878,8 @@ function djFrame(){
   if(dj.d.some((d,i)=>djSeen(i).n)){if(gr){g.fillStyle='#8a8a92';for(let y=0;y<H;y+=10)g.fillRect(mid-.5,y,1,5)}else{g.fillStyle='#fff';g.fillRect(mid-1,0,2,H)}}
   if(gr){const d=dj.d[gr.i],p=djNow(gr.i),k=p/d.n,x=$('.gdo .djo'),s=fmt(p/d.sr)+' / '+fmt(d.n/d.sr),e=$('.gdo span');x.children[1].style.clipPath='inset(0 '+((1-k)*100).toFixed(2)+'% 0 0)';x.children[2].style.left=(k*100).toFixed(2)+'%';if(e.textContent!==s)e.textContent=s}
   else if(!dj.solo)dj.d.forEach((d0,i)=>{const d=djSeen(i);if(dj.slot===i&&dj.drawn!==d){dj.drawn=d;setTimeout(()=>djUI(true))} /* another of their songs is the loudest now */
-    const p=djNow(i),k=d.n?p/d.n:0,v=$('.djd[data-d="'+i+'"] svg'),o=$('.djh[data-d="'+i+'"]');
-    if(!wv){v.querySelector('.p').setAttribute('stroke-dasharray',k.toFixed(4)+' 2');v.querySelector('g').setAttribute('transform','rotate('+(d.n?p/d.sr/1.8*360%360:0).toFixed(2)+' 109 109)')}
+    const p=djNow(i),k=d.n?p/d.n:0,v=$('.djd[data-d="'+i+'"] .tt'),o=$('.djh[data-d="'+i+'"]');
+    if(!wv){djRipple(i,d,p);v.querySelector('.p').setAttribute('stroke-dasharray',k.toFixed(4)+' 2');v.querySelector('g').setAttribute('transform','rotate('+(d.n?p/d.sr/1.8*360%360:0).toFixed(2)+' 109 109)')}
     if(d.n){const x=o.querySelector('.djo');x.children[1].style.clipPath='inset(0 '+((1-k)*100).toFixed(2)+'% 0 0)';x.children[2].style.left=(k*100).toFixed(2)+'%';const s=dj.slot===i?d.song.title:'\u2212'+fmt((d.n-p)/d.sr),e=o.querySelector('.l span');if(e.textContent!==s)e.textContent=s}});
   djWake()}
 

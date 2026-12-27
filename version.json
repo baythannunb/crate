@@ -1,5 +1,5 @@
 {
- "v": "1.22.0",
+ "v": "1.23.0",
  "log": [
   {
    "v": "1.22.0",
@@ -8,6 +8,12 @@
     "They can join by scanning or with the short code, while the music is playing",
     "Missing songs, votes and controls work across all three, and if one leaves the others carry on",
     "Update every phone first. DJ mode still takes two phones"
+    ]
+   },
+   {
+    "v": "1.22.0",
+    "new": [
+    "In DJ mode, the round decks ripple in time with their songs"
    ]
   },
   {
