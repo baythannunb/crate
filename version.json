@@ -1,6 +1,12 @@
 {
- "v": "1.21.0",
+ "v": "1.22.0",
  "log": [
+  {
+   "v": "1.22.0",
+   "new": [
+    "In DJ mode, the round decks ripple in time with their songs"
+   ]
+  },
   {
    "v": "1.21.0",
    "new": [
