@@ -830,6 +830,9 @@ const on=(ev,fn)=>els.forEach(el=>el.addEventListener(ev,e=>{if(el===au)fn(e)}))
 let queue=[],origQueue=[],qi=-1,cur=null,urlNow=null,loadTok=0,shuffle=false,repeat=0,dragging=false,mini=null,miniTap=false,lastPos=0,pre=null,preTok=0,advancing=false,compare=null;
 /* iPhones and iPads need extra care when the screen is locked: see syncLoop */
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+/* Blending songs sends them through Web Audio, which iOS before 17.5 cuts off when the screen locks (WebKit bugs 237878 and 261554), so those go without it.
+   An iPad that doesn't give its version is judged by whether it has audioSession, which came in with 16.4. */
+const NOXF=IOS&&(()=>{const u=navigator.userAgent,m=/Version\/(\d+)\.(\d+)/.exec(u)||/ OS (\d+)_(\d+)/.exec(u);return m?+m[1]<17||+m[1]===17&&+m[2]<5:!navigator.audioSession})();
 let lt=null; /* playing together with another phone: see play together */
 let held=null; /* {at}: the song shown is paused where it was left and its audio isn't loaded yet */
 let want=false,intr=0,pausedAt=0; /* want: the person has music on. intr: when something else stopped it */
@@ -842,7 +845,7 @@ const ltPicOf=t=>lt?lt.pics.get(t.ghost?t.id.slice(1):lt.back.get(t.id)):null;
 function seekTo(t){if(held)held.at=t;else{goodPos=t;try{au.currentTime=t}catch(e){}}savePos()}
 function halt(){want=false;intr=0;au.pause()}
 let skipAmt=10;try{skipAmt=parseInt(localStorage.getItem('crate-skip'),10)||10}catch(e){}
-let xf=0;try{xf=parseInt(localStorage.getItem('crate-xf'),10)||0}catch(e){}
+let xf=0;if(!NOXF)try{xf=parseInt(localStorage.getItem('crate-xf'),10)||0}catch(e){}
 const SIL='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 let unlocked=false,actx=null,gains=[null,null];
 function ensureCtx(){
@@ -1130,7 +1133,7 @@ miniBar.addEventListener('click',e=>{e.stopPropagation();if(!miniTap||!e.detail)
 miniBar.addEventListener('keydown',e=>{const k={ArrowLeft:-5,ArrowDown:-5,ArrowRight:5,ArrowUp:5}[e.key];if(k){e.preventDefault();e.stopPropagation();seekBy(k)}});
 
 /* ---------- library ---------- */
-const VER='1.25.0';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.25.1';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -2630,7 +2633,7 @@ document.addEventListener('click',e=>{
     case 'settings':settingsSheet();break;
     case 'settheme':themePref=id;try{localStorage.setItem('crate-theme',themePref)}catch(x){}applyTheme();paint();settingsSheet();break;
     case 'settint':tint=id;try{localStorage.setItem('crate-tint',id)}catch(x){}paint();settingsSheet();break;
-    case 'setxf':xf=+id;try{localStorage.setItem('crate-xf',xf)}catch(x){}if(xf>0){if(!ensureCtx())toast("Crossfade isn't supported here.");resumeCtx()}settingsSheet();break;
+    case 'setxf':if(NOXF){if(+id)toast('Crossfade needs iOS 17.5 or later. Before that, it stops the music when the phone locks.',false,6000);break}if(!+id&&xf&&IOS)toast('Close Crate and open it again to finish turning crossfade off.',false,6000);xf=+id;try{localStorage.setItem('crate-xf',xf)}catch(x){}if(xf>0){if(!ensureCtx())toast("Crossfade isn't supported here.");resumeCtx()}settingsSheet();break;
     case 'backup':doBackup();break;
     case 'restore':closeModal();$('#restore').click();break;
     case 'reanaall':{closeModal();let n=0;tracks.forEach(t=>{if(!t.missing){t.av=0;analyseQueue(t)}n++});toast('Analysing in the background…');break}
@@ -2915,7 +2918,7 @@ function settingsSheet(){
     '<h4>Visualiser</h4>'+seg('setvis',VIS,vis)+'<div class="note">Shows behind the artwork on Now Playing. The first time you play a song it takes a moment to start moving.</div>'+
     '<h4>Opening intro</h4>'+seg('setintro',[['on','On'],['off','Off']],(()=>{try{return localStorage.getItem('crate-intro')||'on'}catch(e){return 'on'}})())+
     '<h4>Crossfade</h4>'+seg('setxf',[[0,'Off'],[2,'2s'],[5,'5s'],[8,'8s']],xf)+
-    '<div class="note">Off gives gapless playback. Crossfade blends the end of one track into the next, but iOS can stop it when the screen locks. If it cuts out locked, switch it back to Off.</div>'+
+    '<div class="note">Off gives gapless playback. Crossfade blends the end of one track into the next, but iOS can stop it when the screen locks. '+(NOXF?'It needs iOS 17.5 or later, so it stays off on this one.':'If it cuts out locked, switch it back to Off, then close Crate and open it again.')+'</div>'+
     '<h4>Backup</h4><div class="note">Saves your playlists, covers, favourites, notes, status, markers and analysis as a small file. Audio files stay on this phone and aren\u2019t in it, so keep your original files.</div>'+
     '<button class="item" data-act="backup"><span>Back up library</span><small id="bkSt">'+bkText()+'</small></button>'+
     '<button class="item" data-act="restore"><span>Restore from backup</span><small>.json</small></button>'+
@@ -3174,7 +3177,7 @@ const GUIDE=[
     ['See and change the queue','up next upcoming order list reorder clear',SONG+' queue queued','Clear up next, at the bottom of the queue, empties it.'],
     ['Set a sleep timer','bed night stop turn off after minutes',SONG+' sleep','The music pauses when the time is up.'],
     ['Change the speed','faster slower tempo slow down rate',SONG+' speed','The pitch stays the same.'],
-    ['Blend songs together','crossfade gapless fade gap between transition','settings xfade','If songs stop changing when your phone is locked, switch this back to Off.']]],
+    ['Blend songs together','crossfade gapless fade gap between transition','settings xfade','It needs iOS 17.5 or later. If the music stops when your phone is locked, switch this back to Off, then close Crate and open it again.']]],
   ['Playing together',[
     ['Choose your username','name profile nickname account who change my','settings username usersave','It shows with a small Crate logo beside it when you play together and in playlists you share. Change it whenever you like.'],
     ['Play the same music on two or three phones','together sync listen friend partner connect party group at once both same time','together ltstart','To scan, put the phones on the same Wi-Fi or hotspot first. If you can’t, use a short code, which works on mobile data: tap Copy code or Share code to send it to them. The other phone taps Play together too. Once you’re connected, pick a playlist. If you scanned, missing songs go across by themselves. Every phone shows what’s playing, and you can play, pause and pick songs on any of them. If you leave the Wi-Fi, it carries on over mobile data.'],

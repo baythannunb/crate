@@ -1,6 +1,12 @@
 {
- "v": "1.25.0",
+ "v": "1.25.1",
  "log": [
+  {
+   "v": "1.25.1",
+   "new": [
+    "On iPhones before iOS 17.5, crossfade is now always off, because it stopped the music as soon as the phone locked"
+   ]
+  },
   {
    "v": "1.25.0",
    "new": [
