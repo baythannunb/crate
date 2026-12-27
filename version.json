@@ -1,6 +1,13 @@
 {
- "v": "1.22.0",
+ "v": "1.23.0",
  "log": [
+  {
+   "v": "1.23.0",
+   "new": [
+    "The DJ decks have new colours: gold on the left and ice blue on the right",
+    "Sound bars move along the bottom of DJ mode in your songs' artwork colours, and the crossfader wipes from one colour to the other"
+   ]
+  },
   {
    "v": "1.22.0",
    "new": [
