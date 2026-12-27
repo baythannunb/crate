@@ -1,6 +1,12 @@
 {
- "v": "1.25.1",
+ "v": "1.26.0",
  "log": [
+  {
+   "v": "1.26.0",
+   "new": [
+    "Crossfade is back on iPhones before iOS 17.5: songs blend while the screen is on, and change without a blend when it's locked"
+   ]
+  },
   {
    "v": "1.25.1",
    "new": [

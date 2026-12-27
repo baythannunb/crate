@@ -830,9 +830,9 @@ const on=(ev,fn)=>els.forEach(el=>el.addEventListener(ev,e=>{if(el===au)fn(e)}))
 let queue=[],origQueue=[],qi=-1,cur=null,urlNow=null,loadTok=0,shuffle=false,repeat=0,dragging=false,mini=null,miniTap=false,lastPos=0,pre=null,preTok=0,advancing=false,compare=null;
 /* iPhones and iPads need extra care when the screen is locked: see syncLoop */
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-/* Blending songs sends them through Web Audio, which iOS before 17.5 cuts off when the screen locks (WebKit bugs 237878 and 261554), so those go without it.
-   An iPad that doesn't give its version is judged by whether it has audioSession, which came in with 16.4. */
-const NOXF=IOS&&(()=>{const u=navigator.userAgent,m=/Version\/(\d+)\.(\d+)/.exec(u)||/ OS (\d+)_(\d+)/.exec(u);return m?+m[1]<17||+m[1]===17&&+m[2]<5:!navigator.audioSession})();
+/* Blending songs needs Web Audio, which iOS before 17.5 cuts off when the screen locks (WebKit bugs 237878 and 261554). Those only use it during a blend:
+   see blStart. An iPad that doesn't give its version is judged by whether it has audioSession, which came in with 16.4. */
+const OLDX=IOS&&(()=>{const u=navigator.userAgent,m=/Version\/(\d+)\.(\d+)/.exec(u)||/ OS (\d+)_(\d+)/.exec(u);return m?+m[1]<17||+m[1]===17&&+m[2]<5:!navigator.audioSession})();
 let lt=null; /* playing together with another phone: see play together */
 let held=null; /* {at}: the song shown is paused where it was left and its audio isn't loaded yet */
 let want=false,intr=0,pausedAt=0; /* want: the person has music on. intr: when something else stopped it */
@@ -842,21 +842,63 @@ const ghost=()=>lt&&lt.open&&!lt.host&&lt.miss&&lt.ghost||null,onNow=()=>ghost()
 const posOn=()=>ghost()?Math.max(0,Math.min(ltWhere(),lt.ghost.dur||1e9)):posNow();
 const durOn=()=>{const g=ghost();return g?g.dur||0:!held&&isFinite(au.duration)&&au.duration>0?au.duration:cur?cur.dur||0:0};
 const ltPicOf=t=>lt?lt.pics.get(t.ghost?t.id.slice(1):lt.back.get(t.id)):null;
-function seekTo(t){if(held)held.at=t;else{goodPos=t;try{au.currentTime=t}catch(e){}}savePos()}
-function halt(){want=false;intr=0;au.pause()}
+function seekTo(t){blStop();if(held)held.at=t;else{goodPos=t;try{au.currentTime=t}catch(e){}}savePos()}
+function halt(){want=false;intr=0;blStop();au.pause()}
 let skipAmt=10;try{skipAmt=parseInt(localStorage.getItem('crate-skip'),10)||10}catch(e){}
-let xf=0;if(!NOXF)try{xf=parseInt(localStorage.getItem('crate-xf'),10)||0}catch(e){}
+let xf=0;try{xf=parseInt(localStorage.getItem('crate-xf'),10)||0}catch(e){}
 const SIL='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 let unlocked=false,actx=null,gains=[null,null];
+/* ---------- blending on iOS before 17.5 ----------
+   Every song stays on its own plain player, which carries on when the screen locks. For a blend, two more players (fx) run copies of the two songs through Web Audio:
+     cue   the first copy catches up with the song while silent, then takes over from it, and the song's own player goes quiet
+     fade  the next song starts, muted, on its own player and out loud on the second copy, and the copies fade into each other
+     back  the next song's own player catches up with its copy while muted, then takes over
+   Web Audio is asleep the rest of the time. blStop ends it at any point by giving the sound straight back to the song's own player, so locking the phone,
+   pausing or skipping halfway never leaves silence. */
+const fx=OLDX?[new Audio(),new Audio()]:[];fx.forEach(e=>{e.preload='auto';e.setAttribute('playsinline','')});
+let bl=null;const BLCUE=3.5;
+function blRest(){if(OLDX&&actx&&!bl)setTimeout(()=>{if(!bl&&actx.state==='running')actx.suspend().catch(()=>{})},300)}
+function blGain(i,to,secs,from){const g=gains[i].gain,t=actx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(from===undefined?g.value:from,t);g.linearRampToValueAtTime(to,t+secs)}
+function blSrc(i,url){const e=fx[i];if(e._url!==url){e._url=url;e.src=url}e.defaultPlaybackRate=e.playbackRate=speed;try{e.preservesPitch=e.webkitPreservesPitch=true}catch(x){}return e}
+function blStart(){ /* a few seconds before the blend */
+  bl={at:'cue',E:[],lag:.05,tries:0,since:Date.now()};actx.resume().catch(()=>{});
+  const a=blSrc(0,urlNow);blSrc(1,pre.url);const go=()=>{try{a.currentTime=au.currentTime+bl.lag*speed}catch(e){}a.play().catch(()=>blStop())};
+  if(a.readyState>0)go();else a.addEventListener('loadedmetadata',()=>{if(bl&&bl.at==='cue')go()},{once:true})}
+function blStop(){if(!bl)return;bl=null;au.muted=false;
+  fx.forEach((e,i)=>{try{blGain(i,0,.015);e.pause()}catch(x){}e._url='';e.removeAttribute('src');try{e.load()}catch(x){}});blRest()}
+/* bring one player into step with another while nobody can hear it: true once they are. Each jump teaches it how long this phone takes to get going again.
+   aim is how far ahead the quiet one should read: a muted player can report a different position from the same one playing out loud, so bl.shift measures that. */
+const blMid=E=>E.slice().sort((a,b)=>a-b)[E.length>>1];
+function blSync(quiet,loud,aim){
+  if(quiet.paused||loud.paused||quiet.seeking||loud.seeking||quiet.readyState<3||Date.now()<(bl.wait||0))return false;
+  bl.E.push((quiet.currentTime-loud.currentTime)/speed-aim);if(bl.E.length<5)return false;
+  const m=blMid(bl.E);bl.E=[];bl.was=m;if(Math.abs(m)<.012||bl.tries>=5&&Math.abs(m)<.04)return true;
+  bl.tries++;bl.lag=Math.max(0,Math.min(.8,bl.lag-m));try{quiet.currentTime=loud.currentTime+(bl.lag+aim)*speed}catch(e){}bl.wait=Date.now()+350;return false}
+function blFade(){ /* called as the next song takes over, with au already the next song's own player */
+  const S=bl.S||[];bl.shift=S.length>1?bl.was-blMid(S):0;if(Math.abs(bl.shift)>.2)bl.shift=0;
+  bl.at='fade';bl.ok=false;bl.E=[];bl.tries=0;bl.lag=.05;bl.t=Date.now();bl.wait=bl.t+250;const b=blSrc(1,urlNow);try{b.currentTime=0}catch(e){}b.play().catch(()=>blStop());
+  blGain(0,0,xf,1);blGain(1,1,xf,0)}
+function blTick(){
+  if(!bl){if(au.muted)au.muted=false;return}
+  if(document.hidden||together()||compare||dj.on||au.paused&&Date.now()-(bl.t||0)>1500||actx.state!=='running'&&Date.now()-Math.max(bl.t||0,bl.since)>1500){blStop();return}
+  if(bl.at==='cue'){
+    if(bl.on){if(au.muted&&Date.now()-bl.m>140)(bl.S=bl.S||[]).push((fx[0].currentTime-au.currentTime)/speed)}
+    else if(!bl.ok)bl.ok=blSync(fx[0],au,0);
+    else if((au.duration-au.currentTime)/speed<=xf+.6){bl.on=true;blGain(0,1,.05);const me=bl;setTimeout(()=>{if(bl===me&&bl.at==='cue'){au.muted=true;bl.m=Date.now()}},50)}}
+  else{const b=fx[1],gone=Date.now()-bl.t;
+    if(gone>1500&&(b.paused||!b.currentTime)){blStop();return}
+    if(!bl.ok)bl.ok=blSync(au,b,bl.shift);
+    if(gone>=xf*1000+50&&(bl.ok||gone>xf*1000+5000)){if(!bl.out){bl.out=true;au.muted=false;const me=bl;blGain(1,0,.05);setTimeout(()=>{if(bl===me)blStop()},70)}}}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)blStop()});
 function ensureCtx(){
   if(actx)return true;
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
-  try{actx=new AC();gains=els.map(el=>{const s=actx.createMediaElementSource(el),g=actx.createGain();s.connect(g);g.connect(actx.destination);return g})}catch(e){actx=null;return false}
+  try{actx=new AC();gains=(OLDX?fx:els).map(el=>{const s=actx.createMediaElementSource(el),g=actx.createGain();if(OLDX)g.gain.value=0;s.connect(g);g.connect(actx.destination);return g})}catch(e){actx=null;return false}
   return true}
-function resetGains(){if(!actx)return;gains.forEach(g=>{try{g.gain.cancelScheduledValues(0);g.gain.value=1}catch(e){}})}
-function resumeCtx(){if(actx&&actx.state!=='running'){try{actx.resume()}catch(e){}}}
+function resetGains(){if(!actx||OLDX)return;gains.forEach(g=>{try{g.gain.cancelScheduledValues(0);g.gain.value=1}catch(e){}})}
+function resumeCtx(){if(actx&&!OLDX&&actx.state!=='running'){try{actx.resume()}catch(e){}}}
 function unlock(){if(unlocked)return;unlocked=true;if(xf>0)ensureCtx();
-  els.forEach(el=>{try{el.src=SIL;const p=el.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}})}
+  els.concat(fx).forEach(el=>{try{el.src=SIL;const p=el.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}});blRest()}
 document.addEventListener('click',unlock,{capture:true});
 document.addEventListener('touchend',unlock,{capture:true});
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
@@ -895,6 +937,7 @@ async function preloadNext(){
   const url=URL.createObjectURL(b);el.src=url;try{el.load()}catch(e){}applySpeed();pre={id,url,el,b};syncLoop()}
 async function loadAndPlay(i,auto,at){
   if(i<0||i>=queue.length)return;
+  const blend=!!bl&&bl.at==='cue'&&!!bl.on&&!!auto&&!at&&!!pre&&pre.id===queue[i];if(!blend)blStop(); /* see blStart */
   if(lt){lt.load=Date.now();lt.auto=!!auto;lt.dry=false;lt.late.delete(queue[i])}
   qi=i;const t=tracks.get(queue[i]);if(!t){next(auto);return}
   if(t.missing){toast('"'+t.file+'" is missing. Add that file again to play it.');if(auto)next(true);return}
@@ -903,14 +946,14 @@ async function loadAndPlay(i,auto,at){
   if(pre&&pre.id===t.id&&!held){
     const stay=IOS&&document.hidden; /* locked: iOS lets the player that's already going carry on, not a second one start */
     const old=au,nel=stay?au:pre.el,oldUrl=urlNow;urlNow=pre.url;curB=pre.b;curBId=t.id;goodPos=0;pre=null;au=nel;applySpeed();
-    const useX=!stay&&auto&&xf>0&&!together()&&actx&&!old.paused;
+    const useX=!OLDX&&!stay&&auto&&xf>0&&!together()&&actx&&!old.paused;
     if(useX){const now=actx.currentTime,oi=els.indexOf(old),ni=els.indexOf(nel);
       gains[oi].gain.cancelScheduledValues(now);gains[oi].gain.setValueAtTime(gains[oi].gain.value,now);gains[oi].gain.linearRampToValueAtTime(0,now+xf);
       gains[ni].gain.cancelScheduledValues(now);gains[ni].gain.setValueAtTime(0,now);gains[ni].gain.linearRampToValueAtTime(1,now+xf);
       setTimeout(()=>{try{old.pause()}catch(e){}if(oldUrl)URL.revokeObjectURL(oldUrl)},xf*1000+150)}
-    else{try{old.pause()}catch(e){}resetGains();if(oldUrl)setTimeout(()=>URL.revokeObjectURL(oldUrl),600)}
+    else{if(blend)nel.muted=true;try{old.pause()}catch(e){}old.muted=false;resetGains();if(oldUrl)setTimeout(()=>URL.revokeObjectURL(oldUrl),blend?xf*1000+500:600)}
     if(stay)nel.src=urlNow;
-    try{nel.currentTime=0}catch(e){}lastPos=0;
+    try{nel.currentTime=0}catch(e){}lastPos=0;if(blend)blFade();
     if(nel.error)recover();else try{await nel.play()}catch(e){playFail(e)}
     setMedia();analyseIfNeeded(t);preloadNext();return}
   let b=null;try{b=await getPlayable(t.id)}catch(e){}
@@ -999,16 +1042,18 @@ const REP=['Repeat off','Repeat all','Repeat one song'];
 on('ended',()=>{if(!au.src||au.src===SIL)return;if(repeat===2){au.currentTime=0;au.play().catch(()=>{})}else next(true)});
 on('play',()=>{if(!held)want=true;updatePlayState()});
 on('playing',()=>{if(!held)intr=0});
-on('pause',()=>{pausedAt=Date.now();if(!held){noteStop();savePos()}updatePlayState()});
+on('pause',()=>{pausedAt=Date.now();blStop();if(!held){noteStop();savePos()}updatePlayState()});
 on('timeupdate',updateProgress);
 on('loadedmetadata',()=>{if(cur&&isFinite(au.duration)&&au.duration>0&&Math.abs(au.duration-cur.dur)>1){cur.dur=au.duration;tracks.set(cur.id,cur);dbPutTrack(cur,null).catch(()=>{})}updateProgress()});
 on('error',()=>{if(cur&&au.src&&au.src!==SIL)recover()});
 setInterval(()=>{
+  if(OLDX)blTick();
   if(!cur||au.paused||advancing||!pre||compare)return;
   const d=au.duration;if(!isFinite(d)||d<=0||repeat===2)return;
   const ni=nextIndex(true);if(ni<0||pre.id!==queue[ni])return;
   if(loopA!==null&&loopB!==null)return;
-  const th=(xf>0&&!together()&&actx&&!(IOS&&document.hidden)?xf:0.12)*speed;
+  if(OLDX&&xf>0&&!bl&&actx&&!together()&&!document.hidden&&!dj.on&&d>xf*2+8&&d-au.currentTime<=(xf+BLCUE)*speed&&d-au.currentTime>(xf+1.5)*speed){blStart();return}
+  const th=(xf>0&&!together()&&actx&&!(IOS&&document.hidden)&&(!OLDX||bl&&bl.at==='cue'&&bl.on)?xf:0.12)*speed;
   if(d-au.currentTime<=th){advancing=true;loadAndPlay(ni,true)}},60);
 
 const pngCache={};
@@ -1133,7 +1178,7 @@ miniBar.addEventListener('click',e=>{e.stopPropagation();if(!miniTap||!e.detail)
 miniBar.addEventListener('keydown',e=>{const k={ArrowLeft:-5,ArrowDown:-5,ArrowRight:5,ArrowUp:5}[e.key];if(k){e.preventDefault();e.stopPropagation();seekBy(k)}});
 
 /* ---------- library ---------- */
-const VER='1.25.1';let newVer=null,updAt=0,updLater='',updBusy=false;
+const VER='1.26.0';let newVer=null,updAt=0,updLater='',updBusy=false;
 let sel=null,ord=false,pickTo=null,pickWas=null; /* pickTo: the playlist that songs are being picked for */
 const ui={tab:'songs',detail:null,sort:'added',q:'',filter:'all'};
 let viewIds=[];
@@ -2633,7 +2678,7 @@ document.addEventListener('click',e=>{
     case 'settings':settingsSheet();break;
     case 'settheme':themePref=id;try{localStorage.setItem('crate-theme',themePref)}catch(x){}applyTheme();paint();settingsSheet();break;
     case 'settint':tint=id;try{localStorage.setItem('crate-tint',id)}catch(x){}paint();settingsSheet();break;
-    case 'setxf':if(NOXF){if(+id)toast('Crossfade needs iOS 17.5 or later. Before that, it stops the music when the phone locks.',false,6000);break}if(!+id&&xf&&IOS)toast('Close Crate and open it again to finish turning crossfade off.',false,6000);xf=+id;try{localStorage.setItem('crate-xf',xf)}catch(x){}if(xf>0){if(!ensureCtx())toast("Crossfade isn't supported here.");resumeCtx()}settingsSheet();break;
+    case 'setxf':if(!+id&&xf&&IOS&&!OLDX)toast('Close Crate and open it again to finish turning crossfade off.',false,6000);blStop();xf=+id;try{localStorage.setItem('crate-xf',xf)}catch(x){}if(xf>0){if(!ensureCtx())toast("Crossfade isn't supported here.");resumeCtx();if(OLDX&&actx){actx.resume().catch(()=>{});blRest()}}settingsSheet();break;
     case 'backup':doBackup();break;
     case 'restore':closeModal();$('#restore').click();break;
     case 'reanaall':{closeModal();let n=0;tracks.forEach(t=>{if(!t.missing){t.av=0;analyseQueue(t)}n++});toast('Analysing in the background…');break}
@@ -2668,7 +2713,7 @@ $('#pick').addEventListener('change',e=>{const f=e.target.files;if(f&&f.length)i
 
 /* ---------- waveform, loop, speed, sleep, favourites ---------- */
 const SPEEDS=[0.75,0.9,1,1.1,1.25,1.5];let speed=1,loopA=null,loopB=null,loopTimer=0,sleepEnd=0,sleepTimer=0;
-function applySpeed(){els.forEach(el=>{el.defaultPlaybackRate=speed;el.playbackRate=speed;try{el.preservesPitch=true;el.webkitPreservesPitch=true}catch(e){}})}
+function applySpeed(){if(bl&&fx[0].playbackRate!==speed)blStop();els.forEach(el=>{el.defaultPlaybackRate=speed;el.playbackRate=speed;try{el.preservesPitch=true;el.webkitPreservesPitch=true}catch(e){}})}
 const fakeCache={};
 function fakePeaks(t){if(fakeCache[t.id])return fakeCache[t.id];let h=hash(t.id),p=[];for(let i=0;i<96;i++){h=Math.imul(h^(h>>>13),1274126177)>>>0;p.push(18+(h%1000)/1000*30+Math.abs(Math.sin(i*.21))*22)}return fakeCache[t.id]=p}
 const tick=()=>new Promise(r=>setTimeout(r,0));
@@ -2918,7 +2963,7 @@ function settingsSheet(){
     '<h4>Visualiser</h4>'+seg('setvis',VIS,vis)+'<div class="note">Shows behind the artwork on Now Playing. The first time you play a song it takes a moment to start moving.</div>'+
     '<h4>Opening intro</h4>'+seg('setintro',[['on','On'],['off','Off']],(()=>{try{return localStorage.getItem('crate-intro')||'on'}catch(e){return 'on'}})())+
     '<h4>Crossfade</h4>'+seg('setxf',[[0,'Off'],[2,'2s'],[5,'5s'],[8,'8s']],xf)+
-    '<div class="note">Off gives gapless playback. Crossfade blends the end of one track into the next, but iOS can stop it when the screen locks. '+(NOXF?'It needs iOS 17.5 or later, so it stays off on this one.':'If it cuts out locked, switch it back to Off, then close Crate and open it again.')+'</div>'+
+    '<div class="note">Off gives gapless playback. Crossfade blends the end of one track into the next'+(OLDX?', but only while the screen is on. When it\u2019s locked, songs change without blending. iOS 17.5 or later doesn\u2019t have that limit.':', but iOS can stop it when the screen locks. If it cuts out locked, switch it back to Off, then close Crate and open it again.')+'</div>'+
     '<h4>Backup</h4><div class="note">Saves your playlists, covers, favourites, notes, status, markers and analysis as a small file. Audio files stay on this phone and aren\u2019t in it, so keep your original files.</div>'+
     '<button class="item" data-act="backup"><span>Back up library</span><small id="bkSt">'+bkText()+'</small></button>'+
     '<button class="item" data-act="restore"><span>Restore from backup</span><small>.json</small></button>'+
@@ -3177,7 +3222,7 @@ const GUIDE=[
     ['See and change the queue','up next upcoming order list reorder clear',SONG+' queue queued','Clear up next, at the bottom of the queue, empties it.'],
     ['Set a sleep timer','bed night stop turn off after minutes',SONG+' sleep','The music pauses when the time is up.'],
     ['Change the speed','faster slower tempo slow down rate',SONG+' speed','The pitch stays the same.'],
-    ['Blend songs together','crossfade gapless fade gap between transition','settings xfade','It needs iOS 17.5 or later. If the music stops when your phone is locked, switch this back to Off, then close Crate and open it again.']]],
+    ['Blend songs together','crossfade gapless fade gap between transition','settings xfade','Before iOS 17.5, songs only blend while the screen is on. If the music stops when your phone is locked, switch this back to Off, then close Crate and open it again.']]],
   ['Playing together',[
     ['Choose your username','name profile nickname account who change my','settings username usersave','It shows with a small Crate logo beside it when you play together and in playlists you share. Change it whenever you like.'],
     ['Play the same music on two or three phones','together sync listen friend partner connect party group at once both same time','together ltstart','To scan, put the phones on the same Wi-Fi or hotspot first. If you can’t, use a short code, which works on mobile data: tap Copy code or Share code to send it to them. The other phone taps Play together too. Once you’re connected, pick a playlist. If you scanned, missing songs go across by themselves. Every phone shows what’s playing, and you can play, pause and pick songs on any of them. If you leave the Wi-Fi, it carries on over mobile data.'],
