@@ -1,6 +1,16 @@
 {
- "v": "1.26.0",
+ "v": "1.27.0",
  "log": [
+  {
+   "v": "1.27.0",
+   "new": [
+    "A beat maker, with its own button at the bottom: 16 pads, four beats, and loops",
+    "It starts you off with a kit and a beat made for Crate. Put your own sounds and loops in from Files",
+    "It’s in DJ mode too. Tap the four squares at the top, and the beat keeps to the speed of the song that’s on",
+    "Record what you make with the red dot. It’s saved in Songs",
+    "New help: Settings, How to use Crate, then Making beats"
+   ]
+  },
   {
    "v": "1.26.0",
    "new": [
