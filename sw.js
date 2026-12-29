@@ -18,4 +18,5 @@ self.addEventListener('fetch',e=>{
       live.catch(()=>{}); /* the saved page did not start last time: try the server first, so a bad version can always be replaced */
       return Promise.race([live.then(x=>x.ok?x:saved).catch(()=>saved),new Promise(d=>setTimeout(()=>d(saved),3000))])}
     if(r.url.includes('/help/'))return fetch(r).then(x=>{if(x.ok)e.waitUntil(c.put(r.url.split('?')[0],x.clone()));return x}).catch(async()=>await c.match(r,{ignoreSearch:true})||Response.error()); /* help pictures: kept once seen */
+    if(r.url.includes('/beat/')){const k=r.url.split('?')[0],got=await c.match(k);if(got)return got;const x=await fetch(r);if(x.ok)e.waitUntil(c.put(k,x.clone()));return x} /* the beat maker's recordings: kept once used */
     return await c.match(r,{ignoreSearch:true})||fetch(r)})())});
