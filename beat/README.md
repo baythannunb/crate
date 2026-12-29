@@ -1,0 +1,1 @@
+Recordings for the beat maker's piano, trombones, French horns, violins, cellos and short strings. They are cut from [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) by Versilian Studios, which is in the public domain (CC0).

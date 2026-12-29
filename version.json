@@ -1,10 +1,21 @@
 {
- "v": "1.28.0",
+ "v": "1.29.0",
  "log": [
+  {
+   "v": "1.29.0",
+   "new": [
+    "Crossfade is back on iPhones before iOS 17.5: songs blend while the screen is on, and change without a blend when it's locked"
+   ]
+  },
   {
    "v": "1.28.0",
    "new": [
-    "Crossfade is back on iPhones before iOS 17.5: songs blend while the screen is on, and change without a blend when it's locked"
+    "Instruments in the beat maker: basses, piano, organ, synths, horns and strings. Tap Beats, then Notes",
+    "Every pad is a note in the key, so nothing sounds wrong. Over a song in DJ mode, they use that song’s key",
+    "Build a whole song: tap Beats, then Song. Drums, instruments and loops each get their own track",
+    "Mute, solo and copy sections, then tap Save to put the song in Songs",
+    "Load a sound pack from Files to add more kits, loops and instruments. Tap Beats, then the kit’s name",
+    "New help: Settings, How to use Crate, then Making beats"
    ]
   },
   {
