@@ -195,6 +195,7 @@ window.introDone=new Promise(done=>{
   <div id="fsTop"><div><b id="fsTitle"></b><span id="fsArtist"></span></div><button class="ibtn" data-act="fsclose" aria-label="Close full screen"><svg class="ic"><use href="#i-down"/></svg></button></div>
   <div id="fsCtl"><div class="fsm" id="fsModes"></div><div class="fsp"><button class="ibtn big" data-act="prev" aria-label="Previous track"><svg class="ic"><use href="#i-prev"/></svg></button><button class="playbtn" data-act="toggle" id="fsPlay" aria-label="Play"><svg class="ic"><use href="#i-play"/></svg></button><button class="ibtn big" data-act="next" aria-label="Next track"><svg class="ic"><use href="#i-next"/></svg></button></div></div>
 </section>
+<input type="file" id="pickPack" class="sr" accept=".zip,application/zip">
 <input type="file" id="pickBeat" class="sr" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.aif,.aiff">
 <input type="file" id="pickCover" class="sr" accept="image/*">
 <section id="dj" hidden aria-label="DJ mode" data-view="decks"></section>
@@ -3301,6 +3302,7 @@ const GUIDE=[
     ['Build a song from your beats','beat maker song tracks arrange arrangement timeline layer whole full studio','beats btsong szbox szadd szpick szplay','M mutes a track, and tapping its name has volume and solo. If you change a beat, it changes everywhere it\u2019s used in the song.'],
     ['Copy or move parts of your song','beat maker song bars section repeat duplicate delete gap arrange','beats btsong szbar szbars','Undo is under the three dots.'],
     ['Save your song','beat maker song export bounce record keep','beats btsong szsave','It takes as long as the song does, so keep Crate open. It\u2019s saved in Songs, where you can play it or share it.'],
+    ['Load a sound pack','beat maker kit kits sounds samples import add zip',['Save the pack to Files. It\u2019s one .zip file, so don\u2019t unzip it.','Tap Beats, then the kit\u2019s name.','Tap Load a sound pack and pick the file.'],'Its kits, loops and instruments show up next to Crate\u2019s own, and work without a connection. They stay on this phone, and you can take them out from the same place.'],
     ['Record your beat','beat maker save export record bounce keep song',['Tap Beats and make your beat.','Tap the red dot at the top, then press play.','Tap the red dot again when you\u2019re done.'],'It\u2019s saved in Songs, so you can play it, share it or put it on a deck in DJ mode.']]],
   ['Finding songs',[
     ['Search for a song','find look type','addfirst songs find',''],
@@ -4340,7 +4342,7 @@ const btStart=id=>{const a=new Array(16).fill(0),b=BTSTART[id]||{};Object.keys(b
 const btKit=()=>btKits.find(k=>k.id===btS.kit)||btKits[btKits.length>1?1:0];
 function btMy(){const k=btKit();btS.kit=k.id;let m=btS.k[k.id];if(!m)m=btS.k[k.id]={bpm:k.bpm,sw:k.sw,cur:0,pats:[btStart(k.id),0,0,0].map(p=>p||new Array(16).fill(0)),pads:{},loops:{}};return m}
 const btPat=()=>{const m=btMy();return m.pats[m.cur]},btPad=p=>{const k=btKit().pads[p],o=btMy().pads[p]||{};return {n:o.name||k.n,g:k.g*(o.vol===undefined?1:o.vol),r:Math.pow(2,(o.semi||0)/12),own:o.key,vol:o.vol===undefined?1:o.vol,semi:o.semi||0}};
-const btLp=i=>{const o=btMy().loops[i],k=btKit().loops[i];return o?o:k?{n:k.n,bpm:k.bpm,beats:k.beats,f:k.f,g:k.g}:null};
+const btLp=i=>{const o=btMy().loops[i],k=btKit().loops[i];return o?o:k?{n:k.n,bpm:k.bpm,beats:k.beats,f:k.f,g:k.g,at:k.at}:null};
 const btTx=(m,x)=>{if(dj.raw)dj.raw(Object.assign({b:1},m),x)};
 /* ---- instruments ----
    Notes are kept as places in the key, not as pitches: 16 pads, lowest first, are the notes of the key going up. So nothing played is out of key, and a line moves with the key of the song it's over.
@@ -4362,6 +4364,33 @@ const BTINST=[
   {id:'violins',n:'Violins',g:'Strings',oct:2,ch:3,x:{a:.03,d:9,s:1,r:.22,g:1.34,n:4,send:.14,z:1},z:[[195.808,'beat/violins-55.mp3',0.00091],[246.828,'beat/violins-59.mp3',0.00069],[294.021,'beat/violins-62.mp3',0.00081],[368.707,'beat/violins-66.mp3',0.0005],[440.608,'beat/violins-69.mp3',0.00081],[524.682,'beat/violins-72.mp3',0.00097],[659.593,'beat/violins-76.mp3',0.00094],[782.99,'beat/violins-79.mp3',0.00053],[987.8,'beat/violins-83.mp3',0.00097],[1176.077,'beat/violins-86.mp3',0.00063]]},
   {id:'cellos',n:'Cellos',g:'Strings',oct:1,ch:1,x:{a:.02,d:9,s:1,r:.2,g:1.24,n:4,send:.1,z:1},z:[[65.406,'beat/cellos-36.mp3',0.00078],[82.172,'beat/cellos-40.mp3',0.00078],[97.834,'beat/cellos-43.mp3',0.00081],[123.336,'beat/cellos-47.mp3',0.00088],[146.56,'beat/cellos-50.mp3',0.00053],[174.811,'beat/cellos-53.mp3',0.00075],[219.731,'beat/cellos-57.mp3',0.00084],[261.283,'beat/cellos-60.mp3',0.00072],[329.775,'beat/cellos-64.mp3',0.00066],[391.239,'beat/cellos-67.mp3',0.00094]]},
   {id:'short',n:'Short strings',g:'Strings',oct:1,ch:1,x:{a:.002,d:9,s:1,r:.2,g:1.33,n:1,send:.12,z:1},z:[[65.629,'beat/short-36.mp3',0.00097],[82.184,'beat/short-40.mp3',0.00078],[97.958,'beat/short-43.mp3',0.00097],[124.116,'beat/short-47.mp3',0.00097],[146.837,'beat/short-50.mp3',0.00097],[174.904,'beat/short-53.mp3',0.00094],[220.472,'beat/short-57.mp3',0.00094],[264.141,'beat/short-60.mp3',0.00091],[329.118,'beat/short-64.mp3',0.00094],[389.221,'beat/short-67.mp3',0.00097],[492.609,'beat/short-71.mp3',0.00097],[589.853,'beat/short-74.mp3',0.00072]]}].concat(window.CRATE_INSTS||[]);
+/* ---- sound packs ----
+   A pack is a zip the person loads from Files: crate-sounds.json, with {name, kits, insts} written as btKits and BTINST are, and the sound files it names. It adds kits, loops and instruments on this phone only.
+   The files are kept in the blobs store as beat:pk:<pack>/<file>, and what was in the json, cleaned up, in localStorage. */
+let btPacks=[];try{const a=JSON.parse(localStorage.getItem('crate-beat-packs'));if(Array.isArray(a))btPacks=a}catch(e){}
+const btOwnKits=new Set(btKits.map(k=>k.id)),btOwnInsts=new Set(BTINST.map(i=>i.id)),btDropKits=pk=>{for(const [a,b] of [[btKits,pk.kits],[BTINST,pk.insts]])for(const x of b){const i=a.indexOf(x);if(i>=0)a.splice(i,1)}},btAddKits=pk=>{btKits.push(...pk.kits);BTINST.push(...pk.insts)};btPacks.forEach(btAddKits);
+function btPackRead(j,file){ /* only what's understood is kept, as a pack could come from anyone. file gives a sound its key, or nothing if it isn't in the zip */
+  const num=(v,lo,hi,d)=>typeof v==='number'&&isFinite(v)?Math.max(lo,Math.min(hi,v)):d,txt=(v,d)=>String(v||d).slice(0,40),id=v=>/^[a-z0-9-]{1,24}$/.test(v),arr=v=>Array.isArray(v)?v:[],snd=x=>{const f=x&&file(String(x.f));return f?{n:txt(x.n,'Sound'),f,g:num(x.g,0,4,1),at:num(x.at,0,5,undefined)}:null},kits=[],insts=[];
+  for(const k of arr(j.kits).slice(0,20)){if(!k||!id(k.id)||btOwnKits.has(k.id)||kits.some(x=>x.id===k.id))continue;const pads=arr(k.pads).slice(0,16).map(snd);if(pads.length<16||pads.some(x=>!x))continue;
+    kits.push({id:k.id,name:txt(k.name,'Kit'),bpm:num(k.bpm,60,200,120),sw:num(k.sw,0,.5,0),pads,loops:arr(k.loops).slice(0,8).map(l=>{const s=snd(l);return s&&Object.assign(s,{bpm:num(l.bpm,50,220,120),beats:num(l.beats,1,128,16)})}).filter(Boolean)})}
+  for(const i of arr(j.insts).slice(0,40)){if(!i||!id(i.id)||btOwnInsts.has(i.id)||insts.some(x=>x.id===i.id))continue;const z=arr(i.z).slice(0,40).map(q=>[num(q&&q[0],10,8000,0),file(String(q&&q[1])),num(q&&q[2],0,5,0)]).filter(q=>q[0]&&q[1]),x={z:1},o=i.x||{};if(!z.length)continue;
+    for(const [k,lo,hi,d] of [['a',.001,5,.003],['d',.01,60,9],['s',0,1,1],['r',.005,5,.1],['g',0,4,1],['n',1,32,2]])x[k]=num(o[k],lo,hi,d);if(o.mono){x.mono=1;x.glide=num(o.glide,.001,1,.05)}if(o.send)x.send=num(o.send,0,.6,0);
+    insts.push({id:i.id,n:txt(i.n,'Instrument'),g:['Bass','Keys','Synths','Horns','Strings'].includes(i.g)?i.g:'Synths',oct:Math.round(num(i.oct,0,4,1)),ch:[1,3,4].includes(i.ch)?i.ch:1,x,z})}
+  return {kits,insts}}
+async function btPackDrop(pk){btDropKits(pk);btPacks=btPacks.filter(x=>x!==pk);localStorage.setItem('crate-beat-packs',JSON.stringify(btPacks));for(const k of pk.keys)await btDrop(k)}
+async function btPackLoad(f){
+  toast('Loading the sounds\u2026',false,60000);let z,j,base;try{z=await zipRead(f);const k=z.names.find(n=>n.split('/').pop()==='crate-sounds.json'&&!n.startsWith('__MACOSX'));if(!k||z.size(k)>2e6)throw 0;base=k.slice(0,-17);j=JSON.parse(new TextDecoder().decode(await z.get(k)))}catch(e){toast('That isn\u2019t a Crate sound pack. Pick the .zip file itself, not a folder it was unzipped to.',false,6000);return}
+  const pid=uid(),want=new Map(),pk=btPackRead(j,n=>{const e=base+n;if(!z.names.includes(e)||z.size(e)>4e7)return '';const k='pk:'+pid+'/'+n;want.set(k,e);return k}),nm=String(j.name||'Sound pack').slice(0,40),keys=[...want.keys()];
+  if(!pk.kits.length&&!pk.insts.length){toast(btPacks.length||btKits.length>1?'There\u2019s nothing new in that pack.':'There\u2019s nothing in that pack Crate can use.');return}
+  try{if(!db)throw 0;for(const [k,e] of want){const buf=await z.get(e),x=db.transaction('blobs','readwrite');x.objectStore('blobs').put({buf,type:/\.wav$/i.test(e)?'audio/wav':'audio/mpeg'},'beat:'+k);await txDone(x)}
+    const add={id:pid,name:nm,keys,kits:pk.kits,insts:pk.insts},ids=new Set(pk.kits.concat(pk.insts).map(x=>x.id));localStorage.setItem('crate-beat-packs',JSON.stringify(btPacks.concat(add)));
+    for(const o of btPacks.filter(o=>o.name===nm||o.kits.concat(o.insts).some(x=>ids.has(x.id))))await btPackDrop(o); /* the same pack again takes the place of the old one */
+    btPacks.push(add);localStorage.setItem('crate-beat-packs',JSON.stringify(btPacks));btAddKits(add)}
+  catch(e){for(const k of keys)await btDrop(k);try{localStorage.setItem('crate-beat-packs',JSON.stringify(btPacks))}catch(x){}toast('Couldn\u2019t save those sounds. Your phone may be out of room.',false,6000);return}
+  const l=pk.kits.reduce((a,k)=>a+k.loops.length,0),w=(n,x)=>n?[n+' '+x+(n>1?'s':'')]:[];toast('Added '+w(pk.kits.length,'kit').concat(w(l,'loop'),w(pk.insts.length,'instrument')).join(', ')+'.',false,5000);
+  if(!dj.on||dj.view!=='beat')return;closeModal();if(btSay.on)btTx({t:'play',on:false});if(pk.kits.length)btS.kit=pk.kits[0].id;bt.ready='';bt.undo=[];btSave();btOpen()}
+$('#pickPack').addEventListener('change',async e=>{const x=e.target,f=x.files&&x.files[0];try{if(f)await btPackLoad(f)}finally{x.value=''}});
+const btPackItems=()=>btItem('pack','Load a sound pack','from Files')+btPacks.map(k=>btItem('unpack" data-i="'+k.id,'Take out '+esc(k.name),'',' warn')).join('');
 const btIn=()=>BTINST.find(i=>i.id===btMy().inst)||BTINST[0],blank=()=>({p:new Array(16).fill(0),l:{}});
 function btTrk(id){const m=btMy(),n=m.notes||(m.notes={}),i=BTINST.find(x=>x.id===id);return n[id]||(n[id]={vol:.8,oct:i.oct,ch:i.ch||1,pats:[blank(),blank(),blank(),blank()]})}
 const btLine=()=>btTrk(btIn().id).pats[btMy().cur],btAny=c=>Object.values(btMy().notes||{}).some(n=>n.pats[c].p.some(Boolean)),btLines=(c=btMy().cur)=>{const o={},m=btMy();for(const id in m.notes||{})if(m.notes[id].pats[c].p.some(Boolean))o[id]=JSON.parse(JSON.stringify(m.notes[id].pats[c]));return o};
@@ -4390,7 +4419,7 @@ async function btDecode(buf,max){
 /* packing a recording as mp3 puts a little silence in front of it, more on some phones than others. This takes it off, so the note is on time: at is where it should first reach a twentieth of its loudest */
 function btEdge(s,at){let top=0;const L=s.L,R=s.R||L;for(let i=0;i<L.length;i++){const v=Math.max(Math.abs(L[i]),Math.abs(R[i]));if(v>top)top=v}let c=0;while(c<L.length&&Math.max(Math.abs(L[c]),Math.abs(R[c]))<top*.05)c++;const d=c-Math.round((at||0)*s.sr);return d>0?{L:L.slice(d),R:s.R&&s.R.slice(d),sr:s.sr}:s}
 async function btFetch(o,max){
-  if(o.make)return btMake(o.make,dj.ctx.sampleRate);let b;if(o.key){const f=await dbGetBlob('beat:'+o.key);if(!f)throw new Error('lost');b=await f.arrayBuffer()}else{const r=await fetch(o.f);if(!r.ok)throw new Error('lost');b=await r.arrayBuffer()}return btDecode(b,max)}
+  if(o.make)return btMake(o.make,dj.ctx.sampleRate);let b;if(o.key){const f=await dbGetBlob('beat:'+o.key);if(!f)throw new Error('lost');b=await f.arrayBuffer()}else if(o.f.startsWith('pk:')){const f=await dbGetBlob('beat:'+o.f);if(!f)throw new Error('lost');b=await f.arrayBuffer()}else{const r=await fetch(o.f);if(!r.ok)throw new Error('lost');b=await r.arrayBuffer()}const s=await btDecode(b,max);return o.at===undefined?s:btEdge(s,o.at)}
 const btPutPad=(p,s)=>{const q=btPad(p);btTx({t:'pad',p,L:s.L,R:s.R,sr:s.sr,g:q.g,r:q.r,ch:p===14||p===15||/^hat/i.test(q.n)?1:p<3?2:0})}; /* hats cut each other off, and so do the basses */
 async function btGetPad(p,tok){const o=btMy().pads[p]||{},k=btKit().pads[p];let s;try{s=await btFetch(o.key?{key:o.key}:k,6)}catch(e){if(!o.key)throw e;s=await btFetch(k,6);toast('Your phone lost the sound on '+btPad(p).n+'. The kit\u2019s own one is back.');delete o.key;delete o.name;btSave()}if(tok===bt.tok&&dj.ctx)btPutPad(p,s)}
 async function btGetLoop(i,tok){ /* only once it's wanted: loops are big */
@@ -4462,7 +4491,7 @@ const btISet=()=>{const i=btIn().id,t=btTrk(i);btTx({t:'iset',i,fr:btFreqs(t),vo
 function btKeySheet(){const i=btIn(),t=btTrk(i.id),k=btKey(),on=btSay.f>=0;openModal(backBar(esc(i.n),'closemodal')+btItem('try','Play it')+btRow('Volume','ivol',Math.round(t.vol*100)+'%')+btRow('Octave','oct',(t.oct>i.oct?'+':t.oct<i.oct?'\u2212':'')+Math.abs(t.oct-i.oct))+
   btRow('Notes on each pad','ch',t.ch===1?'one':t.ch===3?'chord':'big')+btRow('Key','key',NOTES[k.r])+btItem('minmaj','Minor or major',k.min?'minor':'major')+btItem('keyauto','Use the song\u2019s key',k.auto?on?'on':'on, when one\u2019s playing':'off')+'<div class="note">Every pad is a note in the key, so it all fits together. If you change the key, what you\u2019ve made moves with it.</div>')}
 function btInstSheet(){const m=btMy(),now=btIn().id;let g='';openModal(backBar('Instruments','closemodal')+BTINST.map((i,j)=>[i,j]).sort((a,b)=>{const o=['Bass','Keys','Synths','Horns','Strings'];return o.indexOf(a[0].g)-o.indexOf(b[0].g)||a[1]-b[1]}).map(([i])=>{const h=i.g!==g?'<h4 class="bh">'+(g=i.g)+'</h4>':'',n=m.notes&&m.notes[i.id];return h+btItem('inst" data-i="'+i.id,esc(i.n),i.id===now?'on now':n&&n.pats[m.cur].p.some(Boolean)?'playing in '+'ABCD'[m.cur]:'')}).join('')+'<div class="note">They all play together. Each one keeps its own notes.</div>')}
-function btKitSheet(){openModal(backBar('Kits','closemodal')+btKits.map(k=>'<button class="item" data-act="btn" data-k="kit" data-i="'+k.id+'"><span>'+esc(k.name)+'</span><small>'+(k.id===btKit().id?'on now':k.bpm+' bpm')+'</small></button>').join('')+'<div class="note">Each kit keeps its own four beats. To use your own sounds, tap a pad, then Edit.</div>')}
+function btKitSheet(){openModal(backBar('Kits','closemodal')+btKits.map(k=>'<button class="item" data-act="btn" data-k="kit" data-i="'+k.id+'"><span>'+esc(k.name)+'</span><small>'+(k.id===btKit().id?'on now':k.bpm+' bpm')+'</small></button>').join('')+btPackItems()+'<div class="note">Each kit keeps its own four beats. To use your own sounds, tap a pad, then Edit.</div>')}
 function btDo(el){
   if(/^sz/.test(el.dataset.k)){szDo(el);return}
   const k=el.dataset.k,m=btMy(),p=bt.sel,o=()=>m.pads[p]||(m.pads[p]={}),set=()=>{const q=btPad(p);btTx({t:'padset',p,g:q.g,r:q.r});btSave();btEdit();btTx({t:'hit',p})};
@@ -4473,6 +4502,8 @@ function btDo(el){
     case 'pads':case 'loops':case 'notes':case 'song':[...bt.down.keys()].forEach(btOff);bt.tab=k;if(k==='notes')btGetInst(btIn().id);if(k==='song'){bt.rec=false;szSong();cards('song')}btUI();if(k==='song')szFrame();break;case 'rec':if(btSay.s>=0){toast('Stop the song first, then record into a beat.');break}bt.rec=!bt.rec;btUI();toast(bt.rec?btSay.on?bt.tab==='notes'?'Play the notes. Each one keeps the length you hold it for.':'Play the pads. Each hit goes on the nearest step.':'Press play, then tap the pads.':'Rec is off.',false,2500);break;
     case 'bar0':case 'bar1':bt.bar=+k[3];bt.step=-1;$$('.btg .now').forEach(e=>e.classList.remove('now'));btUI();break;
     case 'loop':btLoop(+el.dataset.i);break;case 'kits':if(bt.tab==='notes')btInstSheet();else btKitSheet();break;case 'more':btMore();break;case 'edit':if(bt.tab==='notes')btKeySheet();else btEdit();break;
+    case 'pack':$('#pickPack').click();break;
+    case 'unpack':{const x=btPacks.find(y=>y.id===el.dataset.i);if(!x)break;closeModal();if(btSay.on)btTx({t:'play',on:false});btPackDrop(x).then(()=>{toast('Taken out. Your beats are kept in case you load it again.',false,4000);bt.ready='';btOpen()});break}
     case 'inst':[...bt.down.keys()].forEach(btOff);closeModal();m.inst=el.dataset.i;btTrk(m.inst);btSave();btGetInst(m.inst);btUI();break;
     case 'ivol-':case 'ivol+':{const t=btTrk(btIn().id);t.vol=Math.max(0,Math.min(1.5,Math.round((t.vol+(k==='ivol+'?.1:-.1))*10)/10));btISet();btKeySheet();btHear(bt.note);break}
     case 'oct-':case 'oct+':{const i=btIn(),t=btTrk(i.id);t.oct=Math.max(i.oct-2,Math.min(i.oct+2,t.oct+(k==='oct+'?1:-1)));btISet();btKeySheet();btHear(bt.note);break}
