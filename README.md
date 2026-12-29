@@ -4,7 +4,7 @@ A music player for your own audio files. Songs, playlists and notes stay on your
 
 On iPhone: open the page in Safari, tap Share, then Add to Home Screen.
 
-Uses [jsmediatags](https://github.com/aadsm/jsmediatags) (BSD licence, in `lib/`), [jsQR](https://github.com/cozmo/jsQR) (Apache licence, in `lib/`), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT licence, in `lib/`), the Barlow Condensed and IBM Plex fonts (SIL Open Font License), and the Permanent Marker font (Apache licence, in `lib/`).
+Uses [jsmediatags](https://github.com/aadsm/jsmediatags) (BSD licence, in `lib/`), [jsQR](https://github.com/cozmo/jsQR) (Apache licence, in `lib/`), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT licence, in `lib/`), the Barlow Condensed and IBM Plex fonts (SIL Open Font License), and the Permanent Marker font (Apache licence, in `lib/`). The beat maker's recorded instruments, in `beat/`, are from VSCO 2 Community Edition (public domain, CC0).
 
 `node tools/help-check.js` walks through every topic in the help guide and reports any that no longer reach the end. Add `--pictures` to remake the pictures in `help/`. Run both after changing a screen, and add new features to the list in the help guide section of `index.html`.
 

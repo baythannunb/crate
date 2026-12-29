@@ -1,6 +1,17 @@
 {
- "v": "1.27.0",
+ "v": "1.28.0",
  "log": [
+  {
+   "v": "1.28.0",
+   "new": [
+    "Instruments in the beat maker: basses, piano, organ, synths, horns and strings. Tap Beats, then Notes",
+    "Every pad is a note in the key, so nothing sounds wrong. Over a song in DJ mode, they use that song’s key",
+    "Build a whole song: tap Beats, then Song. Drums, instruments and loops each get their own track",
+    "Mute, solo and copy sections, then tap Save to put the song in Songs",
+    "Load a sound pack from Files to add more kits, loops and instruments. Tap Beats, then the kit’s name",
+    "New help: Settings, How to use Crate, then Making beats"
+   ]
+  },
   {
    "v": "1.27.0",
    "new": [
